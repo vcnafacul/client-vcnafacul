@@ -1,0 +1,161 @@
+# =============================================================================
+# develop-v2 - CI + Deploy Homologation v2 (homol-v2.vcnafacul.com.br)
+# =============================================================================
+# Cópia do ci-homol.yml para a branch develop-v2 (refatoração do design system,
+# branch feat/059-01-design-system). Mesmo fluxo, outra branch e outra pasta:
+# CI: Valida build em PR para a develop-v2 (antes de permitir aprovação)
+# Deploy: Roda após o merge → deploy em homol-v2
+# ⚠️ O nome do workflow entra no grupo de concurrency: precisa ser diferente
+# do ci-homol.yml para um não cancelar o outro.
+# =============================================================================
+
+name: develop-v2
+
+on:
+  pull_request:
+    branches: ["develop-v2"]
+    types: [opened, synchronize, reopened, closed]
+  pull_request_review:
+    branches: ["develop-v2"]
+    types: [submitted]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # CI: Valida build antes de permitir aprovação do PR
+  # ---------------------------------------------------------------------------
+  BUILD:
+    if: github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'synchronize' || github.event.action == 'reopened')
+    runs-on: ubuntu-latest
+    env:
+      VITE_VCNAFACUL_ID: ${{ secrets.VITE_VCNAFACUL_ID }}
+      VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+      VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+      # ⚠️ Sem ela o SDK usa a chave VAPID padrão do Firebase, e não a do
+      # projeto (a que o prod usa): homol ficaria gerando tokens diferentes.
+      VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
+      # Push ligado em homol para teste. Fixo aqui (e não pela variável do
+      # repositório, que liga prod) para homol e prod serem ligados à parte.
+      # ⚠️ A chave do Firebase precisa aceitar o domínio de homol.
+      VITE_PUSH_ENABLED: "true"
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "yarn"
+      - name: Install depends
+        run: yarn install --frozen-lockfile
+      # ⚠️ `test:ci`, e não `test`: exclui `DashToolbar.test.tsx`.
+      # Aquele arquivo leva ~38s dos 50s da suíte (Popover/Tooltip do Radix
+      # degradam progressivamente o jsdom — ver o docblock no fim dele) e
+      # estourava o RPC do vitest com `Timeout calling "onTaskUpdate"`, com
+      # TODOS os testes verdes. Os outros 285 continuam barrando PR quebrado.
+      # Os 22 excluídos rodam no local, pela skill `abrir-pr`.
+      - name: Test app vCnafacul
+        run: yarn test:ci
+      - name: Build app vCnafacul
+        run: yarn build
+
+  # ---------------------------------------------------------------------------
+  # Deploy: Homologation v2 (após aprovação do PR)
+  # ---------------------------------------------------------------------------
+  DEPLOY:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    env:
+      VITE_VCNAFACUL_ID: ${{ secrets.VITE_VCNAFACUL_ID }}
+      VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+      VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+      # ⚠️ Sem ela o SDK usa a chave VAPID padrão do Firebase, e não a do
+      # projeto (a que o prod usa): homol ficaria gerando tokens diferentes.
+      VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
+      # Push ligado em homol para teste. Fixo aqui (e não pela variável do
+      # repositório, que liga prod) para homol e prod serem ligados à parte.
+      # ⚠️ A chave do Firebase precisa aceitar o domínio de homol.
+      VITE_PUSH_ENABLED: "true"
+      # Sobrescreve o .env.homologation (variável do ambiente vence o .env no
+      # Vite): links montados pelo app apontam para o homol-v2, não para o homol.
+      VITE_APP_BASE_URL: "https://homol-v2.vcnafacul.com.br"
+
+    steps:
+      # Checkout develop-v2 (estado após o merge) para que homol-v2 reflita sempre a branch develop-v2.
+      # Antes: ref head.sha → deployava só o commit do PR; outro merge podia “sobrescrever” e sumir coisas.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: develop-v2
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "yarn"
+
+      - name: Install dependencies
+        run: |
+          if [ -f .yarnrc.yml ] || { [ -f package.json ] && grep -qE '"packageManager"[[:space:]]*:[[:space:]]*"yarn@[2-9]' package.json; }; then
+            echo "Yarn Berry detected"
+            corepack enable
+            yarn install --immutable
+          else
+            echo "Yarn Classic detected"
+            yarn install --frozen-lockfile
+          fi
+
+      - name: Build for Homologation v2
+        run: yarn build:homologation
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo -e "Host *\n  StrictHostKeyChecking no\n  UserKnownHostsFile /dev/null" >> ~/.ssh/config
+
+      - name: Deploy to Homologation v2
+        run: |
+          # ⚠️ O .htaccess desta pasta precisa ter a regra de SPA (deep link →
+          # index.html), como o do homol: o htaccess-cache.sh só troca o bloco
+          # de cache e não cria essa regra.
+          BASE_PATH="domains/vcnafacul.com.br/public_html/homol-v2"
+
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }}" \
+            ./dist/assets/ \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${BASE_PATH}/assets/
+
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }}" \
+            ./dist/index.html \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${BASE_PATH}/
+
+          # ⚠️ Arquivos da raiz do `dist` (vindos do `public/` e do vite-plugin-pwa).
+          # Sem eles o fallback de SPA devolve o index.html no lugar do sw.js.
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }}" \
+            ./dist/sw.js ./dist/manifest.webmanifest ./dist/pwa ./dist/sounds \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${BASE_PATH}/
+
+          # Cache-Control do index.html/sw.js no .htaccess (só o bloco marcado).
+          ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "sh -s -- ${BASE_PATH}" < scripts/htaccess-cache.sh
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key ~/.ssh/config
