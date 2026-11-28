@@ -1,19 +1,23 @@
 import { motivoDoErro } from "../motivoDoErro";
-import ModalTemplate, {
-  ModalProps,
-} from "@/components/templates/modalTemplate";
+import { ModalProps } from "@/types/modal";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { updateSection } from "@/services/partnerPrepForm/updateSection";
 import { useAuthStore } from "@/store/auth";
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
-import {
-  Box,
-  Button,
-  CircularProgress,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 
 interface ModalUpdateSectionProps extends ModalProps {
   isOpen: boolean;
@@ -86,69 +90,54 @@ export function ModalUpdateSection({
   };
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleCloseModal}
-      className="bg-white p-4 sm:p-6 rounded-lg shadow-xl max-w-md w-full"
-    >
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" fontWeight="bold" gutterBottom>
-          Editar Seção
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Atualize as informações da seção
-        </Typography>
-      </Box>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleCloseModal()}>
+      <DialogContent
+        size="md"
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>Editar Seção</DialogTitle>
+          <DialogDescription>
+            Atualize as informações da seção
+          </DialogDescription>
+        </DialogHeader>
 
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        {/* Nome da Seção */}
-        <TextField
-          label="Nome da Seção *"
-          value={name}
-          onChange={(e) => handleInputChange(e.target.value)}
-          error={!!error}
-          helperText={error}
-          fullWidth
-          variant="outlined"
-          placeholder="Ex: Informações Pessoais"
-          disabled={loading}
-        />
+        <DialogBody className="-mx-1 px-1 pt-2">
+          <div className="flex flex-col gap-4">
+            <Field label="Nome da Seção" required error={error}>
+              <Input
+                value={name}
+                onChange={(e) => handleInputChange(e.target.value)}
+                placeholder="Ex: Informações Pessoais"
+                disabled={loading}
+              />
+            </Field>
 
-        {/* Descrição da Seção */}
-        <TextField
-          label="Descrição"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          fullWidth
-          variant="outlined"
-          placeholder="Ex: Preencha suas informações pessoais básicas"
-          multiline
-          minRows={2}
-          maxRows={4}
-          disabled={loading}
-        />
+            <Field label="Descrição">
+              <Textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Ex: Preencha suas informações pessoais básicas"
+                rows={3}
+                disabled={loading}
+              />
+            </Field>
+          </div>
+        </DialogBody>
 
-        {/* Botões de Ação */}
-        <Box
-          sx={{ display: "flex", gap: 2, justifyContent: "flex-end", mt: 2 }}
-        >
+        <DialogFooter>
           <Button
             onClick={handleCloseModal}
-            variant="outlined"
+            variant="outline"
             disabled={loading}
           >
             Cancelar
           </Button>
-          <Button
-            onClick={handleSubmit}
-            variant="contained"
-            disabled={loading}
-            startIcon={loading ? <CircularProgress size={20} /> : null}
-          >
+          <Button onClick={handleSubmit} variant="primary" loading={loading}>
             {loading ? "Salvando..." : "Salvar"}
           </Button>
-        </Box>
-      </Box>
-    </ModalTemplate>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -15,7 +15,7 @@ import RegisterForm from "../../components/organisms/registerForm";
 import BaseTemplate from "../../components/templates/baseTemplate";
 import { registerForm } from "./data";
 import { UserRegister } from "@/types/user/userRegister";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 
 function Register() {
   const location = useLocation();
@@ -95,7 +95,7 @@ function Register() {
           </p>
         )}
         {avisoDoConvite && (
-          <p data-aviso-convite className="mx-auto mt-6 max-w-[500px] px-4 text-center text-red-700">
+          <p data-aviso-convite className="mx-auto mt-6 max-w-[500px] px-4 text-center text-destructive">
             {avisoDoConvite}
           </p>
         )}

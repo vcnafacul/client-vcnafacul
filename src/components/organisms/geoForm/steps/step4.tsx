@@ -4,8 +4,7 @@ import { useForm } from "react-hook-form";
 import * as yup from "yup";
 import { EachStepProps } from "..";
 import { CreateGeolocation } from "../../../../types/geolocation/geolocation";
-import Text from "../../../atoms/text";
-import Button from "../../../molecules/button";
+import { Button } from "@/components/ui/button";
 import Form from "../../form";
 import { regex } from "../data";
 
@@ -22,7 +21,7 @@ function Step4Geo({ title, subtitle, form, updateData, handleBack, dataGeo }: Ea
   })
   .required()
 
-  const {register, handleSubmit, getValues, formState: { errors } } = useForm({
+  const {control, handleSubmit, getValues } = useForm({
     resolver: yupResolver(schema),
 });
 
@@ -31,17 +30,17 @@ function Step4Geo({ title, subtitle, form, updateData, handleBack, dataGeo }: Ea
   }
 
   return (
-    <div className="my-10 z-20">
-      <Text size="secondary">{title}</Text>
-      <Text className="text-wrap mx-10" size="tertiary">{subtitle}</Text>
-      <form className="w-full max-w-lg mx-auto" onSubmit={handleSubmit(handleForm)}>
+    <div className="my-10 z-sticky">
+      <h1 className="text-h1 text-foreground mb-6 text-center">{title}</h1>
+      <p className="text-body text-foreground mb-6 text-center text-wrap mx-10">{subtitle}</p>
+      <form noValidate className="w-full max-w-lg mx-auto" onSubmit={handleSubmit(handleForm)}>
       <Form className="flex flex-col gap-4 my-4 w-full" formFields={form.map(f => {
           f.defaultValue = dataGeo![f.id as keyof CreateGeolocation]  || ''
           return f
-        })} register={register} errors={errors} />
+        })} control={control} />
         <div className="flex gap-4">
-          <Button type="button" onClick={() => handleBack!(getValues())}>Voltar</Button>
-          <Button type="submit">Continuar</Button>
+          <Button className="w-full" variant="primary" size="lg" type="button" onClick={() => handleBack!(getValues())}>Voltar</Button>
+          <Button className="w-full" variant="primary" size="lg" type="submit">Continuar</Button>
         </div>
       </form>
     </div>

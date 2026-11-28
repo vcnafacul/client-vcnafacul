@@ -1,7 +1,14 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import ModalConfirmCancelMessage from "@/components/organisms/modalConfirmCancelMessage";
-import ModalTemplate from "@/components/templates/modalTemplate";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
 import { useModals } from "@/hooks/useModal";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { applyJustication } from "@/services/prepCourse/attendanceRecord/applyJustication";
@@ -9,14 +16,64 @@ import { getAttendanceRecordByStudentId } from "@/services/prepCourse/attendance
 import { Roles } from "@/enums/roles/roles";
 import { useAuthStore } from "@/store/auth";
 import { mensagemDeErro } from "@/utils/mensagemDeErro";
-import { AttendancePeriod, attendancePeriodLabel } from "@/types/partnerPrepCourse/attendancePeriod";
+import { attendancePeriodLabel } from "@/types/partnerPrepCourse/attendancePeriod";
 import { AttendanceRecordByStudent } from "@/types/partnerPrepCourse/attendanceRecord";
-import Paper from "@mui/material/Paper";
-import { DataGrid, GridColDef } from "@mui/x-data-grid";
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { Card } from "@/components/ui/card";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { useEffect, useState } from "react";
+import { toast } from "@/lib/toast";
 import { PeriodJustificationList } from "./periodJustificationList";
 import { PeriodJustificationModal } from "./periodJustificationModal";
+
+/** Pede o texto antes de agir: tem campo, então é Dialog (tickets/059 D21). */
+function ModalJustificativa({
+  titulo,
+  onConfirm,
+  onClose,
+}: {
+  titulo: string;
+  onConfirm: (texto: string) => void;
+  onClose: () => void;
+}) {
+  const [texto, setTexto] = useState("");
+  return (
+    <Dialog
+      open
+      onOpenChange={(aberto) => {
+        if (!aberto) onClose();
+      }}
+      size="sm"
+    >
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{titulo}</DialogTitle>
+        </DialogHeader>
+        <Field label="Justificativa" required>
+          <Textarea
+            value={texto}
+            onChange={(event) => setTexto(event.target.value)}
+            className="resize-none"
+          />
+        </Field>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!texto}
+            onClick={() => onConfirm(texto)}
+          >
+            Aplicar justificativa
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Opções que a grade tinha antes do R30 (o portal do MUI as limitou a uma).
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 interface AttendanceRecordProps {
   isOpen: boolean;
@@ -34,13 +91,15 @@ export function AttendanceRecordByStudentModal({
   coursePeriodEnd,
 }: AttendanceRecordProps) {
   const [attendances, setAttendances] = useState<AttendanceRecordByStudent[]>(
-    []
+    [],
   );
   const [totalItems, setTotalItems] = useState<number>(0);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [showPeriodModal, setShowPeriodModal] = useState(false);
   const [periodRefreshTrigger, setPeriodRefreshTrigger] = useState(0);
-  const limit = 10;
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
+  const [carregando, setCarregando] = useState(true);
 
   const modals = useModals(["modalApplyJustification"]);
 
@@ -53,64 +112,33 @@ export function AttendanceRecordByStudentModal({
 
   const executeAsync = useToastAsync();
 
-  const columns: GridColDef[] = [
+  const columns: DataTableColumn<AttendanceRecordByStudent>[] = [
     {
-      field: "registeredAt",
-      headerName: "Registrado em",
+      id: "registeredAt",
+      header: "Registrado em",
       align: "center",
-      headerAlign: "center",
-      minWidth: 200,
-      filterable: false,
-      sortable: false,
-      renderCell: (params) => {
-        const date = new Date(params.row.registeredAt);
-        return date.toLocaleDateString("pt-BR");
-      },
+      mobile: "title",
+      cell: (a) => new Date(a.registeredAt).toLocaleDateString("pt-BR"),
     },
     {
-      field: "period",
-      headerName: "Período",
+      id: "period",
+      header: "Período",
       align: "center",
-      headerAlign: "center",
-      minWidth: 120,
-      filterable: false,
-      sortable: false,
-      renderCell: (params) =>
-        params.row.period ? attendancePeriodLabel[params.row.period as AttendancePeriod] : "-",
+      cell: (a) => (a.period ? attendancePeriodLabel[a.period] : "-"),
     },
+    { id: "className", header: "Turma", align: "center", cell: (a) => a.className },
+    { id: "present", header: "Presença", align: "center", cell: (a) => a.present },
     {
-      field: "className",
-      headerName: "Turma",
+      id: "justification",
+      header: "Justificativa",
       align: "center",
-      headerAlign: "center",
-      minWidth: 200,
-      filterable: false,
-      sortable: false,
-    },
-    {
-      field: "present",
-      headerName: "Presença",
-      align: "center",
-      headerAlign: "center",
-      minWidth: 200,
-      filterable: false,
-      sortable: false,
-    },
-    {
-      field: "justification",
-      headerName: "Justificativa",
-      align: "center",
-      headerAlign: "center",
-      flex: 1,
-      minWidth: 200,
-      filterable: false,
-      sortable: false,
+      cell: (a) => a.justification,
     },
   ];
-  const paginationModel = { page: 0, pageSize: limit };
 
   const handleGetAttendances = async (page: number, limit: number) => {
-    getAttendanceRecordByStudentId(token, page, limit, studentId)
+    setCarregando(true);
+    return getAttendanceRecordByStudentId(token, page, limit, studentId)
       .then((res) => {
         const data: AttendanceRecordByStudent[] = res.data.map((s) => ({
           id: s.id,
@@ -128,36 +156,19 @@ export function AttendanceRecordByStudentModal({
       })
       .catch((err) => {
         toast.error(err.message);
-      });
+      })
+      .finally(() => setCarregando(false));
   };
 
   useEffect(() => {
-    handleGetAttendances(paginationModel.page + 1, paginationModel.pageSize);
+    handleGetAttendances(page, pageSize);
   }, []);
 
-  const handleSelectionChange = useCallback(
-    (newSelection: any) => {
-      setSelectedRows((prevSelection) => {
-        const currentPageIds = attendances.map((row) => row.id);
-
-        // Filtra os que estavam na página atual e foram desmarcados
-        const removed = prevSelection.filter(
-          (id) => !newSelection.includes(id) && currentPageIds.includes(id)
-        );
-
-        // Adiciona os novos selecionados
-        const added = newSelection.filter(
-          (id: string) => !prevSelection.includes(id)
-        );
-
-        return [
-          ...prevSelection.filter((id) => !removed.includes(id)),
-          ...added,
-        ];
-      });
-    },
-    [attendances]
-  );
+  const irParaPagina = (novaPagina: number, novoTamanho = pageSize) => {
+    setPage(novaPagina);
+    setPageSize(novoTamanho);
+    handleGetAttendances(novaPagina, novoTamanho);
+  };
 
   const handleApplyJustification = async (justification?: string) => {
     if (selectedRows.length === 0) {
@@ -175,7 +186,11 @@ export function AttendanceRecordByStudentModal({
       loadingMessage: "Aplicando justificativa...",
       successMessage: "Justificativa aplicada com sucesso!",
       errorMessage: (e: unknown) =>
-        mensagemDeErro(e, "aplicar justificativa", "Erro ao aplicar justificativa"),
+        mensagemDeErro(
+          e,
+          "aplicar justificativa",
+          "Erro ao aplicar justificativa",
+        ),
       onSuccess: () => {
         handleClose!();
       },
@@ -184,97 +199,94 @@ export function AttendanceRecordByStudentModal({
 
   const ModalApplyJustification = () => {
     return !modals.modalApplyJustification.isOpen ? null : (
-      <ModalConfirmCancelMessage
-        isOpen={modals.modalApplyJustification.isOpen}
-        handleClose={() => modals.modalApplyJustification.close()}
-        handleConfirm={handleApplyJustification}
-        className="bg-white p-4 sm:p-8 rounded-md w-full max-w-[512px]"
-        text="Descreva a justificativa:"
+      <ModalJustificativa
+        titulo="Descreva a justificativa:"
+        onClose={() => modals.modalApplyJustification.close()}
+        onConfirm={handleApplyJustification}
       />
     );
   };
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="bg-white p-4 rounded-md w-[90vw] max-w-5xl sm:h-[621px] flex flex-col min-h-0 sm:overflow-hidden shadow-lg"
-    >
-      <div className="flex flex-1 flex-col min-h-0 gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 p-2 shrink-0">
-          <h1 className="text-2xl font-bold">Registro de Presença</h1>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent size="full" aria-describedby={undefined}>
+        <DialogHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+          <DialogTitle>Registro de Presença</DialogTitle>
           {podeGerenciar && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 pr-10">
               <Button
+                variant="outline"
                 onClick={() => modals.modalApplyJustification.open()}
                 disabled={selectedRows.length === 0}
-                className="bg-orange/70 hover:bg-orange font-black"
               >
                 Aplicar Justificativa
               </Button>
-              <Button
-                onClick={() => setShowPeriodModal(true)}
-                className="bg-orange/70 hover:bg-orange font-black"
-              >
+              <Button onClick={() => setShowPeriodModal(true)}>
                 Justificar Período
               </Button>
             </div>
           )}
-        </div>
-        <div className="shrink-0">
-          <PeriodJustificationList
-            studentCourseId={studentId}
-            refreshTrigger={periodRefreshTrigger}
-          />
-        </div>
-        {/*
+        </DialogHeader>
+        <DialogBody className="flex flex-col gap-3">
+          <div className="shrink-0">
+            <PeriodJustificationList
+              studentCourseId={studentId}
+              refreshTrigger={periodRefreshTrigger}
+            />
+          </div>
+          {/*
           No celular a caixa cresce e rola junto com a página: com altura
           fixa, as justificativas abertas espremiam a grade até sumir.
         */}
-        <Paper
-          sx={{
-            flex: { xs: "none", sm: 1 },
-            height: { xs: 420, sm: "auto" },
-            minHeight: 0,
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-          }}
-        >
-          <DataGrid
-            rows={attendances}
-            columns={columns}
-            rowCount={totalItems}
-            paginationMode="server"
-            initialState={{ pagination: { paginationModel } }}
-            rowHeight={40}
-            rowSelection={podeGerenciar}
-            checkboxSelection={podeGerenciar}
-            rowSelectionModel={selectedRows}
-            onRowSelectionModelChange={handleSelectionChange}
-            sx={{
-              border: 0,
-              flex: 1,
-              minHeight: 0,
-              height: "100%",
-              "& .MuiDataGrid-main": { overflow: "auto" },
-            }}
-            onPaginationModelChange={(newPageSize) => {
-              handleGetAttendances(newPageSize.page + 1, newPageSize.pageSize);
-            }}
+          <Card className="flex h-[420px] w-full min-h-0 flex-none flex-col overflow-auto sm:h-auto sm:flex-1">
+            <DataTable
+              aria-label="Registro de presença do estudante"
+              columns={columns}
+              rows={attendances}
+              getRowId={(a) => a.id}
+              state={carregando ? "loading" : "ready"}
+              density="compact"
+              className="rounded-none border-0"
+              selection={podeGerenciar ? selectedRows : undefined}
+              onSelectionChange={podeGerenciar ? setSelectedRows : undefined}
+              pagination={{
+                page,
+                pageSize,
+                total: totalItems,
+                onPageChange: (p) => irParaPagina(p),
+                pageSizeOptions: PAGE_SIZE_OPTIONS,
+                onPageSizeChange: (n) => irParaPagina(1, n),
+              }}
+              renderMobileCard={(a) => (
+                <div className="flex flex-col gap-1">
+                  <p className="font-semibold">
+                    {new Date(a.registeredAt).toLocaleDateString("pt-BR")}
+                  </p>
+                  <p className="text-body-sm text-muted-foreground">
+                    {[
+                      a.period ? attendancePeriodLabel[a.period] : "-",
+                      a.className,
+                      a.present,
+                    ].join(" · ")}
+                  </p>
+                  {a.justification && (
+                    <p className="text-body-sm">{a.justification}</p>
+                  )}
+                </div>
+              )}
+            />
+          </Card>
+          {ModalApplyJustification()}
+          <PeriodJustificationModal
+            isOpen={showPeriodModal}
+            handleClose={() => setShowPeriodModal(false)}
+            studentCourseId={studentId}
+            onSuccess={() => setPeriodRefreshTrigger((prev) => prev + 1)}
+            coursePeriodStart={coursePeriodStart}
+            coursePeriodEnd={coursePeriodEnd}
           />
-        </Paper>
-      </div>
-      {ModalApplyJustification()}
-      <PeriodJustificationModal
-        isOpen={showPeriodModal}
-        handleClose={() => setShowPeriodModal(false)}
-        studentCourseId={studentId}
-        onSuccess={() => setPeriodRefreshTrigger((prev) => prev + 1)}
-        coursePeriodStart={coursePeriodStart}
-        coursePeriodEnd={coursePeriodEnd}
-      />
-    </ModalTemplate>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }

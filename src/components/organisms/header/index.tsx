@@ -2,7 +2,13 @@ import { useCallback, useMemo, useState } from "react";
 
 import { ReactComponent as MenuIcon } from "../../../assets/icons/menu.svg";
 
-import DropdwonMenu from "@/components/atoms/dropdownMenu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Link } from "react-router-dom";
 import { report } from "@/pages/homeLegacy/data";
 import { ReactComponent as Reporticon } from "../../../assets/icons/warning.svg";
 import { useBaseTemplateContext } from "../../../context/baseTemplateContext";
@@ -62,26 +68,28 @@ function Header({ solid, className }: HeaderProps) {
     <header className={`${className ?? ""} print:hidden`} id="header">
       <div className="md:container mx-auto h-full flex items-center">
         <div className="flex w-full justify-between items-center mx-4 md:mx-auto md:max-w-6xl">
-          {/* Com `headerAction` (o botão do menu lateral do dashboard, #837)
-              o ☰ do site sai: dois botões de menu no mesmo header confundem. */}
-          {!headerAction && (
-            <button
-              type="button"
-              onClick={() => setOpenMenu(true)}
-              aria-label="Abrir menu do site"
-              aria-expanded={openMenu}
-              className="md:hidden -ml-2 p-2"
-            >
-              <MenuIcon
-                className={`${!solid ? "fill-white" : "fill-marine"}`}
-              />
-            </button>
-          )}
-          <Logo solid={solid} name />
-          <MainMenu itemsMenu={header.pageLinks} solid={solid} />
+          {/* O MenuMobile vem primeiro: o ☰ (gatilho) fica à esquerda do logo. */}
           <MenuMobile
             open={openMenu}
             onClose={fecharMenu}
+            onOpen={() => setOpenMenu(true)}
+            gatilho={
+              // Com `headerAction` (o botão do menu lateral do dashboard,
+              // #837) o ☰ do site sai: dois botões de menu no mesmo header
+              // confundem.
+              headerAction ? undefined : (
+                <button
+                  type="button"
+                  aria-label="Abrir menu do site"
+                  aria-expanded={openMenu}
+                  className="md:hidden -ml-2 p-2"
+                >
+                  <MenuIcon
+                    className={`${!solid ? "fill-white" : "fill-primary"}`}
+                  />
+                </button>
+              )
+            }
             itens={header.pageLinks}
             // O 4º item dos dados repete o link do Facebook (com ícone do
             // Twitter): só um ícone por endereço.
@@ -96,6 +104,8 @@ function Header({ solid, className }: HeaderProps) {
             cadastrar={token ? undefined : header.userNavigationSign[0]}
             nome={nome}
           />
+          <Logo solid={solid} name />
+          <MainMenu itemsMenu={header.pageLinks} solid={solid} />
           {!token ? (
             <Sign
               userNavigation={header.userNavigationSign}
@@ -109,14 +119,33 @@ function Header({ solid, className }: HeaderProps) {
               <Logged
                 userNavigation={menuDoUsuario}
                 userName={nome!}
-                className={solid ? "text-marine" : "text-white"}
+                className={solid ? "text-foreground" : "text-white"}
               />
             </div>
           )}
         </div>
-        <DropdwonMenu userNavigation={report}>
-          <Reporticon className="hidden sm:block w-8 h-8" />
-        </DropdwonMenu>
+        <div>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Reportar um problema ou ideia"
+              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Reporticon className="hidden sm:block w-8 h-8" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {report.map((item, index) => (
+                <DropdownMenuItem key={index} asChild>
+                  <Link
+                    to={item.Home_Menu_Item_id.link}
+                    target={item.Home_Menu_Item_id.target}
+                  >
+                    {item.Home_Menu_Item_id.name}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         {headerAction}
       </div>
     </header>

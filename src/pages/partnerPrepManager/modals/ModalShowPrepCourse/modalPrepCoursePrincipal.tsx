@@ -1,5 +1,7 @@
-import { InputFactory } from "@/components/organisms/inputFactory";
-import { ModalProps } from "@/components/templates/modalTemplate";
+import { Spinner } from "@/components/ui/spinner";
+import { propsDeBotao } from "@/utils/propsDeBotao";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogTitle } from "@/components/ui/dialog";
 import { useModals } from "@/hooks/useModal";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { getUserByName, SearchUser } from "@/services/auth/getUserByName";
@@ -21,21 +24,16 @@ import { updateRepresentative } from "@/services/prepCourse/prepCourse/updateRep
 import { useAuthStore } from "@/store/auth";
 import { PartnerPrepCourse } from "@/types/partnerPrepCourse/partnerPrepCourse";
 import { useEffect, useRef, useState } from "react";
-import {
-  IoMdClose,
-  IoMdCloudOutline,
-  IoMdCreate,
-  IoMdDownload,
-} from "react-icons/io";
-import { toast } from "react-toastify";
+import { Cloud, Download, Pencil, X } from "lucide-react";
+import { toast } from "@/lib/toast";
 
-export interface ModalPrincipalProps extends ModalProps {
+export interface ModalPrincipalProps {
+  handleClose?: () => void;
   prepCourse: PartnerPrepCourse;
 }
 
 export const ModalPrepCoursePrincipal = ({
   prepCourse,
-  handleClose,
 }: ModalPrincipalProps) => {
   const [editable, setEditable] = useState<boolean>(false);
   const [currentThumbnail, setCurrentThumbnail] = useState<string | null>(
@@ -414,26 +412,25 @@ export const ModalPrepCoursePrincipal = ({
   return (
     <div className="space-y-6 px-0.5">
       {/* Header com título e botões */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-marine">
-            Informações Básicas
-          </h1>
-          <div className="w-16 h-1 bg-green-500 mt-2"></div>
+          <DialogTitle asChild>
+            <h2 className="pr-0 text-h1 font-bold text-foreground">
+              Informações Básicas
+            </h2>
+          </DialogTitle>
+          <div className="w-16 h-1 bg-primary mt-2"></div>
         </div>
         <div className="flex gap-2">
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Editar informações"
             onClick={toggleEdit}
-            className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center hover:bg-gray-300 transition-colors"
           >
-            <IoMdCreate className="w-4 h-4 text-gray-600" />
-          </button>
-          <button
-            onClick={handleClose}
-            className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center hover:bg-gray-300 transition-colors"
-          >
-            <IoMdClose className="w-4 h-4 text-gray-600" />
-          </button>
+            <Pencil className="w-4 h-4 text-muted-foreground" />
+          </Button>
         </div>
       </div>
 
@@ -441,33 +438,33 @@ export const ModalPrepCoursePrincipal = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Coluna esquerda */}
         <div className="space-y-4">
-          <InputFactory
-            id="prepCourseName"
-            label="Nome do Cursinho"
-            type="text"
-            value={formData.prepCourseName}
-            onChange={handleInputChange("prepCourseName")}
-            disabled
-            className="bg-gray-100 border-gray-300 h-14"
-          />
-          <InputFactory
-            id="city"
-            label="Cidade"
-            type="text"
-            value={formData.city}
-            onChange={handleInputChange("city")}
-            disabled
-            className="bg-gray-100 border-gray-300 h-14"
-          />
-          <InputFactory
-            id="state"
-            label="Estado"
-            type="text"
-            value={formData.state}
-            onChange={handleInputChange("state")}
-            disabled
-            className="bg-gray-100 border-gray-300 h-14"
-          />
+          <Field label="Nome do Cursinho">
+            <Input
+              id="prepCourseName"
+              type="text"
+              value={formData.prepCourseName}
+              onChange={handleInputChange("prepCourseName")}
+              disabled
+            />
+          </Field>
+          <Field label="Cidade">
+            <Input
+              id="city"
+              type="text"
+              value={formData.city}
+              onChange={handleInputChange("city")}
+              disabled
+            />
+          </Field>
+          <Field label="Estado">
+            <Input
+              id="state"
+              type="text"
+              value={formData.state}
+              onChange={handleInputChange("state")}
+              disabled
+            />
+          </Field>
         </div>
 
         {/* Coluna direita */}
@@ -475,7 +472,7 @@ export const ModalPrepCoursePrincipal = ({
           {/* Campo Coordenador com busca */}
           <div className="relative">
             <label
-              className="absolute p-0 top-1.5 left-2 text-xs text-grey font-semibold"
+              className="absolute p-0 top-1.5 left-2 text-caption text-muted-foreground font-semibold"
               htmlFor="coordinator"
             >
               Coordenador
@@ -488,23 +485,23 @@ export const ModalPrepCoursePrincipal = ({
               value={formData.coordinator}
               onChange={handleCoordinatorChange}
               disabled={!editable}
-              className="h-16 pt-4 w-full px-3 py-1 text-sm border border-gray-300 rounded-md bg-gray-100 focus:outline-none focus:ring-1 focus:ring-orange disabled:opacity-50"
+              className="h-16 pt-4 w-full px-3 py-1 text-body border border-border rounded-md bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
               placeholder="Digite o nome do coordenador..."
             />
 
             {/* Dropdown de resultados */}
             {showDropdown && searchResults.length > 0 && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+              <div className="absolute z-raised w-full mt-1 bg-white border border-border rounded-md shadow-lg max-h-60 overflow-y-auto">
                 {searchResults.map((user) => (
                   <div
                     key={user.id}
-                    className="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b border-gray-100 last:border-b-0"
-                    onClick={() => selectUser(user)}
+                    className="px-3 py-2 hover:bg-muted cursor-pointer border-b border-border last:border-b-0"
+                    {...propsDeBotao(() => selectUser(user))}
                   >
-                    <div className="font-medium text-sm text-gray-900">
+                    <div className="font-medium text-body text-foreground">
                       {user.name}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-caption text-muted-foreground">
                       {user.email} • {user.phone}
                     </div>
                   </div>
@@ -515,28 +512,32 @@ export const ModalPrepCoursePrincipal = ({
             {/* Loading indicator */}
             {isSearching && (
               <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                <div className="w-4 h-4 border-2 border-gray-300 border-t-orange rounded-full animate-spin"></div>
+                <Spinner size="inline" className="text-muted-foreground" />
               </div>
             )}
           </div>
-          <InputFactory
-            id="coordinatorEmail"
-            label="Email do Coordenador"
-            type="email"
-            value={formData.coordinatorEmail}
-            onChange={handleInputChange("coordinatorEmail")}
-            disabled
-            className="bg-gray-100 border-gray-300 h-14"
-          />
-          <InputFactory
-            id="coordinatorPhone"
-            label="Telefone do Coordenador"
-            type="text"
-            value={formData.coordinatorPhone}
-            onChange={handleInputChange("coordinatorPhone")}
-            disabled
-            className="bg-gray-100 border-gray-300 h-14"
-          />
+          <Field label="Email do Coordenador">
+            <Input
+              id="coordinatorEmail"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={formData.coordinatorEmail}
+              onChange={handleInputChange("coordinatorEmail")}
+              disabled
+            />
+          </Field>
+          <Field label="Telefone do Coordenador">
+            <Input
+              id="coordinatorPhone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={formData.coordinatorPhone}
+              onChange={handleInputChange("coordinatorPhone")}
+              disabled
+            />
+          </Field>
         </div>
       </div>
 
@@ -545,15 +546,15 @@ export const ModalPrepCoursePrincipal = ({
         {/* Seção de Logo */}
         <div className="space-y-3 flex justify-between">
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
+            <span className="block text-body font-medium text-foreground">
               Logomarca do cursinho
-            </label>
-            <p className="text-xs text-gray-500">Recomendado 300x300</p>
+            </span>
+            <p className="text-caption text-muted-foreground">Recomendado 300x300</p>
             <Button
               variant="outline"
               disabled={!editable}
               onClick={openFileSelector}
-              className="bg-gray-50 w-28 h-10 border-gray-300 text-gray-600 hover:bg-gray-100"
+              className="bg-page w-28 h-10 border-border text-muted-foreground hover:bg-muted"
             >
               Mudar
             </Button>
@@ -562,30 +563,28 @@ export const ModalPrepCoursePrincipal = ({
             {currentThumbnail ? (
               <img src={currentThumbnail} alt="Logo" />
             ) : (
-              <span className="text-gray-500 text-sm font-medium">Logo</span>
+              <span className="text-muted-foreground text-body font-medium">Logo</span>
             )}
           </div>
         </div>
 
         {/* Seção de Contrato */}
         <div className="space-y-3">
-          <label className="block text-sm font-medium text-gray-700">
+          <span className="block text-body font-medium text-foreground">
             Contrato
-          </label>
+          </span>
           <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 border border-gray-300 rounded-md group">
-              <div className="w-4 h-4 bg-gray-400 rounded"></div>
+            <div className="flex items-center gap-2 px-3 py-2 bg-muted border border-border rounded-md group">
+              <div className="w-4 h-4 bg-muted-foreground rounded-sm"></div>
               <span
-                className={`text-sm text-gray-600 flex items-center gap-1 ${
+                className={`text-body text-muted-foreground flex items-center gap-1 ${
                   prepCourse.agreement && !selectedAgreement
-                    ? "cursor-pointer hover:text-blue-600 hover:underline"
+                    ? "cursor-pointer hover:text-primary hover:underline"
                     : ""
                 }`}
-                onClick={
-                  prepCourse.agreement && !selectedAgreement
-                    ? handleDownloadAgreement
-                    : undefined
-                }
+                {...(prepCourse.agreement && !selectedAgreement
+                  ? propsDeBotao(handleDownloadAgreement)
+                  : {})}
                 title={
                   prepCourse.agreement && !selectedAgreement
                     ? "Clique para baixar o contrato"
@@ -594,12 +593,12 @@ export const ModalPrepCoursePrincipal = ({
               >
                 {agreementFileName}
                 {prepCourse.agreement && !selectedAgreement && (
-                  <IoMdDownload className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Download className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                 )}
               </span>
               {selectedAgreement && (
-                <IoMdClose
-                  className="w-4 h-4 text-gray-400 cursor-pointer hover:text-gray-600"
+                <X
+                  className="w-4 h-4 text-muted-foreground cursor-pointer hover:text-foreground"
                   onClick={removeSelectedAgreement}
                 />
               )}
@@ -609,9 +608,9 @@ export const ModalPrepCoursePrincipal = ({
                 variant="outline"
                 disabled={!editable}
                 onClick={openAgreementFileSelector}
-                className="bg-gray-50 w-fit border-gray-300 text-gray-600 hover:bg-gray-100 flex items-center gap-2"
+                className="bg-page w-fit border-border text-muted-foreground hover:bg-muted flex items-center gap-2"
               >
-                <IoMdCloudOutline className="w-4 h-4" />
+                <Cloud className="w-4 h-4" />
                 Selecionar arquivo
               </Button>
               {selectedAgreement && (
@@ -619,7 +618,7 @@ export const ModalPrepCoursePrincipal = ({
                   variant="outline"
                   disabled={!editable}
                   onClick={handleAgreementUpload}
-                  className="bg-gray-50 w-fit border-gray-300 text-gray-600 hover:bg-gray-100"
+                  className="bg-page w-fit border-border text-muted-foreground hover:bg-muted"
                 >
                   Atualizar contrato
                 </Button>
@@ -632,11 +631,11 @@ export const ModalPrepCoursePrincipal = ({
       <div className="flex flex-wrap justify-between gap-3 pt-4 items-end">
         {/* Informações de parceria */}
         <div className="space-y-2">
-          <p className="text-sm text-gray-600">
+          <p className="text-body text-muted-foreground">
             {/* Era o ano do updatedAt: qualquer edição "mudava" o ano de parceria. */}
             Ano de parceria: {new Date(prepCourse.createdAt).getFullYear()}
           </p>
-          <p className="text-sm text-gray-600">
+          <p className="text-body text-muted-foreground">
             Última atualização:{" "}
             {new Date(prepCourse.updatedAt).toLocaleDateString("pt-BR")}
           </p>
@@ -651,7 +650,7 @@ export const ModalPrepCoursePrincipal = ({
           <Button
             variant="outline"
             onClick={handleUpdateRepresentative}
-            className="bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200 px-8"
+            className="bg-muted border-border text-muted-foreground hover:bg-muted px-8"
           >
             Atualizar
           </Button>
@@ -683,7 +682,7 @@ export const ModalPrepCoursePrincipal = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-marine">
+            <AlertDialogTitle className="text-foreground">
               Representante já é colaborador
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -693,7 +692,7 @@ export const ModalPrepCoursePrincipal = ({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel
-              className="border border-orange text-orange hover:bg-orange hover:border-orange/20 hover:text-white"
+              className="border border-cta text-foreground hover:bg-cta hover:border-cta/20 hover:text-cta-foreground"
               onClick={() => {
                 modals.modalForceUpdate.close();
                 setPendingUser(null);
@@ -702,7 +701,7 @@ export const ModalPrepCoursePrincipal = ({
               Cancelar
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-orange text-white hover:bg-orange/80"
+              className="bg-cta text-cta-foreground hover:bg-cta/80"
               onClick={handleForceUpdate}
             >
               Forçar Atualização

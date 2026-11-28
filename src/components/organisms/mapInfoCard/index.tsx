@@ -49,13 +49,13 @@ export function MapInfoCard({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       className={`
-        absolute z-30
+        absolute z-header
         ${className}
         bg-white/90 backdrop-blur-xl backdrop-saturate-150 border border-white/40
-        rounded-2xl shadow-xl text-marine overflow-y-auto
+        rounded-xl shadow-lg text-foreground overflow-y-auto
       `}
     >
-      <div className="absolute top-2 right-2 flex gap-1 z-10">
+      <div className="absolute top-2 right-2 flex gap-1 z-raised">
         {acoes}
         <button
           type="button"
@@ -68,7 +68,7 @@ export function MapInfoCard({
         <button
           type="button"
           aria-label="Fechar"
-          className="w-9 h-9 cursor-pointer bg-transparent border-0 text-xl leading-none hover:bg-black/5 rounded-lg"
+          className="w-9 h-9 cursor-pointer bg-transparent border-0 text-h2 hover:bg-black/5 rounded-lg"
           onClick={onClose}
         >
           ✕

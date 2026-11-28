@@ -1,9 +1,15 @@
 import { rotuloDaLogica } from "../textosDeCondicao";
 import { opcoesLimpas, opcoesRepetidas } from "../opcoes";
 import { motivoDoErro } from "../motivoDoErro";
-import ModalTemplate, {
-  ModalProps,
-} from "@/components/templates/modalTemplate";
+import { ModalProps } from "@/types/modal";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { setQuestionActive } from "@/services/partnerPrepForm/setQuestionActive";
 import { updateQuestionForm } from "@/services/partnerPrepForm/updateQuestion";
@@ -14,34 +20,29 @@ import {
   AnswerType,
   QuestionForm,
 } from "@/types/partnerPrepForm/questionForm";
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Divider,
-  FormControl,
-  FormControlLabel,
-  FormLabel,
-  IconButton,
-  Radio,
-  RadioGroup,
-  Switch,
-  TextField,
-  Typography,
-} from "@mui/material";
-import { useState } from "react";
-import {
-  FiEdit3,
-  FiPlus,
-  FiSave,
-  FiSettings,
-  FiTrash2,
-  FiX,
-} from "react-icons/fi";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Separator } from "@/components/ui/separator";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { useId, useState } from "react";
+import { Edit3, Plus, Save, Settings, Trash2, X } from "lucide-react";
 import { ModalConditions } from "./modalConditions";
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface ModalShowQuestionProps extends ModalProps {
   isOpen: boolean;
@@ -67,6 +68,7 @@ export function ModalShowQuestion({
 }: ModalShowQuestionProps) {
   const [isEditMode, setIsEditMode] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
+  const idOpcoes = useId();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isOpenConditions, setIsOpenConditions] = useState<boolean>(false);
   // Remover todas as condições (card 22): no salvar vai `conditions: null`.
@@ -233,341 +235,252 @@ export function ModalShowQuestion({
     }
   };
 
-  const getAnswerTypeColor = (type: AnswerType) => {
-    switch (type) {
-      case AnswerType.Text:
-        return "primary";
-      case AnswerType.Number:
-        return "secondary";
-      case AnswerType.Boolean:
-        return "warning";
-      case AnswerType.Options:
-        return "info";
-      default:
-        return "default";
-    }
-  };
-
   const isOptionsType = question.answerType === AnswerType.Options;
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose || (() => {})}
-      className="bg-white p-4 sm:p-6 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-    >
-      <Box sx={{ mb: 3 }}>
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 1,
-            mb: 2,
-          }}
-        >
-          <Typography variant="h5" fontWeight="bold">
+    <Dialog open={isOpen} onOpenChange={(o) => !o && (handleClose || (() => {}))()}>
+      <DialogContent
+        size="lg"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>
             {isEditMode ? "Editar Questão" : "Visualizar Questão"}
-          </Typography>
-          <Box sx={{ display: "flex", gap: 1 }}>
+          </DialogTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline">
+              {getAnswerTypeLabel(question.answerType)}
+            </Badge>
+            <StatusBadge variant={question.active ? "success" : "neutral"} look="tint">
+              {question.active ? "Ativo" : "Inativo"}
+            </StatusBadge>
             {!isEditMode && !readOnly && (
               <Button
-                startIcon={<FiEdit3 />}
                 onClick={handleEditMode}
-                variant="outlined"
-                size="small"
+                variant="outline"
+                size="sm"
+                className="ml-auto"
               >
+                <Edit3 aria-hidden="true" />
                 Editar
               </Button>
             )}
-          </Box>
-        </Box>
+          </div>
+        </DialogHeader>
 
-        <Box sx={{ display: "flex", gap: 2, alignItems: "center", mb: 2 }}>
-          <Chip
-            label={getAnswerTypeLabel(question.answerType)}
-            color={getAnswerTypeColor(question.answerType)}
-            variant="outlined"
-            sx={{ fontWeight: "bold" }}
-          />
-          <Chip
-            label={question.active ? "Ativo" : "Inativo"}
-            color={question.active ? "success" : "default"}
-            variant={question.active ? "filled" : "outlined"}
-          />
-        </Box>
-      </Box>
-
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        {/* Texto da Pergunta */}
-        <TextField
-          label="Texto da Pergunta"
-          value={editableData.text}
-          onChange={(e) => handleInputChange("text", e.target.value)}
-          error={!!errors.text}
-          helperText={errors.text}
-          multiline
-          rows={3}
-          fullWidth
-          disabled={!isEditMode}
-          variant="outlined"
-          sx={{
-            "& .MuiInputBase-input.Mui-readOnly": {
-              backgroundColor: isEditMode ? "inherit" : "grey.50",
-            },
-          }}
-        />
-
-        {/* Help Text */}
-        <TextField
-          label="Texto de Ajuda"
-          value={editableData.helpText}
-          onChange={(e) => handleInputChange("helpText", e.target.value)}
-          multiline
-          rows={2}
-          fullWidth
-          variant="outlined"
-          placeholder="Texto adicional para ajudar o usuário"
-          disabled={!isEditMode}
-          sx={{
-            "& .MuiInputBase-input.Mui-readOnly": {
-              backgroundColor: isEditMode ? "inherit" : "grey.50",
-            },
-          }}
-        />
-
-        {/* Collection Type - Só aparece para Options */}
-        {isOptionsType && (
-          <FormControl>
-            <FormLabel component="legend">Tipo de Seleção</FormLabel>
-            <RadioGroup
-              value={editableData.collection}
-              onChange={(e) =>
-                handleInputChange(
-                  "collection",
-                  e.target.value as AnswerCollectionType
-                )
-              }
-              row
-            >
-              <FormControlLabel
-                value={AnswerCollectionType.Single}
-                control={<Radio />}
-                label="Resposta Única"
+        <DialogBody className="-mx-1 px-1 pt-2">
+          <div className="flex flex-col gap-6">
+            {/* Texto da Pergunta */}
+            <Field label="Texto da Pergunta" error={errors.text || undefined}>
+              <Textarea
+                value={editableData.text}
+                onChange={(e) => handleInputChange("text", e.target.value)}
+                rows={3}
                 disabled={!isEditMode}
               />
-              <FormControlLabel
-                value={AnswerCollectionType.Multiple}
-                control={<Radio />}
-                label="Múltiplas Respostas"
+            </Field>
+
+            {/* Help Text */}
+            <Field label="Texto de Ajuda">
+              <Textarea
+                value={editableData.helpText}
+                onChange={(e) => handleInputChange("helpText", e.target.value)}
+                rows={2}
+                placeholder="Texto adicional para ajudar o usuário"
                 disabled={!isEditMode}
               />
-            </RadioGroup>
-          </FormControl>
-        )}
+            </Field>
 
-        {/* Opções - Só aparece para Options */}
-        {isOptionsType && (
-          <Box>
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                mb: 2,
-              }}
-            >
-              <FormLabel component="legend">Opções de Resposta</FormLabel>
-              {isEditMode && (
-                <Button
-                  startIcon={<FiPlus />}
-                  onClick={addOption}
-                  size="small"
-                  variant="outlined"
+            {/* Collection Type - Só aparece para Options */}
+            {isOptionsType && (
+              <fieldset className="grid gap-1.5">
+                <legend className="mb-1.5 text-label">Tipo de Seleção</legend>
+                <RadioGroup
+                  value={editableData.collection}
+                  onValueChange={(v) =>
+                    handleInputChange("collection", v as AnswerCollectionType)
+                  }
+                  className="sm:grid-flow-col sm:justify-start sm:gap-6"
                 >
-                  Adicionar Opção
-                </Button>
-              )}
-            </Box>
-
-            {errors.options && (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {errors.options}
-              </Alert>
-            )}
-
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              {editableData.options.map((option, index) => (
-                <Box
-                  key={index}
-                  sx={{ display: "flex", gap: 1, alignItems: "center" }}
-                >
-                  <TextField
-                    label={`Opção ${index + 1}`}
-                    value={option}
-                    onChange={(e) => updateOption(index, e.target.value)}
-                    fullWidth
-                    variant="outlined"
-                    size="small"
+                  <RadioGroupItem
+                    value={AnswerCollectionType.Single}
+                    label="Resposta Única"
                     disabled={!isEditMode}
-                    sx={{
-                      "& .MuiInputBase-input.Mui-readOnly": {
-                        backgroundColor: isEditMode ? "inherit" : "grey.50",
-                      },
-                    }}
                   />
-                  {isEditMode && editableData.options.length > 1 && (
-                    <IconButton
-                      onClick={() => removeOption(index)}
-                      color="error"
-                      size="small"
-                    >
-                      <FiTrash2 />
-                    </IconButton>
-                  )}
-                </Box>
-              ))}
-            </Box>
-          </Box>
-        )}
-
-        <Divider />
-
-        {/* Condições */}
-        <Box>
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              mb: 2,
-            }}
-          >
-            <Typography variant="h6">Condições</Typography>
-            {isEditMode && (
-              <Box sx={{ display: "flex", gap: 1 }}>
-                {editableData.conditions && (
-                  <Button
-                    startIcon={<FiTrash2 />}
-                    onClick={() => setConfirmarRemocao(true)}
-                    variant="outlined"
-                    color="error"
-                    size="small"
-                  >
-                    Remover condições
-                  </Button>
-                )}
-                <Button
-                  startIcon={<FiSettings />}
-                  onClick={() => setIsOpenConditions(true)}
-                  variant="outlined"
-                  size="small"
-                >
-                  {editableData.conditions
-                    ? "Editar Condições"
-                    : "Definir Condições"}
-                </Button>
-              </Box>
+                  <RadioGroupItem
+                    value={AnswerCollectionType.Multiple}
+                    label="Múltiplas Respostas"
+                    disabled={!isEditMode}
+                  />
+                </RadioGroup>
+              </fieldset>
             )}
-          </Box>
 
-          {editableData.conditions ? (
-            <Box sx={{ display: "flex", gap: 1, alignItems: "center", mb: 2 }}>
-              <Chip
-                label={`${editableData.conditions.conditions.length} condição(ões)`}
-                color="info"
-                variant="outlined"
-              />
-              <Chip
-                label={rotuloDaLogica(editableData.conditions.logic)}
-                color="primary"
-                variant="filled"
-                size="small"
-              />
-            </Box>
-          ) : (
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Nenhuma condição definida
-            </Typography>
-          )}
-        </Box>
+            {/* Opções - Só aparece para Options */}
+            {isOptionsType && (
+              <div role="group" aria-labelledby={idOpcoes} className="grid gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span id={idOpcoes} className="text-label">Opções de Resposta</span>
+                  {isEditMode && (
+                    <Button onClick={addOption} size="sm" variant="outline">
+                      <Plus aria-hidden="true" />
+                      Adicionar Opção
+                    </Button>
+                  )}
+                </div>
 
-        <Divider />
+                {errors.options && (
+                  <Alert variant="destructive" title={errors.options} />
+                )}
 
-        {/* Status Ativo */}
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <Typography variant="body1" fontWeight="medium">
-            Questão Ativa
-          </Typography>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <div className="flex flex-col gap-4">
+                  {editableData.options.map((option, index) => (
+                    <div key={index} className="flex items-end gap-2">
+                      <Field label={`Opção ${index + 1}`} className="flex-1">
+                        <Input
+                          value={option}
+                          onChange={(e) => updateOption(index, e.target.value)}
+                          disabled={!isEditMode}
+                        />
+                      </Field>
+                      {isEditMode && editableData.options.length > 1 && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Remover opção ${index + 1}`}
+                          onClick={() => removeOption(index)}
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <Separator />
+
+            {/* Condições */}
+            <div className="grid gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-h4">Condições</h3>
+                {isEditMode && (
+                  <div className="flex flex-wrap gap-2">
+                    {editableData.conditions && (
+                      <Button
+                        onClick={() => setConfirmarRemocao(true)}
+                        variant="destructive"
+                        size="sm"
+                      >
+                        <Trash2 aria-hidden="true" />
+                        Remover condições
+                      </Button>
+                    )}
+                    <Button
+                      onClick={() => setIsOpenConditions(true)}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Settings aria-hidden="true" />
+                      {editableData.conditions
+                        ? "Editar Condições"
+                        : "Definir Condições"}
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {editableData.conditions ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">
+                    {`${editableData.conditions.conditions.length} condição(ões)`}
+                  </Badge>
+                  <Badge variant="default">
+                    {rotuloDaLogica(editableData.conditions.logic)}
+                  </Badge>
+                </div>
+              ) : (
+                <p className="text-body text-muted-foreground">
+                  Nenhuma condição definida
+                </p>
+              )}
+            </div>
+
+            <Separator />
+
+            {/* Status Ativo */}
             <Switch
               checked={editableData.active}
-              onChange={handleToggleActive}
+              onCheckedChange={handleToggleActive}
               // Ativar/desativar salva na hora e fecha o modal: em modo de
               // edição, isso descartaria as alterações ainda não salvas.
               disabled={loading || readOnly || isEditMode}
+              label="Questão Ativa"
             />
-          </Box>
-        </Box>
-
-        {/* Botões de Ação */}
-        {isEditMode && (
-          <Box
-            sx={{ display: "flex", gap: 2, justifyContent: "flex-end", mt: 2 }}
+          </div>
+          {/* Modal de Condições */}
+          <ModalConditions
+            isOpen={isOpenConditions}
+            handleClose={() => setIsOpenConditions(false)}
+            conditions={editableData.conditions}
+            availableQuestions={availableQuestions}
+            questaoId={question._id}
+            onSave={(conditions) => {
+              setEditableData((prev) => ({ ...prev, conditions }));
+              setIsOpenConditions(false);
+            }}
+          />
+          <AlertDialog
+            open={confirmarRemocao}
+            onOpenChange={(aberto) => {
+              if (!aberto) {
+                setConfirmarRemocao(false);
+              }
+            }}
           >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Remover as condições desta questão?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Ela passa a aparecer para todos. A remoção vale quando você salvar.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  onClick={() => {
+                    setEditableData((prev) => ({ ...prev, conditions: undefined }));
+                    setCondicoesRemovidas(true);
+                    setConfirmarRemocao(false);
+                  }}
+                >
+                  Remover condições
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </DialogBody>
+
+        {isEditMode && (
+          <DialogFooter>
             <Button
               onClick={handleCancelEdit}
-              variant="outlined"
+              variant="outline"
               disabled={loading}
-              startIcon={<FiX />}
             >
+              <X aria-hidden="true" />
               Cancelar
             </Button>
-            <Button
-              onClick={handleSave}
-              variant="contained"
-              disabled={loading}
-              startIcon={loading ? <CircularProgress size={20} /> : <FiSave />}
-            >
+            <Button onClick={handleSave} variant="primary" loading={loading}>
+              {!loading && <Save aria-hidden="true" />}
               {loading ? "Salvando..." : "Salvar"}
             </Button>
-          </Box>
+          </DialogFooter>
         )}
-      </Box>
-
-      {/* Modal de Condições */}
-      <ModalConditions
-        isOpen={isOpenConditions}
-        handleClose={() => setIsOpenConditions(false)}
-        conditions={editableData.conditions}
-        availableQuestions={availableQuestions}
-        questaoId={question._id}
-        onSave={(conditions) => {
-          setEditableData((prev) => ({ ...prev, conditions }));
-          setIsOpenConditions(false);
-        }}
-      />
-      <ModalConfirmCancel
-        isOpen={confirmarRemocao}
-        handleClose={() => setConfirmarRemocao(false)}
-        handleConfirm={() => {
-          setEditableData((prev) => ({ ...prev, conditions: undefined }));
-          setCondicoesRemovidas(true);
-          setConfirmarRemocao(false);
-        }}
-        text="Remover as condições desta questão?"
-      >
-        <p className="text-sm text-gray-600">
-          Ela passa a aparecer para todos. A remoção vale quando você salvar.
-        </p>
-      </ModalConfirmCancel>
-    </ModalTemplate>
+      </DialogContent>
+    </Dialog>
   );
 }

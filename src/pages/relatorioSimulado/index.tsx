@@ -1,10 +1,9 @@
-import { dashV2 } from "@/components/dashV2";
 import { cn } from "@/lib/utils";
 import { DASH, PARTNER_CLASS, PARTNER_PROVAS } from "@/routes/path";
 import { Roles } from "@/enums/roles/roles";
 import { caminhoDaTurma } from "../partnerClassWithStudents/abaDaTurma";
 import { useAuthStore } from "@/store/auth";
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { ArrowLeft } from "lucide-react";
 import { useEffect } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { RelatorioDoSimuladoConteudo } from "./RelatorioDoSimuladoConteudo";
@@ -122,12 +121,12 @@ function RelatorioSimulado({
             type="button"
             onClick={voltar}
             className={cn(
-              "inline-flex w-fit items-center gap-2 text-sm print:hidden",
-              dashV2.text.secondary,
-              dashV2.focus,
+              "inline-flex w-fit items-center gap-2 text-body print:hidden",
+              "text-muted-foreground",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
             )}
           >
-            <ArrowLeftIcon className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" />
             Voltar
           </button>
 

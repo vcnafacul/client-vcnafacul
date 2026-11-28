@@ -1,24 +1,26 @@
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
-import { Chip, Typography } from "@mui/material";
 import { BarChart } from "@mui/x-charts";
 import { useEffect, useMemo, useState } from "react";
 import { BarChartMuiProps } from "../barChartMui";
+import { palette } from "@/lib/palette";
+import { badgeVariants } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export interface BarChartWithFilterProps extends BarChartMuiProps {
   title?: string;
 }
 
 const COLORS = [
-  "#0B2747",
-  "#0F9B2C",
-  "#FF7600",
-  "#F43535",
-  "#DA005A",
-  "#5DADE2",
-  "#8A2BE2",
-  "#48C9B0",
-  "#F7DC6F",
-  "#EB984E",
+  palette.marine[900],
+  palette.mint[700],
+  palette.orange[500],
+  palette.red[500],
+  palette.pink[600],
+  palette.blue[400],
+  palette.marine[500],
+  palette.mint[400],
+  palette.yellow[300],
+  palette.orange[400],
 ];
 
 const TOP_N = 8;
@@ -37,7 +39,7 @@ export default function BarChartWithFilter({
 
   const sorted = useMemo(
     () => [...data].sort((a, b) => b.value - a.value),
-    [data]
+    [data],
   );
 
   const handleToggle = (id: string) => {
@@ -55,7 +57,7 @@ export default function BarChartWithFilter({
 
   const longestLabel = displayData.reduce(
     (max, d) => Math.max(max, d.label.length),
-    0
+    0,
   );
   // No celular a margem dos rótulos (até 220px) deixava as barras com ~70px.
   const acimaDeSm = useAcimaDeSm();
@@ -66,11 +68,7 @@ export default function BarChartWithFilter({
 
   return (
     <div>
-      {title && (
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          {title}
-        </Typography>
-      )}
+      {title && <h3 className="text-h4 text-foreground mb-2">{title}</h3>}
 
       {/* Chips toggle — scrollable single row */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-1 scrollbar-thin flex-wrap">
@@ -78,24 +76,29 @@ export default function BarChartWithFilter({
           const isHidden = hidden.has(item.id);
           const chipColor = COLORS[i % COLORS.length];
           return (
-            <Chip
+            <button
               key={item.id}
-              label={item.label}
-              size="small"
+              type="button"
+              aria-pressed={!isHidden}
               onClick={() => handleToggle(item.id)}
-              sx={{
-                flexShrink: 0,
-                backgroundColor: isHidden ? "transparent" : chipColor,
-                color: isHidden ? chipColor : "#fff",
-                border: `1.5px solid ${chipColor}`,
-                fontWeight: 600,
-                fontSize: "0.7rem",
-                opacity: isHidden ? 0.5 : 1,
-                "&:hover": {
-                  backgroundColor: isHidden ? `${chipColor}18` : chipColor,
-                },
-              }}
-            />
+              className={cn(
+                badgeVariants({ variant: "outline" }),
+                "shrink-0 cursor-pointer text-foreground hover:bg-muted",
+                !isHidden && "bg-muted",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2 shrink-0 rounded-full",
+                  isHidden && "opacity-40",
+                )}
+                style={{ backgroundColor: chipColor }}
+              />
+              <span className={cn(isHidden && "line-through")}>
+                {item.label}
+              </span>
+            </button>
           );
         })}
       </div>
@@ -134,12 +137,10 @@ export default function BarChartWithFilter({
       {hasMore && (
         <button
           type="button"
-          className="text-xs text-marine underline mt-1 hover:text-orange"
+          className="text-caption text-foreground underline mt-1 hover:text-primary"
           onClick={() => setShowAll((v) => !v)}
         >
-          {showAll
-            ? "Mostrar menos"
-            : `Mostrar todos (${visibleData.length})`}
+          {showAll ? "Mostrar menos" : `Mostrar todos (${visibleData.length})`}
         </button>
       )}
     </div>

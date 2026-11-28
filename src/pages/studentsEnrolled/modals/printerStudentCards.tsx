@@ -1,5 +1,12 @@
 import { StudentCard } from "@/components/molecules/studentCard";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { getProfilePhoto } from "@/services/prepCourse/student/getProfilePhoto";
 import { useAuthStore } from "@/store/auth";
 import { StudentsDtoOutput } from "@/types/partnerPrepCourse/StudentsEnrolled";
@@ -7,8 +14,8 @@ import heic2any from "heic2any";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useEffect, useState } from "react";
-import { FaFilePdf } from "react-icons/fa6";
-import { Id, toast } from "react-toastify";
+import { FileText } from "lucide-react";
+import { Id, toast } from "@/lib/toast";
 
 interface PrinterStudentCardsProps {
   isOpen: boolean;
@@ -60,7 +67,7 @@ export function PrinterStudentCards({
         chunk.map(async (card) => {
           const canvas = await html2canvas(card as HTMLElement, { scale: 2 });
           return canvas.toDataURL("image/png");
-        })
+        }),
       );
       images.push(...chunkImages);
     }
@@ -188,51 +195,54 @@ export function PrinterStudentCards({
   }, [entities, token]);
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="w-screen h-screen bg-white p-4 overflow-y-auto scrollbar-hide"
-    >
-      <button
-        onClick={handleGeneratePDF}
-        className={`px-4 py-2 rounded-lg transition ${
-          isLoading || isGeneratingPDF
-            ? "bg-gray-400 cursor-not-allowed"
-            : "bg-redError text-white hover:bg-red"
-        }`}
-        disabled={isLoading || isGeneratingPDF}
-      >
-        <FaFilePdf className="h-6 w-6" />
-      </button>
-
-      {pdfUrl ? (
-        <div className="mt-4">
-          <iframe src={pdfUrl} className="w-full h-[calc(100vh-200px)]" />
-          <button
-            onClick={() => {
-              const link = document.createElement("a");
-              link.href = pdfUrl;
-              link.download = "carteirinhas.pdf";
-              link.click();
-            }}
-            className="mt-4 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-700"
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent size="full" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Carteirinhas</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Gerar PDF"
+            onClick={handleGeneratePDF}
+            disabled={isLoading || isGeneratingPDF}
           >
-            Baixar PDF
-          </button>
-        </div>
-      ) : (
-        <div className="flex justify-center flex-wrap gap-4">
-          {entities.map((entity) => (
-            <div className="bg-white p-2 shadow-lg" key={entity.id}>
-              <StudentCard
-                entity={entity}
-                imageSrc={photos.get(entity.photo) || null}
-                partnerLogo={partnerLogo}
-              />
+            <FileText />
+          </Button>
+
+          {pdfUrl ? (
+            <div className="mt-4">
+              <iframe title="Carteirinhas em PDF" src={pdfUrl} className="w-full h-[calc(100vh-200px)]" />
+              <Button
+                type="button"
+                className="mt-4"
+                onClick={() => {
+                  const link = document.createElement("a");
+                  link.href = pdfUrl;
+                  link.download = "carteirinhas.pdf";
+                  link.click();
+                }}
+              >
+                Baixar PDF
+              </Button>
             </div>
-          ))}
-        </div>
-      )}
-    </ModalTemplate>
+          ) : (
+            <div className="flex justify-center flex-wrap gap-4">
+              {entities.map((entity) => (
+                <div className="bg-white p-2 shadow-lg" key={entity.id}>
+                  <StudentCard
+                    entity={entity}
+                    imageSrc={photos.get(entity.photo) || null}
+                    partnerLogo={partnerLogo}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }

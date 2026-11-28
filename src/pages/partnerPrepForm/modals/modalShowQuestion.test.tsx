@@ -25,15 +25,6 @@ vi.mock("react-toastify", () => ({
     dismiss: vi.fn(),
   },
 }));
-vi.mock("@/components/templates/modalTemplate", () => ({
-  default: ({
-    children,
-    isOpen,
-  }: {
-    children: React.ReactNode;
-    isOpen: boolean;
-  }) => (isOpen ? <div>{children}</div> : null),
-}));
 
 import { ModalShowQuestion } from "./modalShowQuestion";
 
@@ -91,7 +82,7 @@ describe("ModalShowQuestion — apagar ajuda e remover condições (tickets-docu
       target: { value: "" },
     });
     fireEvent.click(screen.getByRole("button", { name: /Remover condições/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remover condições" }));
     expect(screen.getByText("Nenhuma condição definida")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Salvar/ }));

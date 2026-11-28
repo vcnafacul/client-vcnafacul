@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import {
   DndContext,
   closestCenter,
@@ -15,7 +15,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import Button from "@/components/molecules/button";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "../../../store/auth";
 import { HomeSupporter } from "../../../dtos/homeContent/homeSupporter";
 import { getAdminHomeSupporters } from "../../../services/home/getAdminHomeSupporters";
@@ -113,14 +113,14 @@ export default function SupportersSection() {
 
   return (
     <section className="flex flex-col gap-4 p-4 border rounded-lg bg-white">
-      <h2 className="text-xl font-semibold">Apoiadores</h2>
+      <h2 className="text-h2 font-semibold">Apoiadores</h2>
       <div className="flex justify-between items-center">
-        <span className="text-sm text-gray-600">
+        <span className="text-body text-muted-foreground">
           {supporters.filter((s) => s.active).length} ativo(s)
           {supporters.some((s) => !s.active) &&
             ` · ${supporters.filter((s) => !s.active).length} inativo(s)`}
         </span>
-        <Button typeStyle="primary" size="small" onClick={openCreate}>
+        <Button variant="primary" size="sm" onClick={openCreate}>
           Adicionar apoiador
         </Button>
       </div>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigation, Pagination } from "swiper/modules";
 import { useHomeContext } from "../../../context/homeContext";
-import Text from "../../atoms/text";
 import Carousel from "../../molecules/carousel";
 import Selector from "../../molecules/selector";
 import ActionAreasSkeleton from "../actionAreasSkeleton";
@@ -49,16 +48,16 @@ function Action() {
         <div
           key={cardItem.Home_Action_Area_Item_id.id}
           className="my-0 mx-auto overflow-hidden w-[230px] h-[230px]
-                text-grey border border-grey flex flex-col items-center justify-center"
+                text-muted-foreground border border-input flex flex-col items-center justify-center"
         >
           <div className="flex justify-center w-28 h-28">
             {
               typeof cardItem.Home_Action_Area_Item_id.image === 'string' ? 
-              <img src={cardItem.Home_Action_Area_Item_id.image as string} /> : 
+              <img src={cardItem.Home_Action_Area_Item_id.image as string} alt="" /> : 
               <cardItem.Home_Action_Area_Item_id.image />
             }
           </div>
-          <h3 className="z-10 px-4 py-0 text-2xl text-center text-marine">
+          <h3 className="z-raised px-4 py-0 text-h1 text-center text-foreground">
             {cardItem.Home_Action_Area_Item_id.title}
           </h3>
         </div>
@@ -103,8 +102,8 @@ function Action() {
     <div className="bg-white px-2">
       <div className="container relative flex flex-col justify-start px-0 mx-auto py-14">
         <div className="flex flex-col items-center justify-center md:w-full">
-          <Text size="secondary">{actionAreas!.title}</Text>
-          <Text size="tertiary">{actionAreas!.subtitle}</Text>
+          <h2 className="text-h1 text-foreground mb-6 text-center">{actionAreas!.title}</h2>
+          <p className="text-body text-foreground mb-6 text-center">{actionAreas!.subtitle}</p>
         </div>
         <Selector
           tabItems={actionAreas!.areas.map(

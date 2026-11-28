@@ -56,7 +56,7 @@ export function VolunteerTile({
       style={forceUniformOnMobile ? undefined : desktopStyle}
       className={[
         "relative overflow-hidden rounded-2xl group",
-        hasImage ? "bg-white" : "bg-gray-300",
+        hasImage ? "bg-card" : "bg-muted",
         forceUniformOnMobile ? "aspect-square" : "min-h-[120px]",
       ].join(" ")}
     >
@@ -70,24 +70,24 @@ export function VolunteerTile({
         />
       )}
       {!hasImage && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-3 text-gray-700">
-          <p className="text-sm font-semibold leading-tight">
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-3 text-foreground">
+          <p className="text-body font-semibold">
             {volunteer.name}
           </p>
-          <p className="text-xs opacity-80 mt-1">{volunteer.role}</p>
+          <p className="text-caption text-muted-foreground mt-1">{volunteer.role}</p>
         </div>
       )}
       {hasImage && (
         <div
           className={[
-            "absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 to-transparent text-white",
+            "absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-foreground/80 to-transparent text-background",
             forceUniformOnMobile
               ? ""
               : "translate-y-full group-hover:translate-y-0 transition-transform duration-300",
           ].join(" ")}
         >
-          <p className="text-sm font-semibold">{volunteer.name}</p>
-          <p className="text-xs opacity-85">{volunteer.role}</p>
+          <p className="text-body font-semibold">{volunteer.name}</p>
+          <p className="text-caption">{volunteer.role}</p>
         </div>
       )}
     </motion.div>

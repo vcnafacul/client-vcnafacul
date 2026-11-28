@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Button from "../../../../components/molecules/button";
+import { Button } from "@/components/ui/button";
 import { ICategoria } from "../../../../dtos/categoria/categoria";
 import { useToastAsync } from "../../../../hooks/useToastAsync";
 
@@ -37,25 +37,22 @@ function DeleteConfirm({
   };
 
   return (
-    <div className="p-6">
-      <h2 className="mb-4 text-xl font-semibold text-gray-900">
-        Excluir Categoria
-      </h2>
-      <p className="text-sm text-gray-700">
+    <div>
+      <p className="text-body text-foreground">
         Excluir a categoria{" "}
         <span className="font-semibold">&quot;{categoria.nome}&quot;</span>?
       </p>
-      <p className="mt-1 text-sm text-gray-500">
+      <p className="mt-1 text-body text-muted-foreground">
         Esta ação não pode ser desfeita.
       </p>
 
       <div className="mt-6 flex justify-end gap-3">
-        <Button typeStyle="refused" size="small" onClick={onCancel}>
+        <Button variant="outline" size="sm" onClick={onCancel}>
           Cancelar
         </Button>
         <Button
-          typeStyle="primary"
-          size="small"
+          variant="destructive"
+          size="sm"
           disabled={excluindo}
           onClick={handleExcluir}
         >

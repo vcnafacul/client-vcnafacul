@@ -1,7 +1,6 @@
 import { Inbox } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-import { dashV2 } from "./tokens";
+import { TABLE_SKELETON_ROWS, TableSkeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 
 /**
  * Estados da `DashTable` — vazio, erro e carregando.
@@ -17,7 +16,7 @@ export const TEXTO_VAZIO = "Nenhum registro encontrado";
 export const DICA_VAZIO = "Tente limpar os filtros ou buscar por outro termo.";
 
 /** 8 linhas: o suficiente para ocupar a dobra sem virar uma parede pulsando. */
-export const LINHAS_SKELETON = 8;
+export const LINHAS_SKELETON = TABLE_SKELETON_ROWS;
 
 /**
  * ⚠️ Faixa, e não modal nem toast: o erro pertence à lista que falhou, e o
@@ -31,19 +30,11 @@ export function DashTableErro({ onRetry }: { onRetry?: () => void }) {
       data-testid="dash-table-erro"
       className="flex flex-col items-center gap-2 px-4 py-8 text-center"
     >
-      <p className={cn("text-sm", dashV2.text.secondary)}>{TEXTO_ERRO}</p>
+      <p className="text-body text-muted-foreground">{TEXTO_ERRO}</p>
       {onRetry ? (
-        <button
-          type="button"
-          onClick={onRetry}
-          className={cn(
-            "rounded-sm text-sm font-medium underline-offset-2 hover:underline",
-            dashV2.text.primary,
-            dashV2.focus,
-          )}
-        >
+        <Button type="button" variant="ghost" onClick={onRetry} className="text-foreground">
           {TEXTO_TENTAR_DE_NOVO}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -62,9 +53,9 @@ export function DashTableVazio() {
       data-testid="dash-table-vazio"
       className="flex flex-col items-center gap-2 px-4 py-10 text-center"
     >
-      <Inbox aria-hidden="true" className={cn("h-8 w-8", dashV2.text.muted)} />
-      <p className={cn("text-sm font-medium", dashV2.text.primary)}>{TEXTO_VAZIO}</p>
-      <p className={cn("text-xs", dashV2.text.secondary)}>{DICA_VAZIO}</p>
+      <Inbox aria-hidden="true" className="h-8 w-8 text-muted-foreground" />
+      <p className="text-body font-medium text-foreground">{TEXTO_VAZIO}</p>
+      <p className="text-caption text-muted-foreground">{DICA_VAZIO}</p>
     </div>
   );
 }
@@ -72,9 +63,8 @@ export function DashTableVazio() {
 /**
  * Linhas de skeleton com **as mesmas colunas** da tabela.
  *
- * ⚠️ Não é um spinner centralizado de propósito: a largura das colunas é fixada
- * pelo `<th>`, então o skeleton já ocupa exatamente o lugar dos dados e nada
- * salta quando eles chegam.
+ * ⚠️ Moraram aqui; agora são o `TableSkeleton` do `components/ui/skeleton`
+ * (tickets/059 §3). Os nomes ficam até a limpeza (Task 13).
  */
 export function LinhasSkeleton({
   colunas,
@@ -89,34 +79,16 @@ export function LinhasSkeleton({
   linhas?: number;
 }) {
   return (
-    <>
-      {Array.from({ length: linhas }, (_, i) => (
-        <tr key={i} data-testid="dash-table-skeleton-row" className={alturaLinha}>
-          {colunas.map((visibilidade, j) => (
-            <td key={j} className={cn(classeDeCelula, visibilidade)}>
-              <Skeleton className="h-3.5 w-full" />
-            </td>
-          ))}
-        </tr>
-      ))}
-    </>
+    <TableSkeleton
+      columns={colunas}
+      rows={linhas}
+      rowClassName={alturaLinha}
+      cellClassName={classeDeCelula}
+    />
   );
 }
 
 /** Skeleton da lista empilhada — sem tabela, então sem `<tr>`. */
 export function BlocosSkeleton({ blocos = LINHAS_SKELETON }: { blocos?: number }) {
-  return (
-    <>
-      {Array.from({ length: blocos }, (_, i) => (
-        <div
-          key={i}
-          data-testid="dash-table-skeleton-row"
-          className={cn("space-y-2 border-b px-4 py-3", dashV2.border)}
-        >
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-3 w-3/4" />
-        </div>
-      ))}
-    </>
-  );
+  return <TableSkeleton layout="cards" rows={blocos} />;
 }

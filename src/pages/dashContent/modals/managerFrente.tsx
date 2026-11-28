@@ -1,4 +1,5 @@
-import { InputFactory } from "@/components/organisms/inputFactory";
+import { Field, FormLegend } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FrenteDto } from "@/dtos/content/contentDtoInput";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -6,17 +7,23 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
 import PropValue from "../../../components/molecules/PropValue";
-import { FormFieldOption } from "../../../components/molecules/formField";
-import ModalTemplate, {
-  ModalProps,
-} from "../../../components/templates/modalTemplate";
+import type { SelectOption } from "@/components/ui/options-select";
+import { ModalProps } from "@/types/modal";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   CreateFrenteDtoInput,
   UpdateFrenteDto,
 } from "../../../dtos/content/frenteDto";
 
 interface Props extends ModalProps {
-  materia: FormFieldOption;
+  materia: SelectOption;
   frente?: FrenteDto | null;
   newFrente: (frente: CreateFrenteDtoInput) => Promise<void>;
   editFrente: (frente: UpdateFrenteDto) => Promise<void>;
@@ -76,36 +83,37 @@ function ManagerFrente({
   }, [frente, setValue]);
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose!}
-      className="bg-white w-full max-w-xl p-4 rounded-md"
-    >
-      <form
-        onSubmit={handleSubmit(frente ? edit : create)}
-        className="flex flex-col gap-4"
-      >
-        <PropValue prop="Materia" value={materia.label} />
-        <InputFactory
-          id="name"
-          type="text"
-          label="Nome"
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          onChange={(e: any) => setValue("name", e.target.value)}
-          error={errors.name}
-          defaultValue={frente?.nome}
-        />
-        <div className="flex justify-end">
-          <Button
-            variant="default"
-            className="bg-orange hover:bg-orange/80"
-            type="submit"
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose?.()}>
+      <DialogContent size="md" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>{frente ? "Editar frente" : "Criar frente"}</DialogTitle>
+        </DialogHeader>
+        <DialogBody className="-mx-1 px-1 pt-2">
+          <form
+            id="form-manager-frente"
+            onSubmit={handleSubmit(frente ? edit : create)}
+            noValidate
+            className="flex flex-col gap-4"
           >
+            <PropValue prop="Materia" value={materia.label} />
+            <FormLegend />
+            <Field label="Nome" required error={errors.name?.message}>
+              <Input
+                id="name"
+                type="text"
+                defaultValue={frente?.nome}
+                onChange={(e) => setValue("name", e.target.value)}
+              />
+            </Field>
+          </form>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="submit" form="form-manager-frente">
             {frente ? "Salvar" : "Criar"}
           </Button>
-        </div>
-      </form>
-    </ModalTemplate>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { CiSearch } from "react-icons/ci";
-import { cn } from "@/lib/utils";
-import { dashV2 } from "./tokens";
+import { Children, useEffect, useId, useRef, useState } from "react";
+import { Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAcimaDeSm } from "./useAcimaDeSm";
 import type { DashFilterBarProps } from "./types";
 
 /**
- * ⚠️ 250ms. Hoje o `Filter` do V1 dispara `onChange` a cada tecla e a tela
- * refiltra a lista inteira a cada caractere.
+ * ⚠️ 400ms (tickets/059 D22): cada busca refiltra a lista inteira ou baixa
+ * tudo de novo do servidor. O `Filter` do V1 disparava a cada tecla.
  */
-export const DEBOUNCE_BUSCA_MS = 250;
+export const DEBOUNCE_BUSCA_MS = 400;
 
 /**
  * Faixa de filtros — **acima da tabela e separada da toolbar de ações**.
@@ -20,6 +21,7 @@ export const DEBOUNCE_BUSCA_MS = 250;
 export function DashFilterBar({
   search,
   children,
+  actions,
   activeCount = 0,
   onClear,
 }: DashFilterBarProps) {
@@ -47,25 +49,31 @@ export function DashFilterBar({
 
   const mostrarLimpar = activeCount > 0 && !!onClear;
 
+  // D22: abaixo de 768 só a busca fica à mostra; o resto fica atrás de "Mais
+  // filtros (N)". O hook decide só se o botão existe; os campos continuam
+  // montados (`hidden`), para o que foi digitado e o debounce em curso
+  // sobreviverem a recolher, e para o `aria-controls` apontar para um id real.
+  const acimaDeSm = useAcimaDeSm();
+  const [aberto, setAberto] = useState(false);
+  const idDosFiltros = useId();
+  const temFiltros = Children.toArray(children).length > 0;
+  const recolhido = !acimaDeSm && temFiltros;
+  // A busca ativa já está na tela; o botão conta só o que ele esconde.
+  const escondidos = Math.max(0, activeCount - (valorExterno.trim() ? 1 : 0));
+  const sufixo = escondidos > 0 ? ` (${escondidos})` : "";
+
   return (
     <div
       data-testid="dash-filter-bar"
-      className={cn(
-        "flex flex-wrap items-center gap-3 border-b px-4 py-2",
-        dashV2.surface,
-        dashV2.border,
-      )}
+      className="flex flex-wrap items-center gap-3 border-b border-border bg-card px-4 py-2"
     >
       {search ? (
         // No celular a busca ocupa a linha inteira e os filtros descem; a
         // partir de 768px (o `sm` do projeto) volta a dividir a linha.
-        <div className="relative min-w-0 flex-1 basis-full sm:basis-auto sm:max-w-xs">
-          <CiSearch
-            aria-hidden="true"
-            className={cn("pointer-events-none absolute left-2 top-2 h-5 w-5", dashV2.text.muted)}
-          />
-          <input
+        <div className="min-w-0 flex-1 basis-full sm:max-w-xs sm:basis-auto">
+          <Input
             type="search"
+            leading={<Search aria-hidden="true" />}
             aria-label={search.placeholder ?? "Buscar"}
             placeholder={search.placeholder ?? "Buscar"}
             value={rascunho}
@@ -76,35 +84,53 @@ export function DashFilterBar({
               if (rascunho !== valorExterno) aoMudarRef.current?.(rascunho);
               search.onSubmit(rascunho);
             }}
-            className={cn(
-              "h-9 w-full rounded-md border pl-8 pr-3 text-sm outline-none",
-              dashV2.border,
-              dashV2.surface,
-              dashV2.text.primary,
-              dashV2.focus,
-            )}
           />
         </div>
       ) : null}
 
-      {children}
+      {recolhido ? (
+        <Button
+          type="button"
+          variant="outline"
+          aria-expanded={aberto}
+          aria-controls={idDosFiltros}
+          onClick={() => setAberto(!aberto)}
+        >
+          {aberto ? "Menos filtros" : "Mais filtros"}
+          {sufixo}
+        </Button>
+      ) : null}
+
+      {recolhido ? (
+        <div
+          id={idDosFiltros}
+          hidden={!aberto}
+          className="flex basis-full flex-col gap-3 [&[hidden]]:hidden"
+        >
+          {children}
+        </div>
+      ) : (
+        children
+      )}
 
       {/*
         ⚠️ Some quando não há filtro — não fica desabilitado. Desabilitado ocupa
         o espaço, pede uma leitura e não serve para nada.
       */}
-      {mostrarLimpar ? (
-        <button
-          type="button"
-          onClick={onClear}
-          className={cn(
-            "ml-auto shrink-0 rounded-sm text-sm underline-offset-2 hover:underline",
-            dashV2.text.primary,
-            dashV2.focus,
-          )}
-        >
-          Limpar filtros ({activeCount})
-        </button>
+      {mostrarLimpar || actions ? (
+        <div className="ml-auto flex shrink-0 items-center gap-3">
+          {actions}
+          {mostrarLimpar ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onClear}
+              className="shrink-0 text-foreground hover:underline"
+            >
+              Limpar filtros ({activeCount})
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

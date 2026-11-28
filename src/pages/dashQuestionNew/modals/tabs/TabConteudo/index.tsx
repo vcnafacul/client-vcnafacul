@@ -1,14 +1,15 @@
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RichTextRenderer } from "@/components/atoms/richTextRenderer/RichTextRenderer";
 import { RICH_TEXT_IMAGE_MAX_WIDTH } from "@/utils/richTextImage";
-import { AlertCircle, Edit, Loader2, Save, X } from "lucide-react";
+import { AlertCircle, Edit, Save, X } from "lucide-react";
 import { PendingImageStore } from "@/utils/pendingImageStore";
 import { lazy, Suspense } from "react";
 import { Controller, UseFormReturn } from "react-hook-form";
-import { ListaDePendencias } from "./PendenciasDoConteudo";
-import { ancoraDoCampo, Pendencia } from "./pendencias";
+import { ErrorSummary } from "@/components/ui/error-summary";
+import { ancoraDoCampo, Pendencia, ROTULO_DA_ABA } from "./pendencias";
 import { ConteudoFormData } from "./schema";
 
 const RichTextEditor = lazy(
@@ -61,14 +62,14 @@ export function TabConteudo({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
           <div className="flex flex-wrap items-center gap-3">
-            <CardTitle className="text-lg">Enunciado da Questão</CardTitle>
+            <CardTitle className="text-h3">Enunciado da Questão</CardTitle>
             {isEditing && (
-              <span className="text-sm font-normal text-blue-600 bg-blue-50 px-2 py-1 rounded">
+              <span className="text-body font-normal text-info bg-info-muted px-2 py-1 rounded-sm">
                 Modo Edição
               </span>
             )}
             {isDirty && !isEditing && (
-              <span className="text-sm font-normal text-amber-600 bg-amber-50 px-2 py-1 rounded">
+              <span className="text-body font-normal text-warning bg-warning-muted px-2 py-1 rounded-sm">
                 Alterações não salvas
               </span>
             )}
@@ -85,11 +86,11 @@ export function TabConteudo({
         <CardContent className="space-y-4">
           {/* Texto da Questão — editor grande */}
           <div id={ancoraDoCampo("textoQuestao")} className="space-y-2 scroll-mt-28">
-            <label className="text-sm font-semibold text-gray-600">
+            <span className="text-body font-semibold text-muted-foreground">
               Texto da Questão *
-            </label>
+            </span>
             {!isEditing ? (
-              <div className="p-4 bg-gray-50 rounded-md border border-gray-200 min-h-[200px]">
+              <div className="p-4 bg-page rounded-md border border-border min-h-[200px]">
                 <RichTextRenderer
                   content={textoQuestao || ""}
                   contentFormat={contentFormat}
@@ -99,7 +100,7 @@ export function TabConteudo({
             ) : (
               <Suspense
                 fallback={
-                  <div className="h-[300px] bg-gray-100 animate-pulse rounded-md" />
+                  <div className="h-[300px] bg-muted animate-pulse rounded-md" />
                 }
               >
                 <Controller
@@ -121,7 +122,7 @@ export function TabConteudo({
               </Suspense>
             )}
             {errors.textoQuestao && (
-              <p className="text-sm text-rose-700 flex items-center gap-1">
+              <p className="text-body text-destructive flex items-center gap-1">
                 <AlertCircle className="h-3 w-3" />
                 {errors.textoQuestao.message}
               </p>
@@ -130,12 +131,12 @@ export function TabConteudo({
 
           {/* Pergunta (opcional) */}
           <div id={ancoraDoCampo("pergunta")} className="space-y-2 scroll-mt-28">
-            <label className="text-sm font-semibold text-gray-600">
+            <span className="text-body font-semibold text-muted-foreground">
               Pergunta (opcional)
-            </label>
+            </span>
             {!isEditing ? (
               pergunta ? (
-                <div className="p-3 bg-gray-50 rounded-md border border-gray-200">
+                <div className="p-3 bg-page rounded-md border border-border">
                   <RichTextRenderer
                     content={pergunta}
                     contentFormat={contentFormat}
@@ -143,14 +144,14 @@ export function TabConteudo({
                   />
                 </div>
               ) : (
-                <div className="p-3 bg-gray-50 rounded-md border border-gray-200">
-                  <p className="text-base text-gray-400">Não definida</p>
+                <div className="p-3 bg-page rounded-md border border-border">
+                  <p className="text-body text-muted-foreground">Não definida</p>
                 </div>
               )
             ) : (
               <Suspense
                 fallback={
-                  <div className="h-[60px] bg-gray-100 animate-pulse rounded-md" />
+                  <div className="h-[60px] bg-muted animate-pulse rounded-md" />
                 }
               >
                 <Controller
@@ -172,7 +173,7 @@ export function TabConteudo({
               </Suspense>
             )}
             {errors.pergunta && (
-              <p className="text-sm text-rose-700 flex items-center gap-1">
+              <p className="text-body text-destructive flex items-center gap-1">
                 <AlertCircle className="h-3 w-3" />
                 {errors.pergunta.message}
               </p>
@@ -184,11 +185,11 @@ export function TabConteudo({
       {/* Revisões Necessárias */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Revisões Necessárias</CardTitle>
+          <CardTitle className="text-h3">Revisões Necessárias</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-md">
+            <div className="flex items-center gap-3 p-3 bg-page rounded-md">
               <Controller
                 name="textClassification"
                 control={control}
@@ -200,10 +201,10 @@ export function TabConteudo({
                   />
                 )}
               />
-              <span className="text-sm">Texto da Questão/Alternativas</span>
+              <span className="text-body">Texto da Questão/Alternativas</span>
             </div>
 
-            <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-md">
+            <div className="flex items-center gap-3 p-3 bg-page rounded-md">
               <Controller
                 name="alternativeClassfication"
                 control={control}
@@ -215,7 +216,7 @@ export function TabConteudo({
                   />
                 )}
               />
-              <span className="text-sm">Alternativa Correta</span>
+              <span className="text-body">Alternativa Correta</span>
             </div>
           </div>
         </CardContent>
@@ -223,19 +224,25 @@ export function TabConteudo({
 
       {/* Barra de Ações */}
       {isEditing && (
-        <Card className="bg-blue-50 border-blue-200">
+        <Card className="bg-info-muted border-info/30">
           <CardContent className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex-1 min-w-[12rem]">
                 {isDirty && (
-                  <p className="text-sm text-amber-600 font-medium flex items-center gap-2">
+                  <p className="text-body text-warning font-medium flex items-center gap-2">
                     <AlertCircle className="h-4 w-4" />
                     Você tem alterações não salvas
                   </p>
                 )}
                 {pendencias.length > 0 && (
                   <div className="mt-1">
-                    <ListaDePendencias pendencias={pendencias} onIrPara={onIrPara} />
+                    <ErrorSummary
+                      items={pendencias.map((p) => ({
+                        message: p.mensagem,
+                        where: `· aba ${ROTULO_DA_ABA[p.aba]}`,
+                        onGoTo: () => onIrPara(p),
+                      }))}
+                    />
                   </div>
                 )}
               </div>
@@ -253,13 +260,13 @@ export function TabConteudo({
                 <Button
                   onClick={onSave}
                   disabled={isSaving || !isDirty || !isValid || pendencias.length > 0}
-                  variant="default"
+                  variant="primary"
                   size="sm"
                   className="bg-primary"
                 >
                   {isSaving ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Spinner size="button" decorative className="mr-2" />
                       Salvando...
                     </>
                   ) : (

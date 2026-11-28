@@ -1,3 +1,5 @@
+import { Spinner } from "@/components/ui/spinner";
+import type { InfosDaQuestao } from "@/pages/dashQuestionNew/modals/tabs/TabClassificacao/types";
 import { Button } from "@/components/ui/button";
 import { CreateQuestion } from "@/dtos/question/updateQuestion";
 import { useToastAsync } from "@/hooks/useToastAsync";
@@ -5,19 +7,19 @@ import { createQuestion } from "@/services/question/createQuestion";
 import { uploadAsset } from "@/services/question/uploadAsset";
 import { useAuthStore } from "@/store/auth";
 import { PendingImageStore } from "@/utils/pendingImageStore";
-import { Loader2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import ModalTabTemplateQuestion from "../components/ModalTabTemplateQuestion";
 import { TabClassificacaoCreate } from "./tabs/TabClassificacaoCreate";
 import { TabConteudoCreate } from "./tabs/TabConteudoCreate";
 import { TabAlternativasCreate } from "./tabs/TabAlternativasCreate";
 import { validarQuestaoNova } from "./validarQuestaoNova";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 
 interface ModalCreateQuestionProps {
   isOpen: boolean;
   onClose: () => void;
-  infos: any;
+  infos: InfosDaQuestao | null;
   onSuccess?: () => void;
 }
 
@@ -66,7 +68,7 @@ export function ModalCreateQuestion({
     []
   );
 
-  const updateFormData = (field: keyof CreateQuestion, value: any) => {
+  const updateFormData = (field: keyof CreateQuestion, value: CreateQuestion[keyof CreateQuestion]) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => {
@@ -97,7 +99,15 @@ export function ModalCreateQuestion({
     const pendingStore = pendingStoreRef.current;
     const saveData = { ...formData };
     if (pendingStore.hasPending()) {
-      const textFields: (keyof CreateQuestion)[] = [
+      const textFields: (
+        | 'textoQuestao'
+        | 'pergunta'
+        | 'textoAlternativaA'
+        | 'textoAlternativaB'
+        | 'textoAlternativaC'
+        | 'textoAlternativaD'
+        | 'textoAlternativaE'
+      )[] = [
         'textoQuestao', 'pergunta', 'textoAlternativaA', 'textoAlternativaB',
         'textoAlternativaC', 'textoAlternativaD', 'textoAlternativaE',
       ];
@@ -110,7 +120,7 @@ export function ModalCreateQuestion({
         for (const field of textFields) {
           const val = saveData[field];
           if (typeof val === "string" && val) {
-            (saveData as any)[field] = PendingImageStore.replaceInMarkdown(val, replacements);
+            saveData[field] = PendingImageStore.replaceInMarkdown(val, replacements);
           }
         }
       }
@@ -210,14 +220,14 @@ export function ModalCreateQuestion({
         },
       ]}
       footerContent={
-        <div className="flex justify-end gap-3 p-4 border-t">
+        <>
           <Button variant="outline" onClick={handleClose} disabled={isSaving}>
             Cancelar
           </Button>
           <Button onClick={handleSave} disabled={isSaving}>
             {isSaving ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Spinner size="button" decorative className="mr-2" />
                 Criando...
               </>
             ) : (
@@ -227,7 +237,7 @@ export function ModalCreateQuestion({
               </>
             )}
           </Button>
-        </div>
+        </>
       }
     />
   );

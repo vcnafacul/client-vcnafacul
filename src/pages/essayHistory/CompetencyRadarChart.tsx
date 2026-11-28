@@ -1,6 +1,7 @@
 import { RadarChart } from "@/components/atoms/radarChart";
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
 import { EssayStatsTimelineEntry, EssayStatsReview } from "@/dtos/essay";
+import { chartSeries, palette } from "@/lib/palette";
 
 const COMPETENCY_LABELS = [
   "Domínio da norma culta",
@@ -23,7 +24,7 @@ function average(values: number[]): number {
   return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
 }
 
-const CORES: Record<string, string> = { IA: "#2E96FF", Humana: "#0F9B2C" };
+const CORES: Record<string, string> = { IA: chartSeries[0], Humana: chartSeries[3] };
 
 export default function CompetencyRadarChart({ timeline }: Props) {
   // Abaixo de 768px os rótulos do radar saíam cortados: vira barras.
@@ -60,7 +61,7 @@ export default function CompetencyRadarChart({ timeline }: Props) {
 
   return (
     <div>
-      <p className="text-sm font-bold mb-2">Média por Competência</p>
+      <p className="text-body font-bold mb-2">Média por Competência</p>
       {acimaDeSm ? (
         <div style={{ height: 300 }}>
           <RadarChart
@@ -69,20 +70,20 @@ export default function CompetencyRadarChart({ timeline }: Props) {
             indexBy="competencia"
             maxValue={200}
             scheme="paired"
-            fill="#333"
+            fill={palette.neutral[800]}
           />
         </div>
       ) : (
         <ul className="space-y-3">
           {data.map((d) => (
             <li key={d.competencia}>
-              <p className="text-sm mb-1">{d.competencia}</p>
+              <p className="text-body mb-1">{d.competencia}</p>
               {keys.map((k) => {
                 const valor = Number(d[k]);
                 return (
                   <div key={k} className="flex items-center gap-2">
-                    <span className="w-14 text-xs text-grey">{k}</span>
-                    <div className="flex-1 h-2 bg-gray-200 rounded-full">
+                    <span className="w-14 text-caption text-muted-foreground">{k}</span>
+                    <div className="flex-1 h-2 bg-muted rounded-full">
                       <div
                         className="h-2 rounded-full"
                         style={{
@@ -91,7 +92,7 @@ export default function CompetencyRadarChart({ timeline }: Props) {
                         }}
                       />
                     </div>
-                    <span className="w-8 text-right text-xs font-bold">
+                    <span className="w-8 text-right text-caption font-bold">
                       {valor}
                     </span>
                   </div>

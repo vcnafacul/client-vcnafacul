@@ -1,6 +1,5 @@
 import StepperCircle, { StepCicle } from "@/components/atoms/stepperCirCle";
-import Text from "@/components/atoms/text";
-import Button from "@/components/molecules/button";
+import { Button } from "@/components/ui/button";
 import {
   DataInscription,
   LegalGuardianDTO,
@@ -329,7 +328,7 @@ export function PartnerPrepInscription() {
       case StepsInscriptionStudent.Success:
         return <PartnerPrepInscriptionStepSucess />;
       default:
-        return <Button onClick={() => backStep()}>Voltar</Button>;
+        return <Button className="w-full" variant="primary" size="lg" onClick={() => backStep()}>Voltar</Button>;
     }
   };
 
@@ -417,15 +416,12 @@ export function PartnerPrepInscription() {
         ) : (
           <div className="flex flex-col justify-center items-center py-8 gap-8">
             <StepperCircle steps={steps} />
-            <Text
-              className="text-center"
-              size="secondary"
-            >{`Formulário de Inscrição ${prepCourse}`}</Text>
+            <h1 className="text-h1 text-foreground mb-6 text-center">{`Formulário de Inscrição ${prepCourse}`}</h1>
             {dataInscription?.isTest && (
-              <div className="w-11/12 max-w-6xl p-3 md:p-4 bg-amber-50 border-l-4 border-amber-500 rounded-md">
+              <div className="w-11/12 max-w-6xl p-3 md:p-4 bg-warning-muted border-l-4 border-warning rounded-md">
                 <div className="flex items-start gap-3">
-                  <FlaskConical className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                  <p className="text-sm md:text-base font-medium">
+                  <FlaskConical className="w-5 h-5 text-warning shrink-0 mt-0.5" />
+                  <p className="text-body font-medium">
                     Este processo seletivo está marcado como{" "}
                     <strong>teste</strong> e não deve ser considerado válido
                     para uso real.

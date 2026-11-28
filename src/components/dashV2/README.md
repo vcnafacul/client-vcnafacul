@@ -31,7 +31,9 @@ de cursinhos com foto, banco de imagens, vitrine de conteúdo.
 ## A regra inegociável
 
 > **Nada do V1 muda.** `templates/dashCardTemplate`, `molecules/cardDash`, `context/dashCardContext`,
-> `atoms/filter`, `atoms/select` e `components/ui/*` não são editados por trabalho do V2.
+> `atoms/filter` e `atoms/select` não são editados por trabalho do V2. Os componentes de `components/ui/*`
+> pertencem ao design system e seguem as regras dele: ver `src/design-system/docs/` (tickets/059 §7.2, item 8) e
+> o Storybook.
 
 Uma tela migrada volta ao V1 trocando uma linha de import. É isso que torna a POC segura, e é a razão
 de várias decisões abaixo parecerem tortas fora de contexto.
@@ -86,7 +88,7 @@ a primária e deixar o resto derivar.
 | ~~`dashContent`~~ | ✅ migrada | nível 3 — matéria e status filtram **só no servidor** (o V1 filtrava a matéria duas vezes); lista inteira página a página (`getTodoConteudo`); engrenagem sem rótulo virou a ação "Matérias e frentes"; criar demanda recarrega a lista (o V1 fazia `push` na mesma referência e só aparecia no F5) |
 | ~~`dashRoles`~~ | ✅ migrada | nível 2 — busca **sob demanda** no servidor: usa `textoVazio` (não carrega nada de início) e `onSearchSubmit` (Enter), as duas props que entraram por ela |
 | ~~`partnerPrepProvas`~~ | ✅ migrada | nível 3, feita — reusa `dashProvas/columns` inteiro |
-| ~~`partnerPrepInscriptionManager`~~ | ✅ migrada | nível 3 — o setter que mesclava por id era contorno do scroll do V1 e saiu; lista inteira carregada página a página (`getTodasAsInscricoes`); primeira tela com `DashDateRangeFilter` e `totalSemFiltro` — tickets/021 |
+| ~~`partnerPrepInscriptionManager`~~ | ✅ migrada | nível 3 — o setter que mesclava por id era contorno do scroll do V1 e saiu; lista inteira carregada página a página (`getTodasAsInscricoes`); primeira tela com o `DateRangeFields` (`ui/date-range-picker`) e `totalSemFiltro` — tickets/021 |
 
 ### Duas telas sobre a mesma tabela: o caso `dashProvas` × `partnerPrepProvas`
 
@@ -123,7 +125,7 @@ Como `entities` chega já filtrada pela tela, o template não sabe o total. Com 
 ativo, o subtítulo vira "3 de 12 registros" — sem ele, "3 registros" com filtro ligado parece que só
 existem três. Sem filtro ativo, o total não aparece mesmo se passado.
 
-### Filtro de intervalo de datas: `DashDateRangeFilter`
+### Filtro de intervalo de datas: `DateRangeFields` (`components/ui/date-range-picker`)
 
 Para o `filters` do template. Controlado (`value` / `onChange`, em `yyyy-mm-dd`); a regra de
 comparação é `dentroDoIntervalo(data, intervalo)`, que a tela aplica na sua lista.
@@ -164,10 +166,9 @@ Cada uma tem medição. Se alguém "consertar" uma delas, quebra algo que foi me
 
 ### O botão principal tem texto `marine`, não branco
 
-Branco sobre `#FF7600` dá **2.68:1** — reprova até no limite de 3:1 de componente gráfico. `marine`
-sobre o mesmo laranja dá **5.62:1** e mantém o laranja exato da marca.
-
-O `typeStyle="primary"` do V1 continua com texto branco e **não é tocado**.
+Branco sobre `#FF7600` dava **2.68:1**. Hoje o botão principal é o `Button variant="cta"` do `ui`: o par
+`cta` / `cta-foreground` do design system (tickets/059 D8), com o contraste medido em
+`src/design-system/contrast.test.ts`. A medição antiga (`marine` sobre laranja) não vale mais.
 
 ### O ponto de status "em andamento" fica em 2.21:1, de propósito
 
@@ -260,13 +261,12 @@ normalizadas (`createdAt` é tipado como `DateTime` do luxon mas **chega como st
 cru vira ordem alfabética), ordenação estável e nulos no fim nas duas direções. **Importe; não
 reimplemente.**
 
-### Cor sempre pelos tokens
+### Cor sempre pelos tokens semânticos
 
-⚠️ A catraca de paleta (`tokens.test.ts`) lê o `tailwind.config.js` de verdade e derruba cor de fora
-da paleta — **mas ela guarda só o `tokens.ts`**. Se um `.tsx` escrever `text-slate-700`, nada acusa.
-
-Faltando um papel, **acrescente ao `tokens.ts`** em vez de contornar. Foi o que os componentes fizeram
-com `menuItem`, `destructiveGhost`, `row.hover` e `progress`.
+⚠️ Os componentes daqui usam só as classes semânticas do design system (`bg-card`, `text-muted-foreground`,
+`bg-cta`…) e os componentes do `components/ui`. O `dashV2/tokens.ts` foi removido (tickets/059, Task 11): quem
+precisar de um papel de cor novo o acrescenta ao design system, e não a um arquivo local. A catraca de paleta é
+a do `src/design-system/guard`.
 
 ---
 

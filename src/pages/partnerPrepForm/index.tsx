@@ -1,3 +1,4 @@
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { motivoDoErro } from "./motivoDoErro";
 import { TableColumn } from "@/components/organisms/expandableTable";
 import { useModals } from "@/hooks/useModal";
@@ -13,26 +14,32 @@ import { AnswerType, QuestionForm } from "@/types/partnerPrepForm/questionForm";
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
 import { secoesVisiveis } from "./secoesVisiveis";
 import { questoesDeReferencia } from "./questoesDeReferencia";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBadge as StatusBadgeUi } from "@/components/ui/status-badge";
 import {
-  AppBar,
-  Box,
-  Button,
-  Chip,
-  Paper,
-  Skeleton,
   Table,
   TableBody,
-  TableCell,
-  TableContainer,
   TableHead,
+  TableHeader,
   TableRow,
-  Toolbar,
+} from "@/components/ui/table";
+import {
   Tooltip,
-  Typography,
-} from "@mui/material";
-import Grid from "@mui/material/Grid2";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "react-toastify";
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { toast } from "@/lib/toast";
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
 import { ExpandableSection } from "./components/expandableSection";
 import { SecoesMobile } from "./components/SecoesMobile";
@@ -46,37 +53,15 @@ type AggregatedSection = {
   questions: number;
 };
 
-// Componente para badge de status
+// Componente para badge de status (dentro de tabela/lista: com o ponto)
 export const StatusBadge = ({ active }: { active: boolean }) => (
-  <Chip
-    label={active ? "Ativo" : "Inativo"}
-    color={active ? "success" : "default"}
-    size="small"
-    variant={active ? "filled" : "outlined"}
-    sx={{
-      fontWeight: 500,
-      fontSize: "0.75rem",
-    }}
-  />
+  <StatusBadgeUi variant={active ? "success" : "neutral"} look="dot">
+    {active ? "Ativo" : "Inativo"}
+  </StatusBadgeUi>
 );
 
-// Componente para badge de tipo de resposta
+// Componente para badge de tipo de resposta (categoria, não estado)
 export const AnswerTypeBadge = ({ answerType }: { answerType: AnswerType }) => {
-  const getColor = (type: AnswerType) => {
-    switch (type) {
-      case AnswerType.Text:
-        return "primary";
-      case AnswerType.Number:
-        return "secondary";
-      case AnswerType.Boolean:
-        return "warning";
-      case AnswerType.Options:
-        return "info";
-      default:
-        return "default";
-    }
-  };
-
   const getLabel = (type: AnswerType) => {
     switch (type) {
       case AnswerType.Text:
@@ -92,32 +77,14 @@ export const AnswerTypeBadge = ({ answerType }: { answerType: AnswerType }) => {
     }
   };
 
-  return (
-    <Chip
-      label={getLabel(answerType)}
-      color={getColor(answerType)}
-      size="small"
-      variant="outlined"
-      sx={{
-        fontWeight: 500,
-        fontSize: "0.75rem",
-      }}
-    />
-  );
+  return <Badge variant="outline">{getLabel(answerType)}</Badge>;
 };
 
-// Componente para badge de coleção
+// Componente para badge de coleção (categoria, não estado)
 export const CollectionBadge = ({ collection }: { collection: string }) => (
-  <Chip
-    label={collection === "single" ? "Única" : "Múltipla"}
-    color={collection === "single" ? "success" : "info"}
-    size="small"
-    variant="outlined"
-    sx={{
-      fontWeight: 500,
-      fontSize: "0.75rem",
-    }}
-  />
+  <Badge variant="outline">
+    {collection === "single" ? "Única" : "Múltipla"}
+  </Badge>
 );
 
 // Componente para texto truncado com tooltip
@@ -136,13 +103,31 @@ export const TruncatedText = ({
   }
 
   return (
-    <Tooltip title={text} arrow placement="top">
-      <span style={{ cursor: "help", textDecoration: "underline dotted" }}>
-        {truncated}
-      </span>
-    </Tooltip>
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {/* Focável, para o texto completo também abrir pelo teclado. */}
+          <button
+            type="button"
+            className="cursor-help text-left underline decoration-dotted"
+          >
+            {truncated}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-xs">
+          {text}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 };
+
+// Um único h1 por tela; o cabeçalho é o mesmo nos três estados.
+function Cabecalho({ children, subtitle }: { children?: ReactNode; subtitle?: ReactNode }) {
+  return (
+    <PageHeader title="Formulários de Preparação" subtitle={subtitle} actions={children} />
+  );
+}
 
 export default function PartnerPrepForm() {
   const {
@@ -226,39 +211,21 @@ export default function PartnerPrepForm() {
 
   // Componente de loading skeleton
   const LoadingSkeleton = () => (
-    <Box sx={{ p: 2 }}>
+    <div className="flex flex-col gap-4 p-4" aria-busy="true">
       {[...Array(3)].map((_, index) => (
-        <Box key={index} sx={{ mb: 2 }}>
-          <Skeleton
-            variant="rectangular"
-            height={60}
-            sx={{ borderRadius: 2 }}
-          />
-        </Box>
+        <Skeleton key={index} className="h-[60px] w-full rounded-lg" />
       ))}
-    </Box>
+    </div>
   );
 
   // Componente de estado vazio
   const EmptyState = () => (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        py: 8,
-        px: 4,
-        textAlign: "center",
-      }}
-    >
-      <Typography variant="h6" color="text.secondary" gutterBottom>
-        Nenhuma seção encontrada
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
+    <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
+      <p className="text-h4 text-muted-foreground">Nenhuma seção encontrada</p>
+      <p className="text-body text-muted-foreground">
         Comece criando sua primeira seção de formulário
-      </Typography>
-    </Box>
+      </p>
+    </div>
   );
 
   const CreateQuestion = () => {
@@ -446,130 +413,57 @@ export default function PartnerPrepForm() {
 
   if (loading) {
     return (
-      <>
-        <AppBar position="static" color="transparent" elevation={0}>
-          <Toolbar sx={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
-            <Typography variant="h4" fontWeight="bold" className="text-marine">
-              Formulários de Preparação
-            </Typography>
-          </Toolbar>
-        </AppBar>
-        <Box p={0}>
-          <Typography
-            variant="h6"
-            gutterBottom
-            component="div"
-            className="pl-5"
-          >
-            Seções
-          </Typography>
-          {LoadingSkeleton()}
-        </Box>
-      </>
+      <PageShell>
+        <Cabecalho />
+        <section aria-label="Seções">{LoadingSkeleton()}</section>
+      </PageShell>
     );
   }
 
   if (entities.length === 0) {
     return (
-      <>
-        <AppBar position="static" color="transparent" elevation={0}>
-          <Toolbar sx={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
-            <Typography variant="h4" fontWeight="bold" className="text-marine">
-              Formulários de Preparação
-            </Typography>
-          </Toolbar>
-        </AppBar>
-        <div className="flex justify-end items-center w-full px-4">
-          {/* criar um header para por um botão de criação de seção */}
-          <Box p={0} sx={{ width: { xs: "100%", sm: "auto" } }}>
-            <Button
-              variant="contained"
-              color="primary"
-              fullWidth={!acimaDeSm}
-              onClick={() => modals.modalCreateSection.open()}
-            >
-              Criar Seção
-            </Button>
-          </Box>
-        </div>
-        <br />
-        <Box p={0}>
-          <Typography
-            variant="h6"
-            gutterBottom
-            component="div"
-            className="pl-5"
+      <PageShell>
+        <Cabecalho subtitle="0 seções">
+          <Button
+            variant="cta"
+            className={!acimaDeSm ? "w-full" : undefined}
+            onClick={() => modals.modalCreateSection.open()}
           >
-            Seções
-          </Typography>
-          {EmptyState()}
-        </Box>
+            Criar Seção
+          </Button>
+        </Cabecalho>
+        <Card>{EmptyState()}</Card>
         {CreateSection()}
-      </>
+      </PageShell>
     );
   }
 
-  return (
-    <>
-      {/* Header */}
-      <AppBar position="static" color="transparent" elevation={0}>
-        <Toolbar
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 1,
-            py: { xs: 1, sm: 0 },
-          }}
-        >
-          <Typography variant="h4" fontWeight="bold" className="text-marine">
-            Formulários de Preparação
-          </Typography>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleCreateSection}
-            fullWidth={!acimaDeSm}
-          >
-            Nova Seção
-          </Button>
-        </Toolbar>
-      </AppBar>
+  const totalDeQuestoes = entities.reduce(
+    (acc, section) => acc + section.questions.length,
+    0
+  );
+  const questoesAtivas = entities.reduce((acc, section) => {
+    if (section.active) {
+      return acc + section.questions.filter((q) => q.active).length;
+    }
+    return acc;
+  }, 0);
 
-      <Box p={0}>
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            columnGap: 2,
-            mb: 2,
-            px: 2,
-          }}
+  return (
+    <PageShell>
+      <Cabecalho
+        subtitle={`${entities.length} ${entities.length === 1 ? "seção" : "seções"} · Total de questões: ${totalDeQuestoes} · Ativas: ${questoesAtivas}`}
+      >
+        <Button
+          variant="cta"
+          onClick={handleCreateSection}
+          className={!acimaDeSm ? "w-full" : undefined}
         >
-          <Typography variant="h6" gutterBottom component="div">
-            Seções ({entities.length})
-          </Typography>
-          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-            <Typography variant="body2" color="text.secondary">
-              Total de questões:{" "}
-              {entities.reduce(
-                (acc, section) => acc + section.questions.length,
-                0
-              )}
-            </Typography>
-            <Typography variant="body2" color="success.main">
-              • Ativas:{" "}
-              {entities.reduce((acc, section) => {
-                if (section.active) {
-                  return acc + section.questions.filter((q) => q.active).length;
-                }
-                return acc;
-              }, 0)}
-            </Typography>
-          </Box>
-        </Box>
+          Nova Seção
+        </Button>
+      </Cabecalho>
+
+      <section aria-label="Seções">
 
         {!acimaDeSm ? (
           <SecoesMobile
@@ -589,59 +483,57 @@ export default function PartnerPrepForm() {
             handleDuplicateSection={handleOpenDuplicateModal}
           />
         ) : (
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12 }}>
-              <TableContainer
-                component={Paper}
-                elevation={2}
-                sx={{ borderRadius: 2 }}
-              >
-                <Table>
-                  <TableHead>
-                    <TableRow sx={{ backgroundColor: "primary.50" }}>
-                      <TableCell size="small" className="w-5" />
-                      {columns.map((column) => (
-                        <TableCell
-                          size="small"
-                          key={column.key as string}
-                          align={column.align || "left"}
-                          sx={{ fontWeight: "bold", color: "primary.main" }}
-                        >
-                          {column.label}
-                        </TableCell>
-                      ))}
-                    </TableRow>
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted">
+                  <TableHead className="w-5">
+                    <span className="sr-only">Expandir</span>
                   </TableHead>
-                  <TableBody>
-                    {entities.map((entity) => (
-                      <ExpandableSection
-                        key={entity._id}
-                        section={entity}
-                        // Só seções até esta podem ser referência (card 27).
-                        allQuestions={questoesDeReferencia(entities, entity._id)}
-                        setSection={handleSetSection} // ✅ Usa handler memoizado
-                        handleAddQuestion={handleAddQuestion}
-                        handleEditSection={() => {
-                          setSectionSelected(entity);
-                          modals.modalUpdateSection.open();
-                        }}
-                        handleDeleteSection={handleDeleteSection}
-                        handleToggleSection={handleToggleSection}
-                        handleReorderQuestions={handleReorderQuestions}
-                        handleDuplicateSection={handleOpenDuplicateModal}
-                      />
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </Grid>
-          </Grid>
+                  {columns.map((column) => (
+                    <TableHead
+                      key={column.key as string}
+                      className={`font-bold text-primary ${
+                        column.align === "right"
+                          ? "text-right"
+                          : column.align === "center"
+                            ? "text-center"
+                            : ""
+                      }`.trim()}
+                    >
+                      {column.label}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {entities.map((entity) => (
+                  <ExpandableSection
+                    key={entity._id}
+                    section={entity}
+                    // Só seções até esta podem ser referência (card 27).
+                    allQuestions={questoesDeReferencia(entities, entity._id)}
+                    setSection={handleSetSection} // ✅ Usa handler memoizado
+                    handleAddQuestion={handleAddQuestion}
+                    handleEditSection={() => {
+                      setSectionSelected(entity);
+                      modals.modalUpdateSection.open();
+                    }}
+                    handleDeleteSection={handleDeleteSection}
+                    handleToggleSection={handleToggleSection}
+                    handleReorderQuestions={handleReorderQuestions}
+                    handleDuplicateSection={handleOpenDuplicateModal}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
         )}
-      </Box>
+      </section>
       {CreateQuestion()}
       {CreateSection()}
       {UpdateSection()}
       {DuplicateSection()}
-    </>
+    </PageShell>
   );
 }

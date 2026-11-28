@@ -2,10 +2,12 @@ import { DashListTemplate, type DashAction } from "@/components/dashV2";
 import { useModals } from "@/hooks/useModal";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { FilterProps } from "../../components/atoms/filter";
-import { SelectProps } from "../../components/atoms/select";
-import { OptionProps } from "../../components/atoms/selectOption";
+import type {
+  FiltroSelectProps,
+  OpcaoDoFiltro,
+} from "@/components/dashV2/FiltroSelect";
 import { CardDash } from "../../components/molecules/cardDash";
 import { DashCardContext } from "../../context/dashCardContext";
 import { ICategoria } from "../../dtos/categoria/categoria";
@@ -480,7 +482,7 @@ function PartnerPrepProvas() {
       });
   };
 
-  const edicaoOptions: OptionProps[] = useMemo(() => {
+  const edicaoOptions: OpcaoDoFiltro[] = useMemo(() => {
     const set = new Set<string>();
     provas.forEach((p) => {
       if (p.edicao) set.add(p.edicao);
@@ -493,7 +495,7 @@ function PartnerPrepProvas() {
     ];
   }, [provas]);
 
-  const aplicacaoOptions: OptionProps[] = useMemo(() => {
+  const aplicacaoOptions: OpcaoDoFiltro[] = useMemo(() => {
     const set = new Set<number>();
     provas.forEach((p) => {
       if (p.aplicacao !== undefined && p.aplicacao !== null)
@@ -507,7 +509,7 @@ function PartnerPrepProvas() {
     ];
   }, [provas]);
 
-  const anoOptions: OptionProps[] = useMemo(() => {
+  const anoOptions: OpcaoDoFiltro[] = useMemo(() => {
     const set = new Set<number>();
     provas.forEach((p) => {
       if (p.ano !== undefined && p.ano !== null) set.add(p.ano);
@@ -547,7 +549,7 @@ function PartnerPrepProvas() {
     defaultValue: nameFilter,
   };
 
-  const selectFiltes: SelectProps[] = [
+  const selectFiltes: FiltroSelectProps[] = [
     {
       options: edicaoOptions,
       defaultValue: edicaoFilter,
@@ -652,12 +654,12 @@ function PartnerPrepProvas() {
   ];
 
   const GabaritoCheckbox = (
-    <label className="flex items-center gap-2 text-sm font-medium text-marine cursor-pointer select-none">
+    <label className="flex items-center gap-2 text-body font-medium text-foreground cursor-pointer select-none">
       <input
         type="checkbox"
         checked={gabaritoOnly}
         onChange={(e) => setGabaritoOnly(e.target.checked)}
-        className="w-4 h-4 accent-marine cursor-pointer"
+        className="w-4 h-4 accent-primary cursor-pointer"
       />
       Só com gabarito
     </label>

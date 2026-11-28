@@ -1,10 +1,19 @@
-import Button from "@/components/molecules/button";
-import ModalConfirmCancelMessage from "@/components/organisms/modalConfirmCancelMessage";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
 import { Bool } from "@/enums/bool";
 import { StatusApplication } from "@/enums/prepCourse/statusApplication";
 import { useModals } from "@/hooks/useModal";
 import { useToastAsync } from "@/hooks/useToastAsync";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { getRuleSetByInscription } from "@/services/partnerPrepForm/getRuleSetByInscription";
 import { getInscription } from "@/services/prepCourse/getInscription";
 import { getHistoricoInscrito } from "@/services/prepCourse/inscription/getHistoricoInscrito";
@@ -19,20 +28,25 @@ import { updateSelectEnrolledInfo } from "@/services/prepCourse/student/updateEn
 import { updateIsFreeInfo } from "@/services/prepCourse/student/updateIsFreeInfo";
 import { useAuthStore } from "@/store/auth";
 import { useDadosSensiveis } from "@/hooks/useDadosSensiveis";
-import { ToggleDadosSensiveis } from "@/components/molecules/toggleDadosSensiveis";
+import { Switch } from "@/components/ui/switch";
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { RankingItem } from "@/types/partnerPrepForm/ruleForm";
 import { capitalizeWords } from "@/utils/capitalizeWords";
-import { IconButton } from "@mui/material";
-import Paper from "@mui/material/Paper";
-import Tooltip from "@mui/material/Tooltip";
-import { DataGrid, GridColDef } from "@mui/x-data-grid";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { BsEnvelopeArrowDownFill, BsEnvelopeArrowUpFill } from "react-icons/bs";
-import { FaCheck, FaSyncAlt } from "react-icons/fa";
-import { IoClose, IoEyeSharp } from "react-icons/io5";
-import { MdEmail, MdTimerOff } from "react-icons/md";
-import { PiTimerFill } from "react-icons/pi";
+import { Card } from "@/components/ui/card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableSort,
+} from "@/components/ui/data-table";
+import { ordenarLinhas } from "@/lib/ordenarLinhas";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Eye, Mail, MailMinus, MailPlus, RefreshCw, Timer, TimerOff, X } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { ReactComponent as IsentoIcon } from "../../assets/icons/partnerPrepCourse/pagante_add_dk.svg";
 import { ReactComponent as PaganteIcon } from "../../assets/icons/partnerPrepCourse/pagante_remover_dk.svg";
@@ -47,6 +61,53 @@ import { ScheduleCallEnrolle } from "./scheduleCallEnrolled";
 import { TableInfo } from "./tableInfo";
 import { ModalRules } from "./modal/modalRules";
 import { WaitingList } from "./waitingList";
+
+/** Pede o texto antes de agir: tem campo, então é Dialog (tickets/059 D21). */
+function ModalMotivoIndeferimento({
+  titulo,
+  onConfirm,
+  onClose,
+}: {
+  titulo: string;
+  onConfirm: (texto: string) => void;
+  onClose: () => void;
+}) {
+  const [texto, setTexto] = useState("");
+  return (
+    <Dialog
+      open
+      onOpenChange={(aberto) => {
+        if (!aberto) onClose();
+      }}
+      size="sm"
+    >
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{titulo}</DialogTitle>
+        </DialogHeader>
+        <Field label="Motivo do indeferimento" required>
+          <Textarea
+            value={texto}
+            onChange={(event) => setTexto(event.target.value)}
+            className="resize-none"
+          />
+        </Field>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={!texto}
+            onClick={() => onConfirm(texto)}
+          >
+            Indeferir matrícula
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export function PartnerPrepInscritionStudentManager() {
   const { inscriptionId } = useParams();
@@ -99,13 +160,6 @@ export function PartnerPrepInscritionStudentManager() {
   const executeAsync = useToastAsync();
   // Abaixo de 768px (o `sm` do projeto) a tabela vira lista de cards.
   const acimaDeSm = useAcimaDeSm();
-
-  const [selectedRows, setSelectedRows] = useState<string[]>([]);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleSelectionChange = useCallback((selectionModel: any) => {
-    setSelectedRows(selectionModel);
-  }, []);
 
   const handleIsFreeInfo = async (studentId: string, isFree: boolean) => {
     await executeAsync({
@@ -328,16 +382,12 @@ export function PartnerPrepInscritionStudentManager() {
 
   const ModalReject = () => {
     return !modals.reject.isOpen ? null : (
-      <ModalConfirmCancelMessage
-        isOpen={modals.reject.isOpen}
-        handleClose={modals.reject.close}
-        handleConfirm={(message) =>
-          handleIndeferir(studentSelected!.id, message!)
-        }
-        text={`Por favor, informe o motivo do indeferimento da matrícula de ${capitalizeWords(
+      <ModalMotivoIndeferimento
+        titulo={`Por favor, informe o motivo do indeferimento da matrícula de ${capitalizeWords(
           studentSelected?.nome + " " + studentSelected?.sobrenome,
         )}.`}
-        className="bg-white p-4 rounded-md w-full max-w-[512px]"
+        onClose={modals.reject.close}
+        onConfirm={(motivo) => handleIndeferir(studentSelected!.id, motivo)}
       />
     );
   };
@@ -358,16 +408,21 @@ export function PartnerPrepInscritionStudentManager() {
   };
 
   /*
-    As ações de um inscrito. Mesma função na coluna do DataGrid (desktop) e no
+    As ações de um inscrito. Mesma função na coluna da DataTable (desktop) e no
     card da lista do celular, para as duas nunca divergirem.
   */
   const renderAcoes = (row: XLSXStudentCourseFull) => (
     <div className="flex justify-center items-center gap-2 h-8 flex-wrap">
-      <Tooltip title="Visualizar">
-        <IconButton onClick={() => handleModalDetaild(row.id)}>
-          <IoEyeSharp className="h-6 w-6 fill-gray-500 opacity-60 hover:opacity-100" />
-        </IconButton>
-      </Tooltip>
+      <TooltipProvider><Tooltip><TooltipTrigger asChild>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label="Visualizar"
+          onClick={() => handleModalDetaild(row.id)}
+        >
+          <Eye className="h-6 w-6 text-muted-foreground opacity-60 hover:opacity-100" />
+        </Button>
+      </TooltipTrigger><TooltipContent>Visualizar</TooltipContent></Tooltip></TooltipProvider>
       {row.isento === "Sim" &&
         shouldProcessApplication(
           row.status,
@@ -375,10 +430,11 @@ export function PartnerPrepInscritionStudentManager() {
         ) && (
           <ActionButton
             titleAlert="Tem certeza que deseja torna esse aluno pagante?"
+            actionLabel="Tornar pagante"
             onConfirm={() => handleIsFreeInfo(row.id, false)}
             tooltipTitle="Tornar Pagante"
           >
-            <IsentoIcon className="h-6 w-6 fill-darkGreen opacity-60 hover:opacity-100" />
+            <IsentoIcon className="h-6 w-6 fill-success opacity-60 hover:opacity-100" />
           </ActionButton>
         )}
       {row.isento === "Não" &&
@@ -388,10 +444,11 @@ export function PartnerPrepInscritionStudentManager() {
         ) && (
           <ActionButton
             titleAlert="Tem certeza que deseja torna esse aluno isento?"
+            actionLabel="Dar isenção"
             onConfirm={() => handleIsFreeInfo(row.id, true)}
             tooltipTitle="Dar Isenção"
           >
-            <PaganteIcon className="h-6 w-6 fill-redError opacity-60 hover:opacity-100" />
+            <PaganteIcon className="h-6 w-6 fill-destructive opacity-60 hover:opacity-100" />
           </ActionButton>
         )}
       {shouldProcessApplication(
@@ -404,6 +461,12 @@ export function PartnerPrepInscritionStudentManager() {
           } de ${row.nome} ${
             row.sobrenome
           } da lista de convocação`}
+          actionLabel={
+            row.convocar === Bool.No
+              ? "Adicionar à convocação"
+              : "Remover da convocação"
+          }
+          variant={row.convocar === Bool.No ? "primary" : "destructive"}
           onConfirm={() =>
             handleSelectEnrolledInfo(
               row.id,
@@ -415,9 +478,9 @@ export function PartnerPrepInscritionStudentManager() {
           } da lista de convocação`}
         >
           {row.convocar === Bool.No ? (
-            <BsEnvelopeArrowUpFill className="h-6 w-6 fill-lime-600 opacity-60 hover:opacity-100" />
+            <MailPlus className="h-6 w-6 text-success opacity-60 hover:opacity-100" />
           ) : (
-            <BsEnvelopeArrowDownFill className="h-6 w-6 fill-red opacity-60 hover:opacity-100" />
+            <MailMinus className="h-6 w-6 text-destructive opacity-60 hover:opacity-100" />
           )}
         </ActionButton>
       )}
@@ -436,6 +499,14 @@ export function PartnerPrepInscritionStudentManager() {
           } de ${row.nome} ${
             row.sobrenome
           } da lista de espera`}
+          actionLabel={
+            row.lista_de_espera === Bool.No
+              ? "Adicionar à lista de espera"
+              : "Remover da lista de espera"
+          }
+          variant={
+            row.lista_de_espera === Bool.No ? "primary" : "destructive"
+          }
           onConfirm={() =>
             handleWaitingList(
               row.id,
@@ -447,37 +518,42 @@ export function PartnerPrepInscritionStudentManager() {
           } da lista de espera`}
         >
           {row.lista_de_espera === Bool.No ? (
-            <PiTimerFill className="h-6 w-6 fill-marine opacity-60 hover:opacity-100" />
+            <Timer className="h-6 w-6 text-primary opacity-60 hover:opacity-100" />
           ) : (
-            <MdTimerOff className="h-6 w-6 fill-orange opacity-60 hover:opacity-100" />
+            <TimerOff className="h-6 w-6 text-warning opacity-60 hover:opacity-100" />
           )}
         </ActionButton>
       )}
       {row.status === StatusApplication.DeclaredInterest && (
-        <Tooltip title="Confirmação de Matrícula">
-          <IconButton
+        <TooltipProvider><Tooltip><TooltipTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Confirmação de Matrícula"
             onClick={() => handleOpenSelectClassModal(row.id)}
           >
-            <FaCheck className="h-6 w-6 fill-green3 opacity-60 hover:opacity-100" />
-          </IconButton>
-        </Tooltip>
+            <Check className="h-6 w-6 text-success opacity-60 hover:opacity-100" />
+          </Button>
+        </TooltipTrigger><TooltipContent>Confirmação de Matrícula</TooltipContent></Tooltip></TooltipProvider>
       )}
       {(row.status === StatusApplication.DeclaredInterest ||
         row.status === StatusApplication.MissedDeadline ||
         row.status === StatusApplication.UnderReview) && (
-        <Tooltip title="Indeferir">
-          <IconButton>
-            <IoClose
-              onClick={() => {
-                setStudentSelected(
-                  students.find((student) => student.id === row.id)!,
-                );
-                modals.reject.open();
-              }}
-              className="h-6 w-6 fill-redError/60 hover:fill-redError cursor-pointer"
-            />
-          </IconButton>
-        </Tooltip>
+        <TooltipProvider><Tooltip><TooltipTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Indeferir"
+            onClick={() => {
+              setStudentSelected(
+                students.find((student) => student.id === row.id)!,
+              );
+              modals.reject.open();
+            }}
+          >
+            <X className="h-6 w-6 text-destructive/60 hover:text-destructive" />
+          </Button>
+        </TooltipTrigger><TooltipContent>Indeferir</TooltipContent></Tooltip></TooltipProvider>
       )}
       {shouldProcessApplication(
         row.status,
@@ -486,10 +562,12 @@ export function PartnerPrepInscritionStudentManager() {
       ) && (
         <ActionButton
           titleAlert="Deseja resetar as informações do aluno?"
+          actionLabel="Resetar aluno"
+          variant="destructive"
           onConfirm={() => handleResetStudent(row.id)}
           tooltipTitle="Resetar"
         >
-          <Reset className="h-6 w-6 fill-red/70 hover:fill-red" />
+          <Reset className="h-6 w-6 fill-destructive/70 hover:fill-destructive" />
         </ActionButton>
       )}
       {row.status === StatusApplication.CalledForEnrollment &&
@@ -499,98 +577,130 @@ export function PartnerPrepInscritionStudentManager() {
           <ActionButton
             titleAlert={`Confirmação de Matrícula ${row.nome} ${row.sobrenome}`}
             descriptionAlert={`Realizar a  confirmação de matrícula de  ${row.nome} ${row.sobrenome}`}
+            actionLabel="Reenviar email"
             onConfirm={() => {
               handleSendEmailDeclaredInterest(row.id);
             }}
             tooltipTitle="Reenviar email de convocação"
           >
-            <MdEmail className="h-6 w-6 fill-sky-500 opacity-60 hover:opacity-100" />
+            <Mail className="h-6 w-6 text-info opacity-60 hover:opacity-100" />
           </ActionButton>
         )}
     </div>
   );
 
-  const columns: GridColDef[] = [
+  const dia = (d: Date | string | null) =>
+    d ? new Date(d).toLocaleDateString("pt-BR") : "";
+
+  const columns: DataTableColumn<XLSXStudentCourseFull>[] = [
     {
-      field: "actions",
-      headerName: "Ações",
-      flex: 1,
-      minWidth: 300,
-      disableColumnMenu: true,
-      sortable: false,
+      id: "actions",
+      header: "Ações",
       align: "center",
-      renderCell: (params) => renderAcoes(params.row),
+      width: "320px",
+      cell: (row) => renderAcoes(row),
     },
     {
-      field: "rankPosition",
-      headerName: "Pos.",
-      description: "Posição no Ranking",
-      width: 70,
+      id: "rankPosition",
+      header: (
+        <span title="Posição no Ranking">Pos.</span>
+      ),
       align: "center",
-      headerAlign: "center",
-      renderCell: (params) => {
+      sortable: true,
+      width: "70px",
+      cell: (row) => {
         if (!rankingMap) return "—";
-        const rank = rankingMap.get(params.row.userId);
+        const rank = rankingMap.get(row.userId);
         return rank != null ? `${rank}º` : "—";
       },
     },
     {
-      field: "email",
-      headerName: "Email",
-      width: 250,
-      renderCell: (params) => mascarar.email(params.value),
+      id: "email",
+      header: "Email",
+      sortable: true,
+      width: "250px",
+      cell: (row) => mascarar.email(row.email),
     },
     {
-      field: "cpf",
-      headerName: "CPF",
-      flex: 1,
-      minWidth: 120,
-      renderCell: (params) => mascarar.cpf(params.value),
+      id: "cpf",
+      header: "CPF",
+      sortable: true,
+      cell: (row) => mascarar.cpf(row.cpf),
     },
-    { field: "status", headerName: "Status", width: 200 },
     {
-      field: "isento",
-      headerName: "Isento",
-      flex: 1,
-      display: "flex",
+      id: "status",
+      header: "Status",
+      sortable: true,
+      width: "200px",
+      cell: (row) => row.status,
+    },
+    {
+      id: "isento",
+      header: "Isento",
       align: "center",
+      sortable: true,
+      cell: (row) => row.isento,
     },
     {
-      field: "lista_de_espera",
-      headerName: "L. Espera",
-      description: "Lista de Espera",
-      flex: 1,
-      display: "text",
+      id: "lista_de_espera",
+      header: <span title="Lista de Espera">L. Espera</span>,
       align: "center",
+      sortable: true,
+      cell: (row) => row.lista_de_espera,
     },
     {
-      field: "convocar",
-      headerName: "L. Convoc",
-      description: "Lista de Convocação",
-      flex: 1,
-      display: "flex",
+      id: "convocar",
+      header: <span title="Lista de Convocação">L. Convoc</span>,
       align: "center",
-      filterable: false,
+      sortable: true,
+      cell: (row) => row.convocar,
     },
     {
-      field: "data_convocacao",
-      headerName: "Data Conv",
-      description: "Data de Convocação para Matrícula",
-      flex: 1,
-      type: "date",
+      id: "data_convocacao",
+      header: <span title="Data de Convocação para Matrícula">Data Conv</span>,
+      sortable: true,
+      cell: (row) => dia(row.data_convocacao),
     },
     {
-      field: "data_limite_convocacao",
-      headerName: "Prazo M.",
-      description: "Prazo Confirmação Matrícula",
-      flex: 1,
-      type: "date",
+      id: "data_limite_convocacao",
+      header: <span title="Prazo Confirmação Matrícula">Prazo M.</span>,
+      sortable: true,
+      cell: (row) => dia(row.data_limite_convocacao),
     },
-
-    { field: "nome", headerName: "Nome", flex: 1 },
-    { field: "sobrenome", headerName: "Sobrenome", flex: 1 },
+    { id: "nome", header: "Nome", sortable: true, cell: (row) => row.nome },
+    {
+      id: "sobrenome",
+      header: "Sobrenome",
+      sortable: true,
+      cell: (row) => row.sobrenome,
+    },
   ];
-  const paginationModel = { page: 0, pageSize: 10 };
+
+  // A ordem inicial é a do ranking (`sortedStudents`); o cabeçalho reordena por cima.
+  const [sort, setSort] = useState<DataTableSort | undefined>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const linhas = useMemo(
+    () =>
+      ordenarLinhas(sortedStudents, sort, {
+        rankPosition: (r) => rankingMap?.get(r.userId),
+        email: (r) => r.email,
+        cpf: (r) => r.cpf,
+        status: (r) => r.status,
+        isento: (r) => r.isento,
+        lista_de_espera: (r) => r.lista_de_espera,
+        convocar: (r) => r.convocar,
+        data_convocacao: (r) =>
+          r.data_convocacao ? new Date(r.data_convocacao).getTime() : null,
+        data_limite_convocacao: (r) =>
+          r.data_limite_convocacao
+            ? new Date(r.data_limite_convocacao).getTime()
+            : null,
+        nome: (r) => r.nome,
+        sobrenome: (r) => r.sobrenome,
+      }),
+    [sortedStudents, sort, rankingMap],
+  );
 
   const ModalWaitingList = () => {
     return modals.waitingList.isOpen ? (
@@ -693,74 +803,52 @@ export function PartnerPrepInscritionStudentManager() {
   }, []);
 
   return (
-    <div className="flex flex-col justify-center items-center pt-4">
-      <div className="w-full px-4">
-        <div className="mb-2">
-          <h1 className="text-3xl font-bold text-center text-marine break-words">
-            {inscriptionInfo?.name || "Gerenciamento de Inscritos"}
-          </h1>
-          {inscriptionInfo?.description && (
-            <p className="text-sm text-gray-500 text-center mt-1 break-words">
-              {inscriptionInfo.description}
-            </p>
-          )}
-          {inscriptionInfo && (
-            <p className="text-xs text-gray-400 text-center mt-1">
-              Período:{" "}
-              {new Date(inscriptionInfo.startDate).toLocaleDateString("pt-BR")}{" "}
-              — {new Date(inscriptionInfo.endDate).toLocaleDateString("pt-BR")}{" "}
-              · {inscriptionInfo.expectedOpening} vagas · {students.length}{" "}
-              inscritos
-            </p>
-          )}
-        </div>
-        <div className="h-full w-full flex pb-2 flex-col md:flex-row gap-2 md:gap-0">
-          <TableInfo students={students} />
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center md:gap-1 md:items-end md:justify-end md:flex-1">
-            <Button
-              size="small"
-              className="border-none w-full h-10 sm:w-fit sm:h-fit"
-              typeStyle="refused"
-              onClick={modals.statistic.open}
-            >
-              <p className="text-sm">Estatisticas</p>
+    <PageShell>
+      <PageHeader
+        title={inscriptionInfo?.name || "Gerenciamento de Inscritos"}
+        subtitle={
+          inscriptionInfo
+            ? `Período: ${new Date(inscriptionInfo.startDate).toLocaleDateString("pt-BR")} — ${new Date(inscriptionInfo.endDate).toLocaleDateString("pt-BR")} · ${inscriptionInfo.expectedOpening} vagas · ${students.length} inscritos`
+            : undefined
+        }
+        actions={
+          <>
+            <Button variant="outline" onClick={modals.statistic.open}>
+              Estatisticas
+            </Button>
+            <Button variant="outline" onClick={modals.waitingList.open}>
+              Lista de Espera
+            </Button>
+            <Button variant="outline" onClick={modals.scheduleEnrolled.open}>
+              Programar Convocação
+            </Button>
+            <Button variant="outline" onClick={modals.rules.open}>
+              Regras de Pontuação
             </Button>
             <Button
-              size="small"
-              className="border-none w-full h-10 sm:w-fit sm:h-fit"
-              onClick={modals.waitingList.open}
-            >
-              <p className="text-sm">Lista de Espera</p>
-            </Button>
-            <Button
-              size="small"
-              typeStyle="accepted"
-              className="border-none w-full h-10 sm:w-fit sm:h-fit"
-              onClick={modals.scheduleEnrolled.open}
-            >
-              <p className="text-sm">Programar Convocação</p>
-            </Button>
-            <Button
-              size="small"
-              className="border-none w-full h-10 sm:w-fit sm:h-fit"
-              onClick={modals.rules.open}
-            >
-              <p className="text-sm">Regras de Pontuação</p>
-            </Button>
-            <button
-              type="button"
+              variant="outline"
+              size="icon"
               aria-label="Atualizar lista"
               onClick={() => subscribers()}
-              className="col-span-2 flex items-center justify-center gap-2 h-10 border border-gray-300 rounded-md text-sm text-gray-600 sm:h-auto sm:border-0 sm:col-span-1"
             >
-              <FaSyncAlt className="h-7 w-7 p-0.5 fill-gray-500 hover:fill-marine hover:animate-rotate5" />
-              {!acimaDeSm && "Atualizar lista"}
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="w-full px-4 flex justify-end">
-        <ToggleDadosSensiveis ocultar={ocultar} onChange={setOcultar} />
+              <RefreshCw aria-hidden="true" />
+            </Button>
+          </>
+        }
+      >
+        {inscriptionInfo?.description && (
+          <p className="break-words border-b border-border px-4 py-3 text-body text-muted-foreground">
+            {inscriptionInfo.description}
+          </p>
+        )}
+      </PageHeader>
+      <TableInfo students={students} />
+      <div className="flex justify-end">
+        <Switch
+          checked={ocultar}
+          onCheckedChange={setOcultar}
+          label="Ocultar dados sensíveis"
+        />
       </div>
       {!acimaDeSm ? (
         <ListaDeInscritosMobile
@@ -770,20 +858,30 @@ export function PartnerPrepInscritionStudentManager() {
           mascarar={mascarar}
         />
       ) : (
-        <Paper sx={{ height: "100%", width: "100%" }}>
-          <DataGrid
-            rows={sortedStudents}
+        // Muitas colunas: a largura mínima faz o cartão rolar na horizontal, como a grade rolava.
+        <Card className="h-full w-full overflow-x-auto">
+          <DataTable
+            aria-label="Inscritos do processo seletivo"
             columns={columns}
-            initialState={{ pagination: { paginationModel } }}
-            // checkboxSelection
-            rowHeight={40}
-            disableRowSelectionOnClick
-            pageSizeOptions={[5, 10, 15, 30, 50, 100]}
-            onRowSelectionModelChange={handleSelectionChange}
-            sx={{ border: 0 }}
-            rowSelectionModel={selectedRows}
+            rows={linhas}
+            getRowId={(row) => row.id}
+            sort={sort}
+            onSortChange={setSort}
+            density="compact"
+            className="min-w-[1400px] rounded-none border-0"
+            pagination={{
+              page,
+              pageSize,
+              total: linhas.length,
+              onPageChange: setPage,
+              pageSizeOptions: [5, 10, 15, 30, 50, 100],
+              onPageSizeChange: (n) => {
+                setPageSize(n);
+                setPage(1);
+              },
+            }}
           />
-        </Paper>
+        </Card>
       )}
       {ModalWaitingList()}
       {ScheduleEnrolled()}
@@ -800,6 +898,6 @@ export function PartnerPrepInscritionStudentManager() {
           onRankingUpdate={setRanking}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

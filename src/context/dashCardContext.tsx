@@ -1,10 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import { Dispatch, SetStateAction, createContext, useContext } from "react";
 import { FilterProps } from "../components/atoms/filter";
-import { SelectProps } from "../components/atoms/select";
+import type { FiltroSelectProps } from "@/components/dashV2/FiltroSelect";
 import { CardDash } from "../components/molecules/cardDash";
 import { Paginate } from "../utils/paginate";
-import { ButtonProps } from "../components/molecules/button";
+import type { ButtonProps } from "@/components/ui/button";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface DashCardContextProps<T = any> {
@@ -27,7 +27,7 @@ export interface DashCardContextProps<T = any> {
   cardTransformation: (entity: T) => CardDash,
   limitCards: number,
   filterProps?: FilterProps,
-  selectFiltes?: SelectProps[];
+  selectFiltes?: FiltroSelectProps[];
   buttons?: ButtonProps[]
   totalItems?: number
 }

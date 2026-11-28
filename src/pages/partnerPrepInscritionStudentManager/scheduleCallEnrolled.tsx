@@ -1,9 +1,16 @@
-import Text from "@/components/atoms/text";
-import Button from "@/components/molecules/button";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Calendar } from "primereact/calendar";
+import { Field } from "@/components/ui/field";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { paraIntervalo, paraPar } from "@/lib/datasBr";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -42,58 +49,52 @@ export function ScheduleCallEnrolle(props: Props) {
 
   useEffect(() => {
     register("range");
-  }, []);
+  }, [register]);
 
   return (
-    <ModalTemplate {...props} className="bg-white p-4 rounded-md">
-      <div className="px-4">
-        <Text size="secondary">Programar Convocação </Text>
-        <form onSubmit={handleSubmit(scheduleEnrolled)}>
-          <div className="card flex justify-content-center h-16 border pt-4 pl-4 rounded-md relative mb-4  row-start-3 col-start-1">
-            <label
-              className="absolute top-1 left-3 text-xs text-grey font-semibold"
-              htmlFor="date"
-            >
-              Inicio - Fim
-            </label>
-            <Controller
-              name="range"
-              control={control}
-              render={({ field }) => (
-                <Calendar
-                  id="range"
-                  dateFormat="dd/mm/yy"
-                  value={field.value}
-                  onChange={(e) => field.onChange(e.value)}
-                  selectionMode="range"
-                  className="focus-visible:ring-orange w-full"
-                  readOnlyInput
-                  hideOnRangeSelection
+    <Dialog open={props.isOpen} onOpenChange={(o) => !o && props.handleClose()}>
+      <DialogContent
+        size="sm"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>Programar Convocação</DialogTitle>
+        </DialogHeader>
+        <form
+          id="form-programar-convocacao"
+          onSubmit={handleSubmit(scheduleEnrolled)}
+        >
+          <Controller
+            name="range"
+            control={control}
+            render={({ field }) => (
+              <Field label="Inicio - Fim" error={errors.range?.message}>
+                <DateRangePicker
+                  value={paraIntervalo(field.value)}
+                  onChange={(r) => field.onChange(paraPar(r))}
                 />
-              )}
-            />
-            {errors.range && (
-              <p className="absolute text-red text-xs mt-1 -bottom-5 left-0">
-                {errors.range.message}
-              </p>
+              </Field>
             )}
-          </div>
-          <div className="flex gap-4 mt-6">
-            <Button
-              size="small"
-              typeStyle="secondary"
-              className="w-full"
-              type="button"
-              onClick={props.handleClose}
-            >
-              Cancelar
-            </Button>
-            <Button size="small" className="w-full">
-              Confirma
-            </Button>
-          </div>
+          />
         </form>
-      </div>
-    </ModalTemplate>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={props.handleClose}
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            form="form-programar-convocacao"
+          >
+            Confirma
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

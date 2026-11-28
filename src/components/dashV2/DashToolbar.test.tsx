@@ -9,7 +9,6 @@ import {
   vi,
 } from "vitest";
 import { DashToolbar, MAX_SECUNDARIAS_NA_BARRA } from "./DashToolbar";
-import { dashV2 } from "./tokens";
 import type { DashAction } from "./types";
 
 beforeAll(() => {
@@ -109,18 +108,18 @@ describe("DashToolbar — hierarquia", () => {
     );
 
     const laranjas = [...container.querySelectorAll("button")].filter((b) =>
-      b.className.split(/\s+/).includes("bg-orange"),
+      b.className.split(/\s+/).includes("bg-cta"),
     );
     expect(laranjas).toHaveLength(1);
     expect(laranjas[0].textContent).toBe("Nova prova");
-    expect(laranjas[0].className).toContain("text-marine");
+    expect(laranjas[0].className).toContain("text-cta-foreground");
   });
 
   it("título e subtítulo, com o subtítulo em darkGrey", () => {
     render(<DashToolbar title="Provas" subtitle="128 provas" />);
-    expect(screen.getByRole("heading", { name: "Provas" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Provas" })).toBeInTheDocument();
     expect(screen.getByText("128 provas").className).toContain(
-      dashV2.text.secondary,
+      "text-muted-foreground",
     );
   });
 
@@ -205,14 +204,13 @@ describe("DashToolbar — colapso automático", () => {
     fireEvent.click(within(menu).getByRole("button", { name: "quatro" }));
     expect(quatro.onClick).toHaveBeenCalledTimes(1);
 
-    // ⚠️ Os itens do menu usam os papéis do `02` (`menuItem` e
-    // `destructiveGhost`), não cor escrita à mão aqui dentro — a catraca de
-    // paleta do `tokens.test.ts` só guarda o arquivo de tokens.
+    // ⚠️ Item de menu é `ghost`; o destrutivo é só texto vermelho, nunca o
+    // bloco `destructive` preenchido de largura inteira.
     expect(
       within(menu).getByRole("button", { name: "arquivar" }).className,
-    ).toContain(dashV2.action.menuItem);
+    ).toContain("text-foreground");
     const destrutivo = within(menu).getByRole("button", { name: "excluir" });
-    expect(destrutivo.className).toContain(dashV2.action.destructiveGhost);
+    expect(destrutivo.className).toContain("text-destructive hover:bg-destructive/10");
     expect(destrutivo.className.split(/\s+/)).not.toContain("bg-red");
   });
 });
@@ -343,8 +341,8 @@ describe("DashToolbar — comportamento dos botões", () => {
     );
     const botao = screen.getByRole("button", { name: "Excluir" });
 
-    expect(botao.className).toContain(dashV2.action.destructive);
-    expect(botao.className.split(/\s+/)).not.toContain("bg-orange");
+    expect(botao.className).toContain("bg-destructive text-destructive-foreground");
+    expect(botao.className.split(/\s+/)).not.toContain("bg-cta");
   });
 
   it("o ícone é opcional e, quando vem, é decorativo", () => {
@@ -382,7 +380,7 @@ describe("DashToolbar — acessibilidade", () => {
     expect(focaveis.length).toBeGreaterThan(0);
     for (const el of focaveis) {
       expect(el.className, el.textContent ?? "").toContain(
-        "focus-visible:ring-orange/40",
+        "focus-visible:ring-ring",
       );
       expect(el.className).not.toMatch(
         /ring-blue|focus:ring-blue|outline-blue/,
@@ -408,25 +406,27 @@ describe("DashToolbar — acessibilidade", () => {
 });
 
 /**
- * ⚠️ **Este arquivo é lento, e a causa NÃO foi identificada.**
+ * **Lentidão resolvida (tickets/059, Task 8c).** A causa era o floating-ui (Radix Popper/Tooltip)
+ * chamando `el.matches(":popover-open")` e `el.matches(":modal")`: o nwsapi do jsdom leva ~250 ms
+ * por chamada. O `vitest.setup.ts` agora responde `false` para essas duas consultas (fiel ao
+ * navegador, onde o Radix faz portal para uma div comum) e delega o resto ao original.
  *
- * Medido: 22 testes, ~51 s, e o custo está espalhado por todos eles — inclusive
- * por um que só faz `expect(MAX_SECUNDARIAS_NA_BARRA).toBe(3)` e leva 1,6 s.
- * Ou seja, é overhead **entre** testes, não conteúdo de teste: algo montado
- * antes segue rodando e o tempo é cobrado do seguinte.
+ * **Medido:** o arquivo foi de 83,7 s (testes mais lentos: 7,3 s, 6,5 s, 5,4 s) para 0,85 s
+ * (mais lento: 50 ms). `yarn test:ci`: 335 arquivos, 3060 testes, 0 erros, saída 0, ~110 s.
+ * `yarn test` (suíte inteira): 336 arquivos, 3082 testes, 0 erros, saída 0, ~112 s.
  *
- * **Hipóteses descartadas por medição** (não repita estas):
- * - o `@floating-ui/react-dom` do Radix Popper — substituído por stub via
- *   `vi.mock` hoisted no topo do arquivo: **51 s, sem diferença**;
- * - o `TooltipProvider` — 1 ms num probe isolado;
- * - o render do `DashToolbar` em si — 1 a 16 ms;
- * - `vi.useFakeTimers()` — contribui (~14 s dos 51), mas não explica o resto.
+ * **Hipóteses descartadas no caminho** (histórico; nenhuma era a causa):
+ * - o `@floating-ui/react-dom` do Radix Popper, substituído por stub via `vi.mock` hoisted no
+ *   topo do arquivo: 51 s, sem diferença;
+ * - o `TooltipProvider`: 1 ms num probe isolado;
+ * - o render do `DashToolbar` em si: 1 a 16 ms;
+ * - `vi.useFakeTimers()`: contribuía com ~14 s dos 51, mas não explicava o resto.
+ * A causa real acabou sendo `matches(":popover-open")` / `matches(":modal")` no nwsapi do jsdom,
+ * por isso nenhuma dessas hipóteses a explicava.
  *
- * **O que isso quebrava:** o worker fica bloqueado, o RPC do vitest estoura e
- * a pipeline falha com `Timeout calling "onTaskUpdate"` **e todos os testes
- * verdes** (`Tests 307 passed`, `Errors 1 error`). Contornado no
- * `vite.config.ts` com `pool: "forks"` e `teardownTimeout`.
+ * **Contorno anterior:** o `vite.config.ts` usa `pool: "forks"` e `teardownTimeout` por causa do
+ * `Timeout calling "onTaskUpdate"`. Com a causa removida, ambos podem ser reavaliados.
  *
- * ⚠️ É contorno, não conserto. Enquanto a causa não for achada, mantenha os
- * testes que abrem o `⋯` poucos, cada um verificando tudo de uma abertura só.
+ * **CI:** `test:ci` e o comentário em `vite.config.ts` ainda excluem este arquivo. Pelos números
+ * acima ele roda em <1 s e a suíte completa fecha sem erro; reincluí-lo é decisão humana.
  */

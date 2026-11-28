@@ -1,17 +1,29 @@
-import { AlertDialogUI } from "@/components/atoms/alertDialogUI";
-import Text from "@/components/atoms/text";
-import Button from "@/components/molecules/button";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { getWaitingListInfo } from "@/services/prepCourse/inscription/getWaitingList";
 import { sendEmailWaitingList } from "@/services/prepCourse/inscription/sendEmailWaitingList";
 import { useAuthStore } from "@/store/auth";
-import { AlertDialogTrigger } from "@radix-ui/react-alert-dialog";
 import { format } from "date-fns";
 import { useEffect, useState } from "react";
-import { CgReorder } from "react-icons/cg";
-import { FaFilePdf } from "react-icons/fa6";
-import { MdEmail } from "react-icons/md";
-import { toast } from "react-toastify";
+import { FileText, ListOrdered, Mail } from "lucide-react";
+import { toast } from "@/lib/toast";
 
 import { useModals } from "@/hooks/useModal";
 import { useToastAsync } from "@/hooks/useToastAsync";
@@ -144,10 +156,15 @@ export function WaitingList(props: Props) {
 
   return (
     <>
-      <ModalTemplate {...props} className="bg-white p-4 rounded-md">
-        <div className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4">
-          <Text size="secondary">Lista de Espera</Text>
-          <table className="min-w-full divide-y divide-gray-300">
+      <Dialog
+        open={props.isOpen}
+        onOpenChange={(o) => !o && props.handleClose()}
+      >
+        <DialogContent size="md" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Lista de Espera</DialogTitle>
+          </DialogHeader>
+          <table className="min-w-full divide-y divide-border">
             <thead>
               <tr>
                 <th>Posição</th>
@@ -156,56 +173,64 @@ export function WaitingList(props: Props) {
             </thead>
             <tbody className="bg-white">
               {students.map((stu) => (
-                <tr key={stu.id} className="even:bg-gray-200">
+                <tr key={stu.id} className="even:bg-muted">
                   <td className="text-center">{stu.position}</td>
-                  <td className="sm:whitespace-nowrap break-words text-sm font-medium p-2 text-center">
+                  <td className="sm:whitespace-nowrap break-words text-body font-medium p-2 text-center">
                     {stu.name}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="flex flex-col sm:flex-row sm:justify-between gap-2 sm:gap-4">
+          <DialogFooter>
             <Button
-              size="small"
-              typeStyle="refused"
+              variant="outline"
+              aria-label="Baixar lista de espera em PDF"
               onClick={() => downloadPDF()}
             >
-              <FaFilePdf className="h-6 w-10" />
+              <FileText className="h-6 w-10" />
             </Button>
             <Button
-              size="small"
-              typeStyle="primary"
+              variant="primary"
               onClick={() => modals.modalEditWailtingList.open()}
             >
               <div className="flex items-center">
-                <CgReorder className="h-6 w-10" />
-                <p className="text-sm leading-3">Editar Ordem</p>
+                <ListOrdered className="h-6 w-10" />
+                <p className="text-body">Editar Ordem</p>
               </div>
             </Button>
-            <AlertDialogUI
-              title="Lista de Espera Atualizada"
-              description="Enviar email com lista de espera atualizada para os estudantes"
-              onConfirm={() => handleEmailWaitingList()}
-            >
-              <AlertDialogTrigger>
-                <Button
-                  size="small"
-                  typeStyle="accepted"
-                  className="w-full border-zinc-200"
-                >
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="primary">
                   <div className="flex justify-center items-center">
-                    <MdEmail className="h-6 w-10" />
-                    <p className="text-sm leading-3">
+                    <Mail className="h-6 w-10" />
+                    <p className="text-body">
                       Enviar Lista de Espera Atualizada
                     </p>
                   </div>
                 </Button>
               </AlertDialogTrigger>
-            </AlertDialogUI>
-          </div>
-        </div>
-      </ModalTemplate>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Lista de Espera Atualizada</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Enviar email com lista de espera atualizada para os estudantes
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="primary"
+                    onClick={() => handleEmailWaitingList()}
+                  >
+                    Enviar lista de espera
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {ModalEditWailtingList()}
     </>
   );

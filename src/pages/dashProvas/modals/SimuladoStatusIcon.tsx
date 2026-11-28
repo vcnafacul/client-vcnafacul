@@ -1,24 +1,19 @@
-import { dashV2 } from "@/components/dashV2";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import {
-  CheckCircleIcon,
-  ClockIcon,
-  LockClosedIcon,
-  XCircleIcon,
-} from "@heroicons/react/24/outline";
+import { CircleCheck, Clock, Lock, CircleX } from "lucide-react";
 import { SimuladoResumo } from "../../../dtos/prova/prova";
-import { statusVisual, type FormaDoIcone } from "./simuladoStatus";
+import { COR_DO_ICONE, statusVisual, type FormaDoIcone } from "./simuladoStatus";
 
-const ICONES: Record<FormaDoIcone, typeof CheckCircleIcon> = {
-  cadeado: LockClosedIcon,
-  relogio: ClockIcon,
-  expirado: XCircleIcon,
-  check: CheckCircleIcon,
+
+const ICONES: Record<FormaDoIcone, typeof CircleCheck> = {
+  cadeado: Lock,
+  relogio: Clock,
+  expirado: CircleX,
+  check: CircleCheck,
 };
 
 /**
@@ -62,14 +57,16 @@ export function SimuladoStatusIcon({
         */}
         <span
           role="img"
+          // O ícone é o gatilho do tooltip: precisa de foco para o teclado ler a descrição.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
           aria-label={descricao}
           data-forma={forma}
           data-tone={tone}
           className={cn(
             "inline-flex rounded-full",
-            dashV2.status[tone].icon,
-            dashV2.focus,
+            COR_DO_ICONE[tone],
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           )}
         >
           <Icone className="h-5 w-5" />

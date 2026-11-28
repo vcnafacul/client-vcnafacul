@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import {
-  OptionProps,
-  SelectOption,
-} from "../../../components/atoms/selectOption";
-import Text from "../../../components/atoms/text";
+import { toast } from "@/lib/toast";
+import { OptionsSelect } from "@/components/ui/options-select";
 import Ul from "../../../components/atoms/ul";
-import Button from "../../../components/molecules/button";
-import ModalTemplate, {
-  ModalProps,
-} from "../../../components/templates/modalTemplate";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SIMULADO_RESPONDER } from "../../../routes/path";
 import { getAvailable } from "../../../services/simulado/getAvailable";
 import { getSimuladoById } from "../../../services/simulado/getSimuladoById";
@@ -19,15 +20,24 @@ import { useSimuladoStore } from "../../../store/simulado";
 import { dataModalNew } from "./data";
 import data from "./data.json";
 
+interface SimuladoDisponivel {
+  id: string;
+  name: string;
+}
+
+interface ModalProps {
+  handleClose?: () => void;
+}
+
 interface NewSimulateProps extends ModalProps {
   title: string;
   isOpen: boolean;
 }
 
 function NewSimulate({ handleClose, title, isOpen }: NewSimulateProps) {
-  const [availables, setAvailables] = useState<OptionProps[]>([]);
-  const [availableSelected, setAvailableSelected] = useState<OptionProps>(
-    {} as OptionProps
+  const [availables, setAvailables] = useState<SimuladoDisponivel[]>([]);
+  const [availableSelected, setAvailableSelected] = useState<SimuladoDisponivel>(
+    {} as SimuladoDisponivel
   );
   // Só depois da resposta dá para dizer que não há simulado disponível.
   const [carregado, setCarregado] = useState(false);
@@ -43,7 +53,7 @@ function NewSimulate({ handleClose, title, isOpen }: NewSimulateProps) {
   } = useAuthStore();
 
   const getSimulate = () => {
-    getSimuladoById(availableSelected.id as string, token)
+    getSimuladoById(availableSelected.id, token)
       .then((res) => {
         simuladoBegin(res);
         navigate(SIMULADO_RESPONDER);
@@ -78,39 +88,47 @@ function NewSimulate({ handleClose, title, isOpen }: NewSimulateProps) {
   }, [getAvailables]);
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose!}
-      className="bg-white p-2 rounded-md"
-    >
-      <div className="bg-white p-2 rounded-sm max-h-[90vh] overflow-y-auto scrollbar-hide">
-        {/* No celular o seletor ocupa a largura: nomes longos passavam da borda. */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-          <Text className="text-left m-0" size="secondary">
-            Simulado {title}
-          </Text>
-          {availables.length > 0 && (
-            <div className="w-full sm:w-auto min-w-0">
-              <SelectOption
-                options={availables}
-                setState={setAvailableSelected}
-              />
-            </div>
-          )}
-        </div>
+    <Dialog open={isOpen} onOpenChange={(aberto) => !aberto && handleClose!()}>
+      {/* tickets/059 D21: sem largura própria (texto corrido até a borda da tela), então `lg`. Sem formulário: clicar fora fecha. */}
+      <DialogContent size="lg" aria-describedby={undefined}>
+        <DialogHeader>
+          {/* No celular o seletor ocupa a largura: nomes longos passavam da borda. */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-10">
+            <DialogTitle className="pr-0">Simulado {title}</DialogTitle>
+            {availables.length > 0 && (
+              <div className="w-full sm:w-auto min-w-0">
+                <OptionsSelect<string>
+                  aria-label="Simulado disponível"
+                  className="sm:min-w-64"
+                  options={availables.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                  }))}
+                  value={availableSelected.id}
+                  onValueChange={(id) =>
+                    setAvailableSelected(
+                      availables.find((a) => a.id === id) ?? availableSelected
+                    )
+                  }
+                />
+              </div>
+            )}
+          </div>
+        </DialogHeader>
+        <DialogBody className="flex flex-col gap-2">
         {carregado && availables.length === 0 && (
-          <p className="mb-4 rounded-md bg-gray-100 p-3 text-sm text-gray-700 text-start">
+          <p className="mb-4 rounded-md bg-muted p-3 text-body text-foreground text-start">
             Nenhum simulado disponível no momento.
           </p>
         )}
-        <Text className="text-left" size="quaternary">
+        <p className="text-body text-foreground mb-3 text-left">
           Olá! Este é o simulado {info.nome}. Neste modelo, você terá {horas}{" "}
           horas
           {minutos > 0 ? ` e ${minutos} minutos` : ""} para responder a{" "}
           {info.questoes} questões objetivas{" "}
           {info.redacao ? "e escrever uma redação." : ""}
           As áreas de conhecimento abordadas são:
-        </Text>
+        </p>
         <Ul
           className="my-4"
           childrens={info.areas.map((area, index) => (
@@ -120,34 +138,32 @@ function NewSimulate({ handleClose, title, isOpen }: NewSimulateProps) {
             </div>
           ))}
         />
-        <Text size="quaternary" className="text-start">
+        <p className="text-body text-foreground mb-3 text-start">
           Certifique-se de estar preparado para as disciplinas acima. Lembre-se
           de que você não poderá parar o tempo do simulado sem finalizá-lo.
-        </Text>
-        <Text className="text-start m-0" size="quaternary">
+        </p>
+        <p className="text-body text-foreground text-start m-0">
           Aqui vão algumas dicas para ajudá-lo:
-        </Text>
+        </p>
         <Ul className="ml-4 mb-4" childrens={dataModalNew} />
-        <Text size="quaternary" className="font-black text-grey text-start">
+        <p className="text-body mb-3 font-extrabold text-muted-foreground text-start">
           Bons estudos!
-        </Text>
-        <div className="flex justify-end">
-          {/* No celular empilhados, com o principal em cima. */}
-          <div className="flex flex-col-reverse sm:flex-row max-w-[500px] w-full gap-3 sm:gap-4">
-            <Button typeStyle="secondary" onClick={handleClose}>
-              Então volto mais tarde!
-            </Button>
-            <Button
-              disabled={availables.length === 0}
-              hover
-              onClick={getSimulate}
-            >
-              Ok, vamos lá!
-            </Button>
-          </div>
-        </div>
-      </div>
-    </ModalTemplate>
+        </p>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="outline" onClick={handleClose}>
+            Então volto mais tarde!
+          </Button>
+          <Button
+            variant="cta"
+            disabled={availables.length === 0}
+            onClick={getSimulate}
+          >
+            Ok, vamos lá!
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

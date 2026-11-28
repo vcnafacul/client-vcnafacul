@@ -12,9 +12,9 @@ import {
 import { LOGIN_PATH } from "../../../routes/path";
 import { ResetPassword } from "../../../services/auth/resetPassword";
 import SpanValidate from "../../atoms/spanValidate";
-import Text from "../../atoms/text";
-import Button from "../../molecules/button";
-import FormField, { FormFieldInput } from "../../molecules/formField";
+import { Button } from "@/components/ui/button";
+import { CampoDoFormulario } from "@/components/formulario/campo-do-formulario";
+import type { FormFieldInput } from "@/components/formulario/tipos";
 
 export interface ResetFormProps {
   title: string;
@@ -64,9 +64,8 @@ export function ResetForm({
     .required();
 
   const {
-    register,
+    control,
     handleSubmit,
-    formState: { errors },
     watch,
   } = useForm({
     resolver: yupResolver(schema),
@@ -90,24 +89,21 @@ export function ResetForm({
     });
   };
   return (
-    <div className="w-full h-[calc(100vh-88px)] flex justify-start items-center flex-col mx-auto">
+    <div className="w-full h-[calc(100vh-theme(spacing.header))] flex justify-start items-center flex-col mx-auto">
       <div className="mt-20 max-w-[500px] flex flex-col items-center">
-        <Text size="secondary">{title}</Text>
-        <Text size="quaternary" className="text-orange my-5">
+        <h1 className="text-h1 text-foreground mb-6 text-center">{title}</h1>
+        <p className="text-body text-foreground text-center my-5">
           {subtitle}
-        </Text>
+        </p>
         <form onSubmit={handleSubmit(reset)} className="flex flex-col gap-4">
-          <FormField
-            register={register}
-            id={formData[0].id}
+          <CampoDoFormulario
             key={formData[0].id}
-            label={formData[0].label}
-            type={formData[0].type}
-            visibility={formData[0].visibility}
+            {...formData[0]}
+            control={control}
           />
-          <div className="flex gap-4 w-full text-sm">
-            <div className="font-thin text-xs"> Sua senha deve conter:</div>
-            <div className="flex flex-col text-sm">
+          <div className="flex gap-4 w-full text-body">
+            <div className="font-normal text-caption"> Sua senha deve conter:</div>
+            <div className="flex flex-col text-body">
               <SpanValidate
                 valid={
                   password !== undefined && uppercaseLetterRegex.test(password)
@@ -124,7 +120,7 @@ export function ResetForm({
                 Caractere Especial
               </SpanValidate>
             </div>
-            <div className="flex flex-col text-sm">
+            <div className="flex flex-col text-body">
               <SpanValidate
                 valid={
                   password !== undefined && lowercaseLetterRegex.test(password)
@@ -139,15 +135,12 @@ export function ResetForm({
               </SpanValidate>
             </div>
           </div>
-          <FormField
-            register={register}
-            id={formData[1].id}
+          <CampoDoFormulario
             key={formData[1].id}
-            label={formData[1].label}
-            type={formData[0].type}
-            error={errors["password_confirmation"]}
+            {...formData[1]}
+            control={control}
           />
-          <Button disabled={disabled} type="submit">
+          <Button className="w-full" variant="cta" size="lg" disabled={disabled} type="submit">
             Continuar
           </Button>
         </form>

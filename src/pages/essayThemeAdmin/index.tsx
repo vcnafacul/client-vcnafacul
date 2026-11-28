@@ -1,7 +1,9 @@
+import { Button } from "@/components/ui/button";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { dataLocal, formatDate } from "@/utils/date";
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import { FiEdit2, FiToggleLeft, FiToggleRight } from "react-icons/fi";
+import { toast } from "@/lib/toast";
+import { Edit2, ToggleLeft, ToggleRight } from "lucide-react";
 import { useAuthStore } from "@/store/auth";
 import { EssayTheme } from "@/dtos/essay";
 import {
@@ -11,7 +13,17 @@ import {
   getEssaySettings,
   updateEssaySettings,
 } from "@/services/essay";
-import Toggle from "@/components/atoms/toggle";
+import { Switch } from "@/components/ui/switch";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import ThemeForm from "./ThemeForm";
 
 function getThemeStatus(theme: EssayTheme): {
@@ -31,28 +43,28 @@ function getThemeStatus(theme: EssayTheme): {
   if (!theme.active) {
     return {
       label: "Inativo",
-      color: "text-gray-500",
-      bgColor: "bg-gray-100 text-gray-500",
+      color: "text-muted-foreground",
+      bgColor: "bg-muted text-muted-foreground",
     };
   }
   if (now < start) {
     return {
       label: "Agendado",
-      color: "text-blue-600",
-      bgColor: "bg-blue-50 text-blue-600",
+      color: "text-info",
+      bgColor: "bg-info-muted text-info",
     };
   }
   if (now > end) {
     return {
       label: "Encerrado",
-      color: "text-orange-600",
-      bgColor: "bg-orange-50 text-orange-600",
+      color: "text-muted-foreground",
+      bgColor: "bg-muted text-muted-foreground",
     };
   }
   return {
     label: "Ativo",
-    color: "text-green-600",
-    bgColor: "bg-green-50 text-green-600",
+    color: "text-success",
+    bgColor: "bg-success-muted text-success",
   };
 }
 
@@ -112,7 +124,7 @@ export default function EssayThemeAdmin() {
         await updateTheme(token, editing.id, data);
         toast.success("Tema atualizado");
       } else {
-        await createTheme(token, data as any);
+        await createTheme(token, data);
         toast.success("Tema criado");
       }
       setEditing(undefined);
@@ -142,34 +154,30 @@ export default function EssayThemeAdmin() {
   if (loading) return <div className="p-6 text-center">Carregando...</div>;
 
   return (
-    <div className="p-4 sm:p-6 max-w-4xl mx-auto">
-      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-marine">Temas de Redação</h1>
-        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+    <PageShell className="max-w-4xl">
+      <PageHeader
+        title="Temas de Redação"
+        actions={
+        <>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-gray-700">
-              Correção por IA
-            </span>
-            <Toggle
-              name="aiEnabled"
+            <Switch
+              label="Correção por IA"
               checked={aiEnabled}
-              handleCheck={handleAiToggle}
+              onCheckedChange={(checked) => handleAiToggle("aiEnabled", checked)}
               disabled={aiToggleLoading}
             />
             <span
-              className={`text-xs font-semibold ${aiEnabled ? "text-green-600" : "text-gray-400"}`}
+              className={`text-caption font-semibold ${aiEnabled ? "text-success" : "text-muted-foreground"}`}
             >
               {aiEnabled ? "Ativo" : "Inativo"}
             </span>
           </div>
-          <button
-            onClick={() => setEditing(null)}
-            className="px-4 py-2 bg-marine text-white rounded-lg hover:bg-marine/90"
-          >
+          <Button variant="cta" onClick={() => setEditing(null)}>
             Novo Tema
-          </button>
-        </div>
-      </div>
+          </Button>
+        </>
+        }
+      />
       <div className="space-y-3">
         {themes.map((theme) => {
           const status = getThemeStatus(theme);
@@ -184,12 +192,12 @@ export default function EssayThemeAdmin() {
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold truncate">{theme.title}</h3>
                   <span
-                    className={`text-xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${status.bgColor}`}
+                    className={`text-caption font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${status.bgColor}`}
                   >
                     {status.label}
                   </span>
                 </div>
-                <p className="text-sm text-grey mt-1">
+                <p className="text-body text-muted-foreground mt-1">
                   {formatDate(String(theme.weekStart))} —{" "}
                   {formatDate(String(theme.weekEnd))}
                 </p>
@@ -197,22 +205,22 @@ export default function EssayThemeAdmin() {
               <div className="flex items-center gap-1 ml-2 sm:ml-4">
                 <button
                   onClick={() => setEditing(theme)}
-                  className="p-2 rounded-lg hover:bg-gray-100 text-marine transition-colors"
+                  className="p-2 rounded-lg hover:bg-muted text-foreground transition-colors"
                   title="Editar"
                 >
-                  <FiEdit2 size={18} />
+                  <Edit2 size={18} />
                 </button>
                 <button
                   onClick={() => setConfirmToggle(theme)}
-                  className={`p-2 rounded-lg hover:bg-gray-100 transition-colors ${
-                    theme.active ? "text-green-600" : "text-gray-400"
+                  className={`p-2 rounded-lg hover:bg-muted transition-colors ${
+                    theme.active ? "text-success" : "text-muted-foreground"
                   }`}
                   title={theme.active ? "Desativar tema" : "Ativar tema"}
                 >
                   {theme.active ? (
-                    <FiToggleRight size={22} />
+                    <ToggleRight size={22} />
                   ) : (
-                    <FiToggleLeft size={22} />
+                    <ToggleLeft size={22} />
                   )}
                 </button>
               </div>
@@ -220,7 +228,7 @@ export default function EssayThemeAdmin() {
           );
         })}
         {themes.length === 0 && (
-          <p className="text-center text-grey py-8">
+          <p className="text-center text-muted-foreground py-8">
             Nenhum tema cadastrado.
           </p>
         )}
@@ -233,33 +241,30 @@ export default function EssayThemeAdmin() {
         />
       )}
       {confirmToggle && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md mx-4 space-y-4">
-            <h2 className="text-lg font-bold text-marine">
-              {confirmToggle.active ? "Desativar tema" : "Ativar tema"}
-            </h2>
-            <p className="text-sm text-gray-700">
-              {confirmToggle.active
-                ? `Deseja desativar o tema "${confirmToggle.title}"? Ele não aparecerá mais para os alunos.`
-                : `Deseja ativar o tema "${confirmToggle.title}"? Se estiver dentro do período, ele ficará disponível para os alunos.`}
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setConfirmToggle(null)}
-                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={handleToggleActive}
-                className="px-4 py-2 text-white rounded-lg bg-marine hover:bg-marine/90"
-              >
+        <AlertDialog
+          open
+          onOpenChange={(aberto) => !aberto && setConfirmToggle(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {confirmToggle.active ? "Desativar tema" : "Ativar tema"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {confirmToggle.active
+                  ? `Deseja desativar o tema "${confirmToggle.title}"? Ele não aparecerá mais para os alunos.`
+                  : `Deseja ativar o tema "${confirmToggle.title}"? Se estiver dentro do período, ele ficará disponível para os alunos.`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={handleToggleActive}>
                 {confirmToggle.active ? "Desativar" : "Ativar"}
-              </button>
-            </div>
-          </div>
-        </div>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
-    </div>
+    </PageShell>
   );
 }

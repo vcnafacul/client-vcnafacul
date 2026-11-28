@@ -1,14 +1,21 @@
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import { getMissingNumber } from "@/services/prova/getMissingNumber";
 import { useAuthStore } from "@/store/auth";
-import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ProvaOption } from "./types";
 import { mantemArea } from "../areasPermitidas";
@@ -73,13 +80,25 @@ export function ModalAddQuestionToProva({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-full overflow-y-auto space-y-4">
-        <h3 className="text-lg font-bold">Adicionar em uma prova</h3>
+    <Dialog open onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent
+        size="md"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>Adicionar em uma prova</DialogTitle>
+        </DialogHeader>
 
         <div className="space-y-2">
-          <label className="text-sm font-semibold text-gray-600">Prova</label>
+          <label
+            htmlFor="busca-prova"
+            className="text-body font-semibold text-muted-foreground"
+          >
+            Prova
+          </label>
           <input
+            id="busca-prova"
             type="text"
             value={busca}
             onChange={(e) => {
@@ -87,7 +106,7 @@ export function ModalAddQuestionToProva({
               setProvaId(null);
             }}
             placeholder="Buscar prova por nome..."
-            className="w-full border rounded-md p-2 text-sm"
+            className="w-full border rounded-md p-2 text-body"
           />
           <div className="max-h-40 overflow-y-auto border rounded-md">
             {provasDisponiveis.map((p) => {
@@ -107,19 +126,19 @@ export function ModalAddQuestionToProva({
                     recusa ? `Esta prova não aceita questão de ${enemArea}` : undefined
                   }
                   onClick={() => setProvaId(p._id)}
-                  className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-transparent ${
-                    provaId === p._id ? "bg-blue-50 font-medium" : ""
+                  className={`w-full text-left px-3 py-2 text-body hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent ${
+                    provaId === p._id ? "bg-info-muted font-medium" : ""
                   }`}
                 >
                   {p.nome}
                   {recusa && (
-                    <span className="ml-2 text-xs">— não aceita {enemArea}</span>
+                    <span className="ml-2 text-caption">— não aceita {enemArea}</span>
                   )}
                 </button>
               );
             })}
             {provasDisponiveis.length === 0 && (
-              <p className="px-3 py-2 text-sm text-gray-400">
+              <p className="px-3 py-2 text-body text-muted-foreground">
                 Nenhuma prova disponível
               </p>
             )}
@@ -128,17 +147,22 @@ export function ModalAddQuestionToProva({
 
         {provaId && (
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-gray-600">Número</label>
+            <span
+              id="numero-da-questao"
+              className="text-body font-semibold text-muted-foreground"
+            >
+              Número
+            </span>
             {loadingNumeros ? (
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <Loader2 className="h-4 w-4 animate-spin" /> Carregando números...
+              <div className="flex items-center gap-2 text-body text-muted-foreground">
+                <Spinner size="inline" decorative /> Carregando números...
               </div>
             ) : (
               <Select
                 value={numero != null ? String(numero) : undefined}
                 onValueChange={(v) => setNumero(parseInt(v, 10))}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-labelledby="numero-da-questao">
                   <SelectValue placeholder="Selecione o número" />
                 </SelectTrigger>
                 <SelectContent>
@@ -153,19 +177,18 @@ export function ModalAddQuestionToProva({
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-2">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Cancelar
           </Button>
           <Button
             onClick={handleConfirm}
             disabled={!provaId || numero == null || saving}
-            className="bg-primary"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Adicionar"}
+            {saving ? <Spinner size="button" /> : "Adicionar"}
           </Button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,6 +1,5 @@
 import { textContact } from "@/pages/register/data";
-import { FaCheckDouble } from "react-icons/fa";
-import Text from "../../../atoms/text";
+import { CheckCheck } from "lucide-react";
 
 interface Props {
   email: string;
@@ -13,22 +12,19 @@ function Success({ email }: Props) {
   ];
   return (
     <div className="w-full flex flex-col items-center">
-      <FaCheckDouble className="fill-green text-[150px] border-2 border-green p-4 rounded-full" />
-      <Text size="secondary" className="mt-10">
+      <CheckCheck size={150} className="text-success border-2 border-success p-4 rounded-full" />
+      <p className="text-prose text-foreground mb-6 text-center mt-10">
         Acesse seu email, {email}, para confirmar o seu cadastro
-      </Text>
-      {texts.map((text, index) => (
-        <Text key={index} className="m-0" size="tertiary">
+      </p>
+      {texts.map((text) => (
+        <p key={text} className="text-body text-foreground text-center m-0">
           {text}
-        </Text>
+        </p>
       ))}
-      <Text
-        size="quaternary"
-        className="mt-3 md:mt-3 text-sm md:text-base text-zinc-600 leading-7 md:leading-7"
-      >
-        <div>{textContact.text}</div>
-        <span>{textContact.email}</span>
-      </Text>
+      <p className="text-body text-muted-foreground mb-3 mt-3 text-center leading-7">
+        <span className="block">{textContact.text}</span>
+        <span className="block">{textContact.email}</span>
+      </p>
     </div>
   );
 }

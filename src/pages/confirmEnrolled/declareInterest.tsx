@@ -1,5 +1,14 @@
 import StepperCircle, { StepCicle } from "@/components/atoms/stepperCirCle";
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { confirmDeclaration } from "@/services/prepCourse/student/confirmDeclaration";
 import { submitDocuments } from "@/services/prepCourse/student/submitDocuments";
@@ -7,7 +16,7 @@ import { submitPhoto } from "@/services/prepCourse/student/submitPhoto";
 import { submitSurvey } from "@/services/prepCourse/student/submitSurvey";
 import { useAuthStore } from "@/store/auth";
 import { useCallback, useRef, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import SendDocuments from "./steps/sendDocuments";
 import SendPhoto from "./steps/sendPhoto";
 import SendQuest from "./steps/sendQuest";
@@ -192,10 +201,10 @@ export default function DeclareInterest({
   return (
     <div className="flex flex-col items-center p-6 w-full gap-8">
       <div className="text-center">
-        <h1 className="text-2xl font-bold text-gray-800">
+        <h1 className="text-h1 font-bold text-foreground">
           Pré-Matrícula: Declaração de Interesse
         </h1>
-        <p className="text-gray-600 mt-2 text-lg">
+        <p className="text-muted-foreground mt-2 text-h3">
           {step != Steps.Sucess &&
             (isFree ? (
               <>
@@ -246,17 +255,33 @@ export default function DeclareInterest({
         />
       )}
       {step === Steps.Sucess && <SuccessStep />}
-      <ModalConfirmCancel
-        isOpen={confirmOpen}
-        handleClose={handleCancelConfirm}
-        handleConfirm={handleConfirm}
-        text="Atenção"
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            handleCancelConfirm();
+          }
+        }}
       >
-        <p className="text-gray-600">
-          Uma vez confirmado, não será possível voltar atrás nesta etapa.
-          Deseja continuar?
-        </p>
-      </ModalConfirmCancel>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Concluir esta etapa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Uma vez confirmado, não será possível voltar atrás nesta etapa.
+              Deseja continuar?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="primary"
+              onClick={handleConfirm}
+            >
+              Concluir etapa
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

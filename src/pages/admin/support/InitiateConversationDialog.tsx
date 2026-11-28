@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "react-toastify";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,6 +37,14 @@ export function InitiateConversationDialog({
   const [selected, setSelected] = useState<SearchUser | null>(null);
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // Foco só ao abrir e ao trocar de etapa (um ref inline refocaria a cada render).
+  const buscaRef = useRef<HTMLInputElement>(null);
+  const mensagemRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    (stage === "searching" ? buscaRef : mensagemRef).current?.focus();
+  }, [open, stage]);
 
   // Reset internal state every time dialog reopens
   useEffect(() => {
@@ -119,17 +127,17 @@ export function InitiateConversationDialog({
         {stage === "searching" ? (
           <div className="flex flex-col gap-3">
             <Input
-              autoFocus
+              ref={buscaRef}
               placeholder="Digite ao menos 2 caracteres"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
             <div className="max-h-72 overflow-y-auto flex flex-col gap-1">
               {loading && (
-                <div className="text-sm text-muted-foreground">Buscando…</div>
+                <div className="text-body text-muted-foreground">Buscando…</div>
               )}
               {!loading && debounced.length >= 2 && results.length === 0 && (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-body text-muted-foreground">
                   Nenhum estudante encontrado
                 </div>
               )}
@@ -143,12 +151,12 @@ export function InitiateConversationDialog({
                   }}
                   className="flex items-center gap-3 rounded-md p-2 hover:bg-muted text-left"
                 >
-                  <span className="h-8 w-8 rounded-full bg-marine text-white text-sm flex items-center justify-center">
+                  <span className="h-8 w-8 rounded-full bg-primary text-primary-foreground text-body flex items-center justify-center">
                     {initialsOf(u.name)}
                   </span>
                   <span className="flex flex-col">
-                    <span className="font-medium text-sm">{u.name}</span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="font-medium text-body">{u.name}</span>
+                    <span className="text-caption text-muted-foreground">
                       {u.email}
                     </span>
                   </span>
@@ -159,14 +167,14 @@ export function InitiateConversationDialog({
         ) : (
           <div className="flex flex-col gap-3">
             <Textarea
-              autoFocus
+              ref={mensagemRef}
               rows={4}
               maxLength={MAX_LEN}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Digite a mensagem inicial"
             />
-            <div className="flex justify-between text-xs text-muted-foreground">
+            <div className="flex justify-between text-caption text-muted-foreground">
               <span>{remaining} caracteres restantes</span>
             </div>
             <div className="flex flex-wrap justify-between gap-2">

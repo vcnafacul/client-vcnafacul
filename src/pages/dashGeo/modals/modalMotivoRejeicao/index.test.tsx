@@ -8,7 +8,7 @@ const montar = () => {
   render(
     <ModalMotivoRejeicao isOpen handleClose={vi.fn()} onConfirm={onConfirm} />,
   );
-  const confirmar = () => screen.getByRole("button", { name: "Confirmar" });
+  const confirmar = () => screen.getByRole("button", { name: "Rejeitar cadastro" });
   return { onConfirm, confirmar };
 };
 
@@ -38,6 +38,16 @@ describe("ModalMotivoRejeicao", () => {
       MotivoRejeicaoGeo.JaCadastrado,
       "igual ao Cursinho X",
     );
+  });
+
+  it("clique fora não fecha (R32)", async () => {
+    const handleClose = vi.fn();
+    render(<ModalMotivoRejeicao isOpen handleClose={handleClose} onConfirm={vi.fn()} />);
+    // O Radix liga o ouvinte de clique fora num timeout.
+    await new Promise((r) => setTimeout(r, 20));
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    expect(handleClose).not.toHaveBeenCalled();
   });
 
   it("'Outro' exige o texto", () => {

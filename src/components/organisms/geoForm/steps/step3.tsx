@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useForm } from "react-hook-form";
 import { Marker, useMap, useMapEvents } from "react-leaflet";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import * as yup from "yup";
 import { InferType } from "yup";
 import { EachStepProps } from "..";
@@ -16,8 +16,7 @@ import {
   getCepByLatAndLon,
 } from "../../../../services/geolocation/getCepByLatAndLon";
 import { CreateGeolocation } from "../../../../types/geolocation/geolocation";
-import Text from "../../../atoms/text";
-import Button from "../../../molecules/button";
+import { Button } from "@/components/ui/button";
 import MapBox from "../../../molecules/mapBox";
 import Form from "../../form";
 
@@ -54,13 +53,12 @@ function Step3Geo({
   type Address = InferType<typeof schema>;
 
   const {
-    register,
+    control,
     handleSubmit,
     setValue,
     getValues,
     watch,
     reset,
-    formState: { errors },
   } = useForm({
     resolver: yupResolver(schema),
   });
@@ -157,7 +155,7 @@ function Step3Geo({
             icon={leaflet.divIcon({
               className: "w-8 h-8",
               html: renderToStaticMarkup(
-                <PointIcon className="fill-red h-7" />
+                <PointIcon className="fill-destructive h-7" />
               ),
               iconAnchor: [16, 32], // <-- Aqui está o ajuste
             })}
@@ -188,7 +186,7 @@ function Step3Geo({
           alt="novo"
           icon={leaflet.divIcon({
             className: "w-8 h-8",
-            html: renderToStaticMarkup(<PointIcon className="fill-red h-8" />),
+            html: renderToStaticMarkup(<PointIcon className="fill-destructive h-8" />),
             iconAnchor: [16, 32], // <-- Aqui está o ajuste
           })}
         ></Marker>
@@ -198,28 +196,30 @@ function Step3Geo({
   };
 
   return (
-    <div className="my-10 z-20">
-      <Text size="secondary">{title}</Text>
-      <Text className="text-wrap mx-10" size="tertiary">
+    <div className="my-10 z-sticky">
+      <h1 className="text-h1 text-foreground mb-6 text-center">{title}</h1>
+      <p className="text-body text-foreground mb-6 text-center text-wrap mx-10">
         {subtitle}
-      </Text>
+      </p>
       <form
+        noValidate
         className="w-full max-w-lg mx-auto"
         onSubmit={handleSubmit(handleForm)}
       >
         <MapBox
-          className="h-80 border border-gray-300 z-0"
+          className="h-80 border border-border z-0"
           zoom={15}
           markers={[]}
           mapEvent={Event()}
         />
         <div className="flex items-center gap-4 my-4">
           <input
+            id="localizacao-manual"
             type="checkbox"
             checked={useCep}
             onChange={(e) => setUseCep(e.target.checked)}
           />
-          <label>Definir localização manualmente</label>
+          <label htmlFor="localizacao-manual">Definir localização manualmente</label>
         </div>
         <Form
           className="flex flex-col gap-4 my-4 w-full"
@@ -227,11 +227,10 @@ function Step3Geo({
             f.defaultValue = dataGeo![f.id as keyof CreateGeolocation] || "";
             return f;
           })}
-          register={register}
-          errors={errors}
+          control={control}
         />
         <div className="flex gap-4">
-          <Button
+          <Button className="w-full" variant="primary" size="lg"
             type="button"
             onClick={() =>
               handleBack!({
@@ -243,7 +242,7 @@ function Step3Geo({
           >
             Voltar
           </Button>
-          <Button type="submit">Continuar</Button>
+          <Button className="w-full" variant="primary" size="lg" type="submit">Continuar</Button>
         </div>
       </form>
     </div>

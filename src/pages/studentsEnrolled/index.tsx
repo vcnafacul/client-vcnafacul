@@ -1,6 +1,25 @@
-import Text from "@/components/atoms/text";
-import Button from "@/components/molecules/button";
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Combobox } from "@/components/ui/combobox";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { StatusApplication } from "@/enums/prepCourse/statusApplication";
 import { acoesDeMatricula } from "./acoesDoEstudante";
 import { Roles } from "@/enums/roles/roles";
@@ -19,28 +38,25 @@ import { updateClass } from "@/services/prepCourse/student/updateClass";
 import { getEnrollmentCertificate } from "@/services/prepCourse/student/enrollmentCertificate";
 import { useAuthStore } from "@/store/auth";
 import { useDadosSensiveis } from "@/hooks/useDadosSensiveis";
-import { ToggleDadosSensiveis } from "@/components/molecules/toggleDadosSensiveis";
-import { StudentsDtoOutput } from "@/types/partnerPrepCourse/StudentsEnrolled";
+import { Switch } from "@/components/ui/switch";
+import {
+  FiltroDeEstudantes,
+  OrdenacaoDeEstudantes,
+  StudentsDtoOutput,
+} from "@/types/partnerPrepCourse/StudentsEnrolled";
 import { capitalizeWords } from "@/utils/capitalizeWords";
 import { formatDate } from "@/utils/date";
-import { Autocomplete, IconButton, TextField } from "@mui/material";
-import Paper from "@mui/material/Paper";
-import Tooltip from "@mui/material/Tooltip";
 import {
-  DataGrid,
-  getGridDateOperators,
-  getGridStringOperators,
-  GridColDef,
-  GridFilterItem,
-  GridSortModel,
-} from "@mui/x-data-grid";
+  DataTable,
+  type DataTableColumn,
+  type DataTableSort,
+} from "@/components/ui/data-table";
+import { ordenarLinhas } from "@/lib/ordenarLinhas";
 import heic2any from "heic2any";
 import debounce from "lodash";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FaAddressCard, FaCheck, FaDownload } from "react-icons/fa";
-import { IoClose, IoEyeSharp } from "react-icons/io5";
-import { MdClass, MdOutlineFileDownload } from "react-icons/md";
-import { toast } from "react-toastify";
+import { Check, Download, Eye, IdCard, Presentation, X } from "lucide-react";
+import { toast } from "@/lib/toast";
 import { exportStudentsEnrolled } from "@/services/prepCourse/student/exportStudentsEnrolled";
 import ExportColumnsModal from "./modals/exportColumnsModal";
 import CancelEnrollmentModal from "./modals/cancelEnrollmentModal";
@@ -48,20 +64,29 @@ import { InfoStudentEnrolledModal } from "./modals/infoStudentEnrolledModal";
 import { PrinterStudentCards } from "./modals/printerStudentCards";
 import { UpdateStudentClassModal } from "./modals/updateStudentClassModal";
 import { EstudantesMobile } from "./EstudantesMobile";
+import { FiltroPorColuna } from "./FiltroPorColuna";
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
+/** O `Combobox` não aceita valor vazio: a opção "todos" usa este valor por dentro. */
+const NENHUM = "__nenhum__";
+
 export function StudentsEnrolled() {
   const [name, setName] = useState<string>("");
   const [students, setStudents] = useState<StudentsDtoOutput[]>([]);
   const [limit, setLimit] = useState<number>(15);
-  // DataGrid usa page 0-indexed; a api usa 1-indexed
+  // Aqui a página é 0-indexada (a lista do celular também); a DataTable e a api usam 1-indexada
   const [page, setPage] = useState<number>(0);
   const [totalItems, setTotalItems] = useState<number>(100);
   const [studentSelected, setStudentSelected] = useState<StudentsDtoOutput>(
     {} as StudentsDtoOutput,
   );
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [filter, setFilter] = useState<GridFilterItem | undefined>(undefined);
-  const [sort, setSort] = useState<GridSortModel | undefined>(undefined);
+  const [filter, setFilter] = useState<FiltroDeEstudantes | undefined>(undefined);
+  // `sort` é o que vai para a api; `sortDaTabela` é o que o cabeçalho mostra (a
+  // api não ordena por nome nem por idade, então esses só reordenam a página).
+  const [sort, setSort] = useState<OrdenacaoDeEstudantes | undefined>(undefined);
+  const [sortDaTabela, setSortDaTabela] = useState<DataTableSort | undefined>(undefined);
+  const [carregando, setCarregando] = useState(true);
+  const pendentes = useRef(0);
   const [inscriptions, setInscriptions] = useState<InscriptionWithName[]>([]);
   const [selectedInscription, setSelectedInscription] =
     useState<InscriptionWithName | null>(null);
@@ -172,38 +197,46 @@ export function StudentsEnrolled() {
     page: number,
     limit: number,
     inscriptionId?: string,
-    filters?: GridFilterItem,
-    sortModel?: GridSortModel,
+    filters?: FiltroDeEstudantes,
+    sortModel?: OrdenacaoDeEstudantes,
     year?: number | null,
     applicationStatus?: StatusApplication | null,
   ) => {
-    await executeAsync({
-      action: () =>
-        getStudentsEnrolled(
-          token,
-          page,
-          limit,
-          inscriptionId,
-          filters,
-          sortModel,
-          year ?? undefined,
-          applicationStatus ?? undefined,
-          buscaRef.current,
-        ),
-      loadingMessage: "Buscando alunos matriculados...",
-      successMessage: "Alunos matriculados encontrados com sucesso!",
-      errorMessage: "Erro ao buscar alunos matriculados",
-      onSuccess: (res) => {
-        setName(res.name);
-        setPartnerId(res.partnerId);
-        setTotalItems(res.students.totalItems);
-        setStudents(res.students.data);
-      },
-    });
+    // Chamadas em voo ao mesmo tempo: só a última a terminar apaga o "carregando".
+    pendentes.current += 1;
+    setCarregando(true);
+    try {
+      await executeAsync({
+        action: () =>
+          getStudentsEnrolled(
+            token,
+            page,
+            limit,
+            inscriptionId,
+            filters,
+            sortModel,
+            year ?? undefined,
+            applicationStatus ?? undefined,
+            buscaRef.current,
+          ),
+        loadingMessage: "Buscando alunos matriculados...",
+        successMessage: "Alunos matriculados encontrados com sucesso!",
+        errorMessage: "Erro ao buscar alunos matriculados",
+        onSuccess: (res) => {
+          setName(res.name);
+          setPartnerId(res.partnerId);
+          setTotalItems(res.students.totalItems);
+          setStudents(res.students.data);
+        },
+      });
+    } finally {
+      pendentes.current -= 1;
+      if (pendentes.current === 0) setCarregando(false);
+    }
   };
 
   const debouncedFilter = useCallback(
-    debounce.debounce((value: GridFilterItem) => {
+    debounce.debounce((value: FiltroDeEstudantes | undefined) => {
       setPage(0);
       return getEnrolle(
         1,
@@ -215,7 +248,6 @@ export function StudentsEnrolled() {
         selectedStatus,
       );
     }, 1000),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [limit, sort, selectedInscription, selectedYear, selectedStatus],
   );
 
@@ -252,12 +284,46 @@ export function StudentsEnrolled() {
     }
   };
 
-  const handleFilterChange = (filterModel: GridFilterItem) => {
-    if (filterModel && filterModel.value !== undefined) {
-      setFilter(filterModel);
-      debouncedFilter(filterModel);
-    }
+  const handleFilterChange = (filtro: FiltroDeEstudantes | undefined) => {
+    // A seleção é da página visível (tickets/059 R43).
+    setSelectedRows([]);
+    setFilter(filtro);
+    debouncedFilter(filtro);
   };
+
+  // A api não ordena por nome nem por idade: esses só reordenam a página.
+  const ordenarNoServidor = (novo: DataTableSort) => {
+    setSortDaTabela(novo);
+    if (["age", "name"].includes(novo.columnId)) return;
+    const ordenacao: OrdenacaoDeEstudantes = {
+      field: novo.columnId,
+      sort: novo.direction,
+    };
+    setSort(ordenacao);
+    setSelectedRows([]);
+    setPage(0);
+    getEnrolle(
+      1,
+      limit,
+      selectedInscription?.id,
+      filter,
+      ordenacao,
+      selectedYear,
+      selectedStatus,
+    );
+  };
+
+  const linhas = ordenarLinhas(students, sortDaTabela, {
+    cod_enrolled: (s) => s.cod_enrolled,
+    class: (s) => s.class?.name || "Sem Turma",
+    email: (s) => s.email,
+    whatsapp: (s) => s.whatsapp,
+    cpf: (s) => s.cpf,
+    name: (s) => s.name,
+    applicationStatus: (s) => s.applicationStatus,
+    birthday: (s) => (s.birthday ? new Date(s.birthday).getTime() : null),
+    age: (s) => s.age,
+  });
 
   const handleCancelEnrollment = async (reason: string) => {
     await executeAsync({
@@ -377,31 +443,41 @@ export function StudentsEnrolled() {
         text={`Por favor, informe o motivo do cancelamento de matrícula de ${capitalizeWords(
           studentSelected?.name,
         )}.`}
-        className="bg-white p-4 rounded-md w-[calc(100%-2rem)] max-w-[512px]"
       />
     );
   };
 
   const ModalConfirm = () => {
     return modals.modalConfirm.isOpen ? (
-      <ModalConfirmCancel
-        isOpen={modals.modalConfirm.isOpen}
-        handleClose={() => modals.modalConfirm.close()}
-        handleConfirm={() => {
-          modals.modalConfirm.close();
-          handleReactivateEnrollment();
+      <AlertDialog
+        open={modals.modalConfirm.isOpen}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            modals.modalConfirm.close();
+          }
         }}
-        className="bg-white p-4 rounded-md w-[calc(100%-2rem)] max-w-[512px]"
       >
-        <div className="flex flex-col gap-2">
-          <Text size="secondary" className="font-semibold m-0 text-start">
-            Confirmação de Matrícula
-          </Text>
-          <Text size="quaternary" className="m-0 text-start">
-            de {studentSelected?.name}
-          </Text>
-        </div>
-      </ModalConfirmCancel>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reativar matrícula</AlertDialogTitle>
+            <AlertDialogDescription>
+              Confirmação de matrícula de {studentSelected?.name}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="primary"
+              onClick={() => {
+                modals.modalConfirm.close();
+                handleReactivateEnrollment();
+              }}
+            >
+              Reativar matrícula
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     ) : null;
   };
 
@@ -428,33 +504,44 @@ export function StudentsEnrolled() {
   };
 
   /*
-    Ações de um estudante: mesma função na coluna do DataGrid (desktop) e no
+    Ações de um estudante: mesma função na coluna da DataTable (desktop) e no
     card do celular (EstudantesMobile).
   */
   const renderAcoes = (estudante: StudentsDtoOutput) => (
     <div className="flex gap-2 justify-center">
-      <Tooltip title="Visualizar">
-        <IconButton onClick={() => handleModalDetaild(estudante.id)}>
-          <IoEyeSharp className="h-6 w-6 fill-gray-500 opacity-60 hover:opacity-100" />
-        </IconButton>
-      </Tooltip>
+      <TooltipProvider><Tooltip><TooltipTrigger asChild>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label="Visualizar"
+          onClick={() => handleModalDetaild(estudante.id)}
+        >
+          <Eye className="h-6 w-6 text-muted-foreground opacity-60 hover:opacity-100" />
+        </Button>
+      </TooltipTrigger><TooltipContent>Visualizar</TooltipContent></Tooltip></TooltipProvider>
       {permissao[Roles.gerenciarEstudantes] &&
         estudante.applicationStatus === StatusApplication.Enrolled &&
         estudante.class?.id && (
-          <Tooltip title="Declaração de matrícula">
-            <IconButton
+          <TooltipProvider><Tooltip><TooltipTrigger asChild>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Declaração de matrícula"
               onClick={() =>
                 handleDownloadEnrollmentCertificate(estudante.id)
               }
             >
-              <FaDownload className="h-6 w-6 fill-marine opacity-60 hover:opacity-100" />
-            </IconButton>
-          </Tooltip>
+              <Download className="h-6 w-6 text-primary opacity-60 hover:opacity-100" />
+            </Button>
+          </TooltipTrigger><TooltipContent>Declaração de matrícula</TooltipContent></Tooltip></TooltipProvider>
         )}
       {permissao[Roles.gerenciarEstudantes] &&
         acoesDeMatricula(estudante.applicationStatus).cancelar && (
-          <Tooltip title="Cancelar matrícula">
-            <IconButton
+          <TooltipProvider><Tooltip><TooltipTrigger asChild>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Cancelar matrícula"
               onClick={() => {
                 const student = students.find(
                   (student) => student.id === estudante.id,
@@ -467,14 +554,17 @@ export function StudentsEnrolled() {
                 }
               }}
             >
-              <IoClose className="h-6 w-6 fill-red opacity-60 hover:opacity-100" />
-            </IconButton>
-          </Tooltip>
+              <X className="h-6 w-6 text-destructive opacity-60 hover:opacity-100" />
+            </Button>
+          </TooltipTrigger><TooltipContent>Cancelar matrícula</TooltipContent></Tooltip></TooltipProvider>
         )}
       {permissao[Roles.gerenciarEstudantes] &&
         acoesDeMatricula(estudante.applicationStatus).reativar && (
-          <Tooltip title="Reativar matrícula">
-            <IconButton
+          <TooltipProvider><Tooltip><TooltipTrigger asChild>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Reativar matrícula"
               onClick={() => {
                 const student = students.find(
                   (student) => student.id === estudante.id,
@@ -487,14 +577,17 @@ export function StudentsEnrolled() {
                 }
               }}
             >
-              <FaCheck className="h-6 w-6 fill-green2 opacity-60 hover:opacity-100" />
-            </IconButton>
-          </Tooltip>
+              <Check className="h-6 w-6 text-success opacity-60 hover:opacity-100" />
+            </Button>
+          </TooltipTrigger><TooltipContent>Reativar matrícula</TooltipContent></Tooltip></TooltipProvider>
         )}
       {permissao[Roles.gerenciarTurmas] &&
         acoesDeMatricula(estudante.applicationStatus).alterarTurma && (
-        <Tooltip title="Alterar Turma">
-          <IconButton
+        <TooltipProvider><Tooltip><TooltipTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Alterar Turma"
             onClick={() => {
               const student = students.find(
                 (student) => student.id === estudante.id,
@@ -507,19 +600,21 @@ export function StudentsEnrolled() {
               }
             }}
           >
-            <MdClass className="h-6 w-6 fill-marine opacity-60 hover:opacity-100" />
-          </IconButton>
-        </Tooltip>
+            <Presentation className="h-6 w-6 text-primary opacity-60 hover:opacity-100" />
+          </Button>
+        </TooltipTrigger><TooltipContent>Alterar Turma</TooltipContent></Tooltip></TooltipProvider>
       )}
     </div>
   );
 
-  // Seleção para carteirinhas: só matriculados com turma (igual ao DataGrid).
+  // Seleção para carteirinhas: só matriculados com turma (igual à grade de antes).
   const selecionavel = (estudante: StudentsDtoOutput) =>
     estudante.applicationStatus === StatusApplication.Enrolled &&
     estudante.class?.id !== undefined;
 
   const irParaPagina = (novaPagina: number) => {
+    // A seleção é da página visível: as carteirinhas imprimem só ela (tickets/059 R43).
+    setSelectedRows([]);
     setPage(novaPagina);
     getEnrolle(
       novaPagina + 1,
@@ -532,116 +627,97 @@ export function StudentsEnrolled() {
     );
   };
 
-  const columns: GridColDef[] = [
+  const columns: DataTableColumn<StudentsDtoOutput>[] = [
     {
-      field: "actions",
-      headerName: "Ações",
-      width: 230,
-      disableColumnMenu: true,
-      sortable: false,
-      // disableColumnMenu esconde o menu da coluna, mas nao a tira do painel
-      // de filtros do grid
-      filterable: false,
+      id: "actions",
+      header: "Ações",
       align: "center",
-      headerAlign: "center",
-      renderCell: (params) => renderAcoes(params.row),
+      width: "230px",
+      cell: (estudante) => renderAcoes(estudante),
     },
     {
-      field: "cod_enrolled",
-      headerName: "Nº de matrícula",
-      width: 150,
+      id: "cod_enrolled",
+      header: "Nº de matrícula",
       align: "center",
-      headerAlign: "center",
-      filterOperators: getGridStringOperators().filter(({ value }) =>
-        ["contains"].includes(value),
-      ),
+      sortable: true,
+      width: "150px",
+      cell: (estudante) => estudante.cod_enrolled,
     },
     {
-      field: "class",
-      headerName: "Turma",
-      minWidth: 100,
-      width: 100,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      valueGetter: (params) => (params as any).name || "Sem Turma",
+      id: "class",
+      header: "Turma",
+      sortable: true,
+      width: "120px",
+      cell: (estudante) => estudante.class?.name || "Sem Turma",
     },
     {
-      field: "schoolYear",
-      headerName: "Ano Letivo",
-      minWidth: 110,
-      width: 110,
-      filterable: false,
-      sortable: false,
-      valueGetter: (_, row) =>
-        row.class?.year && row.class.year !== 0 ? row.class.year : "—",
+      id: "schoolYear",
+      header: "Ano Letivo",
+      width: "110px",
+      cell: (estudante) =>
+        estudante.class?.year && estudante.class.year !== 0
+          ? estudante.class.year
+          : "—",
     },
     {
-      field: "inscriptionCourse",
-      headerName: "Processo Seletivo",
-      minWidth: 200,
-      filterable: false,
-      sortable: false,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      valueGetter: (params) => (params as any)?.name || "—",
+      id: "inscriptionCourse",
+      header: "Processo Seletivo",
+      width: "200px",
+      cell: (estudante) => estudante.inscriptionCourse?.name || "—",
     },
     {
-      field: "email",
-      headerName: "Email",
-      minWidth: 270,
-      renderCell: (params) => mascarar.email(params.value),
-      filterOperators: getGridStringOperators().filter(({ value }) =>
-        ["contains"].includes(value),
-      ),
+      id: "email",
+      header: "Email",
+      sortable: true,
+      width: "270px",
+      cell: (estudante) => mascarar.email(estudante.email),
     },
     {
-      field: "whatsapp",
-      headerName: "Telefone",
-      minWidth: 150,
-      renderCell: (params) => mascarar.telefone(params.value),
-      filterOperators: getGridStringOperators().filter(({ value }) =>
-        ["contains"].includes(value),
-      ),
+      id: "whatsapp",
+      header: "Telefone",
+      sortable: true,
+      width: "150px",
+      cell: (estudante) => mascarar.telefone(estudante.whatsapp),
     },
     {
-      field: "cpf",
-      headerName: "CPF",
-      minWidth: 150,
-      renderCell: (params) => mascarar.cpf(params.value),
-      filterOperators: getGridStringOperators().filter(({ value }) =>
-        ["contains"].includes(value),
-      ),
+      id: "cpf",
+      header: "CPF",
+      sortable: true,
+      width: "150px",
+      cell: (estudante) => mascarar.cpf(estudante.cpf),
     },
     {
-      field: "name",
-      headerName: "Nome",
-      // a api nao suporta filtro por este campo (responderia 400)
-      filterable: false,
-      minWidth: 200,
-      flex: 1,
+      id: "name",
+      header: "Nome",
+      sortable: true,
+      // Dá o nome acessível da caixa de seleção da linha.
+      mobile: "title",
+      width: "240px",
+      cell: (estudante) => estudante.name,
     },
     {
-      field: "applicationStatus",
-      headerName: "Status",
-      minWidth: 100,
-      width: 200,
-      maxWidth: 200,
+      id: "applicationStatus",
+      header: "Status",
+      sortable: true,
+      width: "200px",
+      cell: (estudante) => estudante.applicationStatus,
     },
     {
-      field: "birthday",
-      headerName: "Nascimento",
-      minWidth: 100,
-      maxWidth: 120,
-      type: "date",
-      filterOperators: getGridDateOperators().filter(({ value }) =>
-        ["is", "after", "before"].includes(value),
-      ),
+      id: "birthday",
+      header: "Nascimento",
+      sortable: true,
+      width: "130px",
+      cell: (estudante) =>
+        estudante.birthday
+          ? new Date(estudante.birthday).toLocaleDateString("pt-BR")
+          : "",
     },
     {
-      field: "age",
-      headerName: "Idade",
-      // a api nao suporta filtro por este campo (responderia 400)
-      filterable: false,
-      minWidth: 70,
-      maxWidth: 100,
+      id: "age",
+      header: "Idade",
+      sortable: true,
+      width: "90px",
+      cell: (estudante) => estudante.age,
     },
   ];
 
@@ -668,10 +744,9 @@ export function StudentsEnrolled() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedInscription, selectedYear, selectedStatus, limit, buscaAplicada]);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleSelectionChange = useCallback((selectionModel: any) => {
-    if (selectionModel.length <= 20) {
-      setSelectedRows(selectionModel as string[]);
+  const handleSelectionChange = useCallback((ids: string[]) => {
+    if (ids.length <= 20) {
+      setSelectedRows(ids);
     } else {
       toast.warn("Selecione no máximo 20 estudantes", {
         theme: "dark",
@@ -680,131 +755,129 @@ export function StudentsEnrolled() {
   }, []);
 
   return (
-    <div className="flex flex-col justify-center items-center pt-4 gap-4">
-      <div className="w-full px-4">
-        <h1 className="text-3xl font-bold text-center text-marine">{name}</h1>
-      </div>
-      {/*
-        No celular os filtros ficam compactos (size small) e em grade de 2:
-        busca e processo na linha inteira, período e status lado a lado.
-      */}
-      <div className="w-full px-4 grid grid-cols-2 gap-2 sm:flex sm:gap-4 sm:items-center sm:justify-between sm:flex-wrap">
-        <TextField
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          label="Buscar"
-          placeholder="Nome, matrícula ou email"
-          type="search"
-          size={acimaDeSm ? "medium" : "small"}
-          inputProps={{ maxLength: 100, "aria-label": "Buscar estudante" }}
-          className="col-span-2"
-          sx={{ minWidth: { sm: 260 }, flex: { sm: 1 } }}
-        />
-        <Autocomplete
-          size={acimaDeSm ? "medium" : "small"}
-          value={selectedYear}
-          onChange={(_, newValue) => {
-            setSelectedYear(newValue);
-            setStudents([]);
-          }}
-          options={years}
-          getOptionLabel={(option) => option.toString()}
-          isOptionEqualToValue={(option, value) => option === value}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label={acimaDeSm ? "Período Letivo" : "Período"}
-              placeholder="Todos os períodos"
-            />
-          )}
-          sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: "100%", sm: "auto" } }}
-          noOptionsText="Nenhum período letivo encontrado"
-        />
-        <Autocomplete
-          size={acimaDeSm ? "medium" : "small"}
-          className="col-span-2 row-start-3 sm:row-start-auto"
-          value={selectedInscription}
-          onChange={(_, newValue) => {
-            setSelectedInscription(newValue);
-            setStudents([]);
-          }}
-          options={inscriptions}
-          getOptionLabel={(option) =>
-            option.name +
-            " - " +
-            formatDate(option.startDate.toString()) +
-            " - " +
-            formatDate(option.endDate.toString())
-          }
-          isOptionEqualToValue={(option, value) => option.id === value.id}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label="Processo Seletivo"
-              placeholder="Todos os processos"
-            />
-          )}
-          sx={{ minWidth: { xs: 0, sm: 300 }, flex: 1, width: { xs: "100%", sm: "auto" } }}
-          noOptionsText="Nenhum processo seletivo encontrado"
-          loadingText="Carregando..."
-        />
-        <Autocomplete
-          size={acimaDeSm ? "medium" : "small"}
-          value={selectedStatus}
-          onChange={(_, newValue) => {
-            setSelectedStatus(newValue);
-            setStudents([]);
-          }}
-          options={[
-            StatusApplication.Enrolled,
-            StatusApplication.EnrollmentCancelled,
-            StatusApplication.EnrollmentClosed,
-          ]}
-          getOptionLabel={(option) => option}
-          isOptionEqualToValue={(option, value) => option === value}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label={acimaDeSm ? "Status de Matrícula" : "Status"}
-              placeholder="Todos os status"
-            />
-          )}
-          sx={{ minWidth: { xs: 0, sm: 220 }, width: { xs: "100%", sm: "auto" } }}
-        />
+    <PageShell>
+      <PageHeader
+        title={name}
+        subtitle={`${totalItems} ${totalItems === 1 ? "estudante" : "estudantes"}`}
+        actions={
+          permissao[Roles.gerenciarEstudantes] ? (
+            <>
         {/* exportar leva contato e documento para fora num arquivo, entao
             exige mais que ver a tela — o endpoint tambem checa */}
-        {permissao[Roles.gerenciarEstudantes] && (
           <Button
-            onClick={() => modals.modalExportColumns.open()}
-            size="small"
-            typeStyle="primary"
-            className="border-none flex gap-2 items-center w-full h-10 sm:w-fit sm:h-fit"
+            onClick={() => modals.modalExportColumns.open()} variant="outline"
             // durante a geracao, e o que evita o clique repetido antes de a
             // requisicao voltar; com a lista vazia, nao ha o que exportar
             disabled={exportando || totalItems === 0}
           >
-            <div className="flex gap-2 items-center justify-center">
-              <MdOutlineFileDownload className="w-5 h-5" />
-              {exportando ? "Gerando..." : "Baixar lista"}
-            </div>
+            <Download aria-hidden="true" />
+            {exportando ? "Gerando..." : "Baixar lista"}
           </Button>
-        )}
-        {permissao[Roles.gerenciarEstudantes] && (
           <Button
-            onClick={() => modals.modalStudentCards.open()}
-            size="small"
-            className="bg-red border-none flex gap-2 items-center hover:bg-red w-full h-10 sm:w-fit sm:h-fit"
+            onClick={() => modals.modalStudentCards.open()} variant="outline"
             disabled={selectedRows.length === 0}
           >
-            <div className="flex gap-2 items-center justify-center">
-              <FaAddressCard className="w-5 h-5" /> Carteirinhas
-            </div>
+            <IdCard aria-hidden="true" /> Carteirinhas
           </Button>
-        )}
+            </>
+          ) : undefined
+        }
+      >
+      {/*
+        No celular os filtros ficam compactos (size small) e em grade de 2:
+        busca e processo na linha inteira, período e status lado a lado.
+      */}
+      <div className="grid grid-cols-2 gap-2 border-b border-border px-4 py-3 sm:flex sm:gap-4 sm:items-center sm:justify-between sm:flex-wrap">
+        <Field label="Buscar" className="col-span-2 sm:min-w-[260px] sm:flex-1">
+          <Input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Nome, matrícula ou email"
+            type="search"
+            maxLength={100}
+            aria-label="Buscar estudante"
+          />
+        </Field>
+        <Field
+          label={acimaDeSm ? "Período Letivo" : "Período"}
+          className="sm:w-auto sm:min-w-[160px]"
+        >
+          <Combobox
+            options={[
+              { value: NENHUM, label: "Todos os períodos" },
+              ...years.map((y) => ({ value: String(y), label: String(y) })),
+            ]}
+            value={selectedYear === null ? NENHUM : String(selectedYear)}
+            onValueChange={(v) => {
+              const novo = v === NENHUM ? null : Number(v);
+              // O Combobox avisa até quando a escolha não muda: sem mudança o
+              // efeito de carga não roda e a lista ficaria vazia.
+              if (novo === selectedYear) return;
+              setSelectedYear(novo);
+              setStudents([]);
+            }}
+            emptyText="Nenhum período letivo encontrado"
+          />
+        </Field>
+        <Field
+          label="Processo Seletivo"
+          className="col-span-2 row-start-3 sm:row-start-auto sm:min-w-[300px] sm:flex-1"
+        >
+          <Combobox
+            options={[
+              { value: NENHUM, label: "Todos os processos" },
+              ...inscriptions.map((i) => ({
+                value: i.id,
+                label:
+                  i.name +
+                  " - " +
+                  formatDate(i.startDate.toString()) +
+                  " - " +
+                  formatDate(i.endDate.toString()),
+              })),
+            ]}
+            value={selectedInscription?.id ?? NENHUM}
+            onValueChange={(v) => {
+              const nova =
+                v === NENHUM ? null : (inscriptions.find((i) => i.id === v) ?? null);
+              if ((nova?.id ?? null) === (selectedInscription?.id ?? null)) return;
+              setSelectedInscription(nova);
+              setStudents([]);
+            }}
+            emptyText="Nenhum processo seletivo encontrado"
+          />
+        </Field>
+        <Field
+          label={acimaDeSm ? "Status de Matrícula" : "Status"}
+          className="sm:w-auto sm:min-w-[220px]"
+        >
+          <Combobox
+            options={[
+              { value: NENHUM, label: "Todos os status" },
+              ...[
+                StatusApplication.Enrolled,
+                StatusApplication.EnrollmentCancelled,
+                StatusApplication.EnrollmentClosed,
+              ].map((st) => ({ value: st, label: st })),
+            ]}
+            value={selectedStatus ?? NENHUM}
+            onValueChange={(v) => {
+              const novo = v === NENHUM ? null : (v as StatusApplication);
+              if (novo === selectedStatus) return;
+              setSelectedStatus(novo);
+              setStudents([]);
+            }}
+          />
+        </Field>
       </div>
+      </PageHeader>
       {mostrarToggle && (
-        <div className="w-full px-4 flex justify-end">
-          <ToggleDadosSensiveis ocultar={ocultar} onChange={setOcultar} />
+        <div className="flex justify-end">
+          <Switch
+          checked={ocultar}
+          onCheckedChange={setOcultar}
+          label="Ocultar dados sensíveis"
+        />
         </div>
       )}
       {!acimaDeSm ? (
@@ -827,64 +900,40 @@ export function StudentsEnrolled() {
           }
         />
       ) : (
-        <Paper sx={{ height: "100%", width: "100%" }}>
-          <DataGrid
-            rows={students}
+        // Muitas colunas: a largura mínima faz o cartão rolar na horizontal, como a grade rolava.
+        <Card className="h-full w-full overflow-x-auto">
+          <DataTable
+            aria-label="Estudantes matriculados"
             columns={columns}
-            rowCount={totalItems}
-            paginationMode="server"
-            paginationModel={{ page, pageSize: limit }}
-            rowHeight={40}
-            disableRowSelectionOnClick
-            checkboxSelection={permissao[Roles.gerenciarEstudantes]}
-            rowSelectionModel={selectedRows}
-            onRowSelectionModelChange={handleSelectionChange}
-            pageSizeOptions={[5, 10, 15, 30, 50, 100]}
-            onPaginationModelChange={(newPageSize) => {
+            rows={linhas}
+            getRowId={(estudante) => estudante.id}
+            state={carregando ? "loading" : "ready"}
+            density="compact"
+            className="min-w-[2100px] rounded-none border-0"
+            toolbar={<FiltroPorColuna onChange={handleFilterChange} />}
+            empty={{
+              title: "Nenhum estudante encontrado para os filtros selecionados",
+            }}
+            sort={sortDaTabela}
+            onSortChange={ordenarNoServidor}
+            selection={permissao[Roles.gerenciarEstudantes] ? selectedRows : undefined}
+            onSelectionChange={
+              permissao[Roles.gerenciarEstudantes] ? handleSelectionChange : undefined
+            }
+            isRowSelectable={selecionavel}
+            pagination={{
+              page: page + 1,
+              pageSize: limit,
+              total: totalItems,
               // Mudança de pageSize é tratada pelo useEffect (limit está nas deps),
               // que já reseta para a página 1. Disparar aqui também deixaria duas
               // requisições em voo sem ordem garantida entre elas.
-              if (newPageSize.pageSize !== limit) {
-                setLimit(newPageSize.pageSize);
-                return;
-              }
-              irParaPagina(newPageSize.page);
-            }}
-            sx={{ border: 0 }}
-            localeText={{
-              noRowsLabel:
-                "Nenhum estudante encontrado para os filtros selecionados",
-            }}
-            isRowSelectable={(params) => selecionavel(params.row)}
-            onFilterModelChange={(filterModel) => {
-              if (
-                filterModel &&
-                filterModel.items.length > 0 &&
-                !["age", "name"].includes(filterModel.items[0].field)
-              ) {
-                handleFilterChange(filterModel.items[0]);
-              }
-            }}
-            onSortModelChange={(sortModel) => {
-              if (
-                sortModel &&
-                sortModel.length > 0 &&
-                !["age", "name"].includes(sortModel[0].field)
-              ) {
-                setSort(sortModel);
-                getEnrolle(
-                  1,
-                  limit,
-                  selectedInscription?.id,
-                  filter,
-                  sortModel,
-                  selectedYear,
-                  selectedStatus,
-                );
-              }
+              onPageChange: (p) => irParaPagina(p - 1),
+              pageSizeOptions: [5, 10, 15, 30, 50, 100],
+              onPageSizeChange: setLimit,
             }}
           />
-        </Paper>
+        </Card>
       )}
       {ModalInfo()}
       {ModalReject()}
@@ -899,6 +948,6 @@ export function StudentsEnrolled() {
           token={token}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

@@ -1,5 +1,10 @@
 import { ShadcnTable } from "@/components/atoms/shadcnTable";
-import Text from "@/components/atoms/text";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Mascaras, SEM_MASCARA } from "@/hooks/useDadosSensiveis";
 import { useFileDownload } from "@/hooks/useFileDownload";
@@ -8,7 +13,6 @@ import { getProfilePhoto } from "@/services/prepCourse/student/getProfilePhoto";
 import { useAuthStore } from "@/store/auth";
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { format } from "date-fns";
-import { IoMdClose } from "react-icons/io";
 
 interface Props {
   handleClose: () => void;
@@ -111,7 +115,7 @@ export function Details({
         <button
           onClick={() => handleDownloadDocument(doc.key)}
           disabled={isDownloading}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 active:bg-blue-800 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+          className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 active:bg-primary/80 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed transition-colors text-body font-medium"
         >
           {isDownloading ? "Baixando..." : "Download"}
         </button>,
@@ -125,7 +129,7 @@ export function Details({
           <button
             onClick={() => handleDownloadPhoto(student.photo)}
             disabled={isDownloading}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 active:bg-blue-800 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+            className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 active:bg-primary/80 disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed transition-colors text-body font-medium"
           >
             {isDownloading ? "Baixando..." : "Download"}
           </button>,
@@ -133,100 +137,66 @@ export function Details({
     return [...documents, photo];
   };
 
-  const cols = 2 + (disableDocuments ? 0 : 1) + (disableLogs ? 0 : 1);
-
   return (
-    <>
-      <div className="fixed inset-0 z-50 flex justify-center items-center">
-        <div className="w-full h-full bg-black/60 z-50 flex justify-center items-center md:py-4">
-          <Tabs defaultValue="details" className="w-11/12 h-[80vh]">
-            <TabsList
-              className={`grid w-full grid-cols-${cols}`}
-            >
-              <TabsTrigger value="details">Detalhes</TabsTrigger>
-              <TabsTrigger value="form">Formulário</TabsTrigger>
-              {!disableDocuments && (
-                <TabsTrigger value="documents">Documentos</TabsTrigger>
-              )}
-              {!disableLogs && <TabsTrigger value="logs">Logs</TabsTrigger>}
-            </TabsList>
-            <TabsContent value="details" className="h-full">
-              <ModalContent onClose={handleClose}>
-                <Section title="Informações pessoais" fields={personalInfo} />
-                <Section title="Endereço" fields={addressInfo} />
-                <Section title="Guardião Legal" fields={guardianInfo} />
-              </ModalContent>
-            </TabsContent>
-            <TabsContent value="form" className="h-full">
-              <ModalContent onClose={handleClose}>
-                {student.socioeconomic.map((question) => (
-                  <Field
-                    key={question.question}
-                    label={question.question}
-                    value={formatAnswer(question.answer)}
-                  />
-                ))}
-              </ModalContent>
-            </TabsContent>
+    <Dialog open onOpenChange={(aberto) => !aberto && handleClose()}>
+      <DialogContent size="full" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Detalhes do estudante</DialogTitle>
+        </DialogHeader>
+        <Tabs defaultValue="details">
+          <TabsList className="w-full overflow-x-auto">
+            <TabsTrigger value="details">Detalhes</TabsTrigger>
+            <TabsTrigger value="form">Formulário</TabsTrigger>
             {!disableDocuments && (
-              <TabsContent value="documents" className="h-full">
-                <ModalContent onClose={handleClose}>
-                  <ShadcnTable
-                    headers={["File", "Enviado em", "Expiração", "Ação"]}
-                    cells={cellDocuments()}
-                  />
-                </ModalContent>
-              </TabsContent>
+              <TabsTrigger value="documents">Documentos</TabsTrigger>
             )}
-            {!disableLogs && (
-              <TabsContent value="logs" className="h-full">
-              <ModalContent onClose={handleClose}>
-                <ShadcnTable
-                  headers={["Data", "Status", "Descrição"]}
-                  cells={
-                    [...(student.logs ?? [])]
-                      .sort(
-                        (a, b) =>
-                          new Date(b.createdAt).getTime() -
-                          new Date(a.createdAt).getTime()
-                      )
-                      ?.map((log) => [
-                        format(log.createdAt, "dd/MM/yyyy HH:mm:ss"),
-                        log.applicationStatus,
-                        log.description,
-                      ]) || []
-                  }
-                />
-                </ModalContent>
-              </TabsContent>
-            )}
-          </Tabs>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function ModalContent({
-  children,
-  onClose,
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-}) {
-  return (
-    <div className="bg-white h-full overflow-y-auto scrollbar-hide rounded pb-2 px-2 flex flex-col gap-4 relative border-8 border-white">
-      {/* Botão de fechar fixado no topo */}
-      <div className="sticky top-0 bg-white z-20 flex items-center justify-end p-2">
-        <IoMdClose
-          className="w-5 h-5 cursor-pointer text-gray-500 hover:text-gray-700 transition"
-          onClick={onClose}
-        />
-      </div>
-
-      {/* Conteúdo principal */}
-      <div className="flex flex-col gap-4">{children}</div>
-    </div>
+            {!disableLogs && <TabsTrigger value="logs">Logs</TabsTrigger>}
+          </TabsList>
+          <TabsContent value="details" className="flex flex-col gap-4">
+            <Section title="Informações pessoais" fields={personalInfo} />
+            <Section title="Endereço" fields={addressInfo} />
+            <Section title="Guardião Legal" fields={guardianInfo} />
+          </TabsContent>
+          <TabsContent value="form" className="flex flex-col gap-4">
+            {student.socioeconomic.map((question) => (
+              <Field
+                key={question.question}
+                label={question.question}
+                value={formatAnswer(question.answer)}
+              />
+            ))}
+          </TabsContent>
+          {!disableDocuments && (
+            <TabsContent value="documents">
+              <ShadcnTable
+                headers={["File", "Enviado em", "Expiração", "Ação"]}
+                cells={cellDocuments()}
+              />
+            </TabsContent>
+          )}
+          {!disableLogs && (
+            <TabsContent value="logs">
+              <ShadcnTable
+                headers={["Data", "Status", "Descrição"]}
+                cells={
+                  [...(student.logs ?? [])]
+                    .sort(
+                      (a, b) =>
+                        new Date(b.createdAt).getTime() -
+                        new Date(a.createdAt).getTime()
+                    )
+                    ?.map((log) => [
+                      format(log.createdAt, "dd/MM/yyyy HH:mm:ss"),
+                      log.applicationStatus,
+                      log.description,
+                    ]) || []
+                }
+              />
+            </TabsContent>
+          )}
+        </Tabs>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -239,9 +209,9 @@ function Section({
 }) {
   return (
     <div className="mb-4">
-      <Text className="text-start px-4" size="secondary">
+      <h2 className="text-h1 text-foreground mb-6 text-start px-4">
         {title}
-      </Text>
+      </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {fields.map((field) => (
           <Field key={field.label} label={field.label} value={field.value} />
@@ -254,10 +224,10 @@ function Section({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1 px-4">
-      <span className="text-xs font-bold text-gray-700">{label}</span>
+      <span className="text-caption font-bold text-foreground">{label}</span>
       <div
-        className={`text-sm font-medium text-gray-800 bg-gray-100 rounded px-3 py-2 ${
-          value ? "" : "text-gray-400 italic"
+        className={`text-body font-medium text-foreground bg-muted rounded-sm px-3 py-2 ${
+          value ? "" : "text-muted-foreground italic"
         }`}
       >
         {value || "Informação não disponível"}

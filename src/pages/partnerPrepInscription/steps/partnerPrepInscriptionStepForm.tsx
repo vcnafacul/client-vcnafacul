@@ -1,5 +1,19 @@
-import { AlertDialogUI } from "@/components/atoms/alertDialogUI";
-import { InputFactory } from "@/components/organisms/inputFactory";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { GrupoDeCheckbox } from "../grupoDeCheckbox";
+import { OptionsSelect } from "@/components/ui/options-select";
+import { Field, FormLegend } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { useModals } from "@/hooks/useModal";
 import { ComplexCondition } from "@/types/partnerPrepForm/condition";
 import { avaliarCondicao } from "../avaliarCondicao";
@@ -10,10 +24,8 @@ import {
   AnswerType,
   QuestionForm,
 } from "@/types/partnerPrepForm/questionForm";
-import { AlertDialogTrigger } from "@radix-ui/react-alert-dialog";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import ConfirmSubscription from "../modals/confirmSubscription";
-import Text from "@/components/atoms/text";
 
 interface PartnerPrepInscriptionStepFormProps {
   section: SectionForm;
@@ -23,21 +35,6 @@ interface PartnerPrepInscriptionStepFormProps {
   onAdvance: (sectionAnswers: Record<string, unknown>) => void;
   onBack: () => void;
 }
-
-// Função helper para determinar o className baseado no tamanho do texto
-const getInputClassByTextLength = (textLength: number): string => {
-  if (textLength <= 50) {
-    return ""; // Altura padrão
-  } else if (textLength <= 80) {
-    return "h-20 pt-[48px]"; // Texto médio
-  } else if (textLength <= 120) {
-    return "h-24 pt-[52px]"; // Texto longo
-  } else if (textLength <= 160) {
-    return "h-28 pt-[56px]"; // Texto muito longo
-  } else {
-    return "h-[130px] pt-[96px]"; // Texto extra longo
-  }
-};
 
 // Componente de Skeleton Loader
 const FormSkeleton = ({ section }: { section: SectionForm }) => {
@@ -52,41 +49,41 @@ const FormSkeleton = ({ section }: { section: SectionForm }) => {
           return (
             <div key={index} className="flex flex-col gap-2">
               {/* Label skeleton */}
-              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+              <div className="h-4 bg-muted rounded-sm w-3/4"></div>
 
               {/* Input skeleton baseado no tipo */}
               {skeletonType === 0 && (
                 // Text input
-                <div className="h-16 bg-gray-200 rounded"></div>
+                <div className="h-16 bg-muted rounded-sm"></div>
               )}
               {skeletonType === 1 && (
                 // Select input
-                <div className="h-16 bg-gray-200 rounded flex items-center px-3">
-                  <div className="h-4 bg-gray-300 rounded w-1/2"></div>
-                  <div className="ml-auto h-4 w-4 bg-gray-300 rounded"></div>
+                <div className="h-16 bg-muted rounded-sm flex items-center px-3">
+                  <div className="h-4 bg-muted rounded-sm w-1/2"></div>
+                  <div className="ml-auto h-4 w-4 bg-muted rounded-sm"></div>
                 </div>
               )}
               {skeletonType === 2 && (
                 // Checkbox input
                 <div className="flex gap-2 items-center">
-                  <div className="h-4 w-4 bg-gray-200 rounded"></div>
-                  <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+                  <div className="h-4 w-4 bg-muted rounded-sm"></div>
+                  <div className="h-4 bg-muted rounded-sm w-2/3"></div>
                 </div>
               )}
               {skeletonType === 3 && (
                 // Number input
-                <div className="h-16 bg-gray-200 rounded"></div>
+                <div className="h-16 bg-muted rounded-sm"></div>
               )}
               {skeletonType === 4 && (
                 // Multiple checkbox input
                 <div className="space-y-2">
                   <div className="flex gap-2 items-center">
-                    <div className="h-4 w-4 bg-gray-200 rounded"></div>
-                    <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                    <div className="h-4 w-4 bg-muted rounded-sm"></div>
+                    <div className="h-4 bg-muted rounded-sm w-1/2"></div>
                   </div>
                   <div className="flex gap-2 items-center">
-                    <div className="h-4 w-4 bg-gray-200 rounded"></div>
-                    <div className="h-4 bg-gray-200 rounded w-1/3"></div>
+                    <div className="h-4 w-4 bg-muted rounded-sm"></div>
+                    <div className="h-4 bg-muted rounded-sm w-1/3"></div>
                   </div>
                 </div>
               )}
@@ -97,8 +94,8 @@ const FormSkeleton = ({ section }: { section: SectionForm }) => {
 
       {/* Botões skeleton */}
       <div className="flex flex-col sm:flex-row gap-4 mt-8">
-        <div className="h-12 bg-gray-200 rounded-md flex-1"></div>
-        <div className="h-12 bg-gray-200 rounded-md flex-1"></div>
+        <div className="h-12 bg-muted rounded-md flex-1"></div>
+        <div className="h-12 bg-muted rounded-md flex-1"></div>
       </div>
     </div>
   );
@@ -116,17 +113,15 @@ const QuestionText = ({
   value?: string;
 }) => {
   return (
-    <InputFactory
-      id={question._id}
-      label={question.text}
-      placeholder={question.helpText ?? "Sua resposta..."}
-      type="text"
-      error={error ? { message: error } : undefined}
-      value={value}
-      className={getInputClassByTextLength(question.text.length)}
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      onChange={(e: any) => handleChange(question._id, e.target.value)}
-    />
+    <Field label={question.text} required error={error}>
+      <Input
+        id={question._id}
+        type="text"
+        placeholder={question.helpText ?? "Sua resposta..."}
+        value={value}
+        onChange={(e) => handleChange(question._id, e.target.value)}
+      />
+    </Field>
   );
 };
 
@@ -146,25 +141,18 @@ const QuestionBoolean = ({
     value === true ? "Sim" : value === false ? "Não" : undefined;
 
   return (
-    <InputFactory
-      id={question._id}
-      label={question.text}
-      type="select"
-      options={[
-        { label: "Sim", value: "Sim" },
-        { label: "Não", value: "Não" },
-      ]}
-      placeholder="Selecione"
-      error={error ? { message: error } : undefined}
-      value={selectValue}
-      className={getInputClassByTextLength(question.text.length)}
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      onChange={(e: any) => {
-        // Converter string para boolean
-        const boolValue = e.value === "Sim";
-        handleChange(question._id, boolValue);
-      }}
-    />
+    <Field label={question.text} required error={error}>
+      <OptionsSelect
+        id={question._id}
+        options={[
+          { label: "Sim", value: "Sim" },
+          { label: "Não", value: "Não" },
+        ]}
+        placeholder="Selecione"
+        value={selectValue}
+        onValueChange={(valor) => handleChange(question._id, valor === "Sim")}
+      />
+    </Field>
   );
 };
 
@@ -180,20 +168,17 @@ const QuestionOptions = ({
   value?: string;
 }) => {
   return (
-    <InputFactory
-      id={question._id}
-      label={question.text}
-      type="select"
-      options={question.options?.map((option) => ({
-        label: option,
-        value: option,
-      }))}
-      error={error ? { message: error } : undefined}
-      value={value}
-      className={getInputClassByTextLength(question.text.length)}
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      onChange={(e: any) => handleChange(question._id, e.value)}
-    />
+    <Field label={question.text} required error={error}>
+      <OptionsSelect
+        id={question._id}
+        options={(question.options ?? []).map((option) => ({
+          label: option,
+          value: option,
+        }))}
+        value={value}
+        onValueChange={(valor) => handleChange(question._id, valor)}
+      />
+    </Field>
   );
 };
 
@@ -207,17 +192,13 @@ const QuestionOptionsMultiple = ({
   error?: string;
 }) => {
   return (
-    <InputFactory
-      id={question._id}
-      label={question.text}
-      type="checkbox"
-      checkboxs={question.options || []}
-      propCleanRest="Não possuo"
-      error={error ? { message: error } : undefined}
-      onCheckedChange={(value: string[]) => {
-        handleChange(question._id, value);
-      }}
-      isCheckbox
+    <GrupoDeCheckbox
+      legenda={question.text}
+      required
+      error={error}
+      opcoes={question.options || []}
+      excludentes
+      onValueChange={(valores) => handleChange(question._id, valores)}
     />
   );
 };
@@ -254,19 +235,18 @@ const QuestionNumber = ({
   };
 
   return (
-    <InputFactory
-      id={question._id}
-      label={question.text}
-      placeholder={question.helpText ?? "Digite um número..."}
-      type="number"
-      min={0}
-      step={1}
-      error={error ? { message: error } : undefined}
-      value={value}
-      className={getInputClassByTextLength(question.text.length)}
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      onChange={handleNumberChange}
-    />
+    <Field label={question.text} required error={error}>
+      <Input
+        id={question._id}
+        type="number"
+        inputMode="numeric"
+        placeholder={question.helpText ?? "Digite um número..."}
+        min={0}
+        step={1}
+        value={value}
+        onChange={handleNumberChange}
+      />
+    </Field>
   );
 };
 
@@ -287,7 +267,10 @@ export function PartnerPrepInscriptionStepForm({
   const modals = useModals(["modalConfirmSubscription"]);
 
   // Merge allAnswers (previous sections) with local answers for condition evaluation
-  const mergedAnswers = { ...allAnswers, ...answers };
+  const mergedAnswers = useMemo(
+    () => ({ ...allAnswers, ...answers }),
+    [allAnswers, answers],
+  );
 
   // Initialize answers for this section (restore from allAnswers)
   useEffect(() => {
@@ -408,14 +391,16 @@ export function PartnerPrepInscriptionStepForm({
     <>
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="w-full flex flex-col gap-4 md:gap-2 mt-8 mb-16 animate-in fade-in duration-300"
       >
-        <Text className="text-start px-4" size="secondary">
+        <h2 className="text-h1 text-foreground mb-6 text-start px-4">
           {section.name}
-        </Text>
+        </h2>
         {section.description && (
-          <p className="text-gray-600/90 mb-2">{section.description}</p>
+          <p className="text-muted-foreground/90 mb-2">{section.description}</p>
         )}
+        {section.questions.length > 0 && <FormLegend />}
         {section.questions.map((question) => (
           <div key={question._id}>
             {evaluateCondition(question.conditions) && (
@@ -466,28 +451,41 @@ export function PartnerPrepInscriptionStepForm({
           </div>
         ))}
         {Object.keys(errors).length > 0 && (
-          <p className="text-sm text-redError font-semibold text-end">
+          <p className="text-body text-destructive font-semibold text-end">
             Por favor, preencha todos os campos obrigatórios
           </p>
         )}
         <div className="flex flex-col-reverse sm:flex-row gap-4">
           {isFirstSection ? (
-            <AlertDialogUI
-              title="Tem certeza que deseja voltar?"
-              description="Se você deixar o formulário, perderá todas as informações já preenchidas"
-              onConfirm={onBack}
-            >
+            <AlertDialog>
               <AlertDialogTrigger className="w-full">
-                <div className="bg-orange w-full h-12 flex justify-center items-center text-white font-bold rounded-md hover:bg-orange/90 transition-colors duration-200 cursor-pointer">
+                <div className="bg-cta w-full h-12 flex justify-center items-center text-cta-foreground font-bold rounded-md hover:bg-cta/90 transition-colors duration-200 cursor-pointer">
                   Voltar
                 </div>
               </AlertDialogTrigger>
-            </AlertDialogUI>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Tem certeza que deseja voltar?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Se você deixar o formulário, perderá todas as informações já preenchidas
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onClick={onBack}
+                  >
+                    Sair do formulário
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           ) : (
             <button
               type="button"
               onClick={onBack}
-              className="w-full h-12 bg-orange text-white font-bold rounded-md hover:bg-orange/90 transition-colors duration-200 cursor-pointer"
+              className="w-full h-12 bg-cta text-cta-foreground font-bold rounded-md hover:bg-cta/90 transition-colors duration-200 cursor-pointer"
             >
               Voltar
             </button>
@@ -495,11 +493,11 @@ export function PartnerPrepInscriptionStepForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-12 bg-green2 text-white font-bold rounded-md hover:bg-green2/90 transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+            className="w-full h-12 bg-success text-success-foreground font-bold rounded-md hover:bg-success/90 transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
           >
             {isSubmitting ? (
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <Spinner size="button" decorative />
                 <span>Processando...</span>
               </div>
             ) : isLastSection ? (

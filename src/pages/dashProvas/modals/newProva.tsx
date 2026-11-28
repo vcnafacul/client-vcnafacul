@@ -1,21 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import {
-  AcademicCapIcon,
-  CloudArrowUpIcon,
-  DocumentTextIcon,
-} from "@heroicons/react/24/outline";
-import { Button } from "@mui/material";
+import { GraduationCap, CloudUpload, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useForm } from "react-hook-form";
-import { toast } from "react-toastify";
-import {
-  FormFieldInput,
-  FormFieldOption,
-} from "../../../components/molecules/formField";
+import { toast } from "@/lib/toast";
+import type { FormFieldInput } from "@/components/formulario/tipos";
+import type { SelectOption } from "@/components/ui/options-select";
 import UploadButton from "../../../components/molecules/uploadButton";
 import Form from "../../../components/organisms/form";
-import ModalTemplate, {
-  ModalProps,
-} from "../../../components/templates/modalTemplate";
+import { ModalProps } from "@/types/modal";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { CreateProva, Prova } from "../../../dtos/prova/prova";
 import { ICategoria, isCompartilhada } from "../../../dtos/categoria/categoria";
 import { Edicao, edicaoArray } from "../../../enums/prova/edicao";
@@ -24,7 +25,6 @@ import { categoriasDoExame, opcoesDeExame } from "./exameDaCategoria";
 import { useToastAsync } from "../../../hooks/useToastAsync";
 import { createProva } from "../../../services/prova/createProva";
 import { useAuthStore } from "../../../store/auth";
-import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
 import { useEffect, useState } from "react";
 import { OpcaoNovasVersoes } from "../components/OpcaoNovasVersoes";
 
@@ -33,7 +33,7 @@ export const TEXTO_ERRO_CATEGORIAS =
   "Não foi possível carregar as categorias. Tente de novo.";
 
 /** Card 40: aplicação é um campo próprio, independente da edição. */
-const aplicacaoOptions: FormFieldOption[] = [1, 2, 3].map((n) => ({
+const aplicacaoOptions: SelectOption[] = [1, 2, 3].map((n) => ({
   label: `${n}ª aplicação`,
   value: String(n),
 }));
@@ -62,10 +62,8 @@ function NewProva({
   erroCategorias = false,
   onTentarDeNovo,
 }: NewProvaProps) {
-  const { register, handleSubmit, watch, setValue } = useForm();
+  const { control, handleSubmit, watch, setValue } = useForm();
   const [receberNovasVersoes, setReceberNovasVersoes] = useState(false);
-  // No celular (abaixo de 768px) os campos ficam compactos, como na tela de Estudantes.
-  const acimaDeSm = useAcimaDeSm();
   const {
     data: { token },
   } = useAuthStore();
@@ -80,7 +78,7 @@ function NewProva({
   const selecionaveis = (categorias ?? []).filter((c) => c.selecionavel);
   const exame = watch("exame");
   const examesOptions = opcoesDeExame(selecionaveis);
-  const categoriasOptions: FormFieldOption[] = [
+  const categoriasOptions: SelectOption[] = [
     { label: "", value: "" },
     ...categoriasDoExame(selecionaveis, exame).map((c) => ({
       label: c.nome,
@@ -98,7 +96,7 @@ function NewProva({
     e sempre virava edição Regular — Digital ou PPL na 2ª aplicação eram
     impossíveis de cadastrar.
   */
-  const edicaoOption: FormFieldOption[] = edicaoArray.map((f) => {
+  const edicaoOption: SelectOption[] = edicaoArray.map((f) => {
     if (f === Edicao.Reaplicacao) {
       return { label: f, value: "Replicacao" };
     }
@@ -141,7 +139,7 @@ function NewProva({
   const listFieldProva: FormFieldInput[] = [
     {
       id: "exame",
-      type: "option",
+      type: "select",
       options: examesOptions,
       value: "",
       label: "Exame",
@@ -149,7 +147,7 @@ function NewProva({
     },
     {
       id: "categoria",
-      type: "option",
+      type: "select",
       options: categoriasOptions,
       value: "",
       label: "Categoria",
@@ -168,21 +166,25 @@ function NewProva({
       : []),
     {
       id: "edicao",
-      type: "option",
+      type: "select",
       options: edicaoOption,
+      // Sem escolha implícita da primeira opção: o padrão é declarado aqui.
+      defaultValue: Edicao.Regular,
       label: "Edição",
       disabled: false,
     },
     {
       id: "aplicacao",
-      type: "option",
+      type: "select",
       options: aplicacaoOptions,
+      defaultValue: "1",
       label: "Aplicação",
       disabled: false,
     },
     {
       id: "ano",
       type: "number",
+      inputMode: "numeric",
       label: "Ano de Realização",
       // Card 40: era 2023 fixo, e o ano não se corrige depois.
       defaultValue: new Date().getFullYear(),
@@ -256,149 +258,135 @@ function NewProva({
   };
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose!}
-      className="w-full max-w-3xl rounded-lg bg-white shadow-xl p-2"
-    >
-      <div className="p-3 sm:p-6">
-        <div className="mb-6">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <DocumentTextIcon className="h-6 w-6 text-blue-600" />
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose?.()}>
+      <DialogContent size="lg" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-info-muted rounded-lg">
+              <FileText className="h-6 w-6 text-info" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-gray-900">
-                Cadastro de Prova
-              </h2>
-              <p className="text-sm text-gray-500">
+              <DialogTitle>Cadastro de Prova</DialogTitle>
+              <DialogDescription>
                 Preencha os dados da nova prova
-              </p>
+              </DialogDescription>
             </div>
           </div>
-        </div>
+        </DialogHeader>
+        <DialogBody className="-mx-1 px-1 pt-2">
+          {!categorias && (
+            <div className="flex flex-col items-start gap-2 py-4">
+              <p className="text-body text-muted-foreground">
+                {erroCategorias
+                  ? TEXTO_ERRO_CATEGORIAS
+                  : TEXTO_CARREGANDO_CATEGORIAS}
+              </p>
+              {erroCategorias && onTentarDeNovo && (
+                <button
+                  type="button"
+                  onClick={onTentarDeNovo}
+                  className="text-body font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  Tentar de novo
+                </button>
+              )}
+            </div>
+          )}
 
-        {!categorias && (
-          <div className="flex flex-col items-start gap-2 py-4">
-            <p className="text-sm text-gray-600">
-              {erroCategorias
-                ? TEXTO_ERRO_CATEGORIAS
-                : TEXTO_CARREGANDO_CATEGORIAS}
-            </p>
-            {erroCategorias && onTentarDeNovo && (
-              <button
-                type="button"
-                onClick={onTentarDeNovo}
-                className="text-sm font-medium text-blue-600 underline-offset-2 hover:underline"
-              >
-                Tentar de novo
-              </button>
-            )}
-          </div>
-        )}
+          {categorias && (
+            <form
+              id="form-new-prova"
+              className="flex flex-col w-full gap-6"
+              onSubmit={handleSubmit(create)}
+            >
+              <div>
+                <h3 className="text-body font-medium text-foreground mb-4 flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4" />
+                  Informações Gerais
+                </h3>
+                <div className="bg-page p-4 rounded-lg">
+                  <Form
+                    formFields={listFieldProva}
+                    control={control}
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
+                  />
+                </div>
+              </div>
 
+              {isCustom && (
+                <p className="text-caption text-info -mt-2">
+                  {compartilhada
+                    ? textoDaCompartilhada(categoriaEscolhida!.nome)
+                    : "Prova personalizada — nome livre, PDF opcional."}
+                </p>
+              )}
+
+              <OpcaoNovasVersoes
+                checked={receberNovasVersoes}
+                onChange={setReceberNovasVersoes}
+              />
+
+              <div>
+                <h3 className="text-body font-medium text-foreground mb-4 flex items-center gap-2">
+                  <CloudUpload className="h-4 w-4" />
+                  Arquivos da Prova
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-info-muted p-4 rounded-lg border border-info/30">
+                    <h4 className="text-body font-medium text-info mb-2">
+                      Prova (PDF)
+                    </h4>
+                    <UploadButton
+                      onChange={handleFileUpload}
+                      placeholder="Upload da Prova"
+                      className="w-full"
+                      accept=".pdf"
+                      variant="compact"
+                      onRemove={handleRemoveFile}
+                    />
+                    {uploadFile && (
+                      <p className="text-caption text-info mt-2 break-all">
+                        ✓ Arquivo selecionado: {(uploadFile as File).name}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="bg-success-muted p-4 rounded-lg border border-success">
+                    <h4 className="text-body font-medium text-success mb-2">
+                      Gabarito (PDF) - Opcional
+                    </h4>
+                    <UploadButton
+                      onChange={handleGabaritoUpload}
+                      placeholder="Upload do Gabarito"
+                      className="w-full"
+                      accept=".pdf"
+                      variant="compact"
+                      onRemove={handleRemoveGabarito}
+                    />
+                    {uploadGabarito && (
+                      <p className="text-caption text-success mt-2 break-all">
+                        ✓ Arquivo selecionado: {(uploadGabarito as File).name}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </form>
+          )}
+        </DialogBody>
         {categorias && (
-          <form
-            className="flex flex-col w-full gap-6"
-            onSubmit={handleSubmit(create)}
-          >
-            <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-4 flex items-center gap-2">
-                <AcademicCapIcon className="h-4 w-4" />
-                Informações Gerais
-              </h3>
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <Form
-                  formFields={listFieldProva}
-                  register={register}
-                  size={acimaDeSm ? "base" : "small"}
-                  className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
-                />
-              </div>
-            </div>
-
-            {isCustom && (
-              <p className="text-xs text-blue-700 -mt-2">
-                {compartilhada
-                  ? textoDaCompartilhada(categoriaEscolhida!.nome)
-                  : "Prova personalizada — nome livre, PDF opcional."}
-              </p>
-            )}
-
-            <OpcaoNovasVersoes
-              checked={receberNovasVersoes}
-              onChange={setReceberNovasVersoes}
-            />
-
-            <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-4 flex items-center gap-2">
-                <CloudArrowUpIcon className="h-4 w-4" />
-                Arquivos da Prova
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                  <h4 className="text-sm font-medium text-blue-900 mb-2">
-                    Prova (PDF)
-                  </h4>
-                  <UploadButton
-                    onChange={handleFileUpload}
-                    placeholder="Upload da Prova"
-                    className="w-full"
-                    accept=".pdf"
-                    variant="compact"
-                    onRemove={handleRemoveFile}
-                  />
-                  {uploadFile && (
-                    <p className="text-xs text-blue-700 mt-2 break-all">
-                      ✓ Arquivo selecionado: {(uploadFile as File).name}
-                    </p>
-                  )}
-                </div>
-
-                <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                  <h4 className="text-sm font-medium text-green-900 mb-2">
-                    Gabarito (PDF) - Opcional
-                  </h4>
-                  <UploadButton
-                    onChange={handleGabaritoUpload}
-                    placeholder="Upload do Gabarito"
-                    className="w-full"
-                    accept=".pdf"
-                    variant="compact"
-                    onRemove={handleRemoveGabarito}
-                  />
-                  {uploadGabarito && (
-                    <p className="text-xs text-green-700 mt-2 break-all">
-                      ✓ Arquivo selecionado: {(uploadGabarito as File).name}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-4 border-t border-gray-200">
-              <Button
-                type="submit"
-                variant="contained"
-                disabled={!categoria || (!isCustom && !uploadFile)}
-                sx={{
-                  backgroundColor: "#3b82f6",
-                  "&:hover": {
-                    backgroundColor: "#2563eb",
-                  },
-                  "&:disabled": {
-                    backgroundColor: "#9ca3af",
-                  },
-                  fontWeight: 600,
-                }}
-              >
-                Criar Prova
-              </Button>
-            </div>
-          </form>
+          <DialogFooter>
+            <Button
+              type="submit"
+              form="form-new-prova"
+              disabled={!categoria || (!isCustom && !uploadFile)}
+            >
+              Criar Prova
+            </Button>
+          </DialogFooter>
         )}
-      </div>
-    </ModalTemplate>
+      </DialogContent>
+    </Dialog>
   );
 }
 

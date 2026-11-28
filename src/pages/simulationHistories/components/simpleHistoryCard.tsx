@@ -18,16 +18,16 @@ interface SimpleHistoryCardProps {
 }
 
 const getPerformanceColor = (performance: number): string => {
-  if (performance >= 0.7) return "from-green-500/10 to-emerald-500/10";
-  if (performance >= 0.5) return "from-yellow-500/10 to-orange-500/10";
-  return "from-red-500/10 to-pink-500/10";
+  if (performance >= 0.7) return "from-success-muted to-success-muted/40";
+  if (performance >= 0.5) return "from-warning-muted to-warning-muted/40";
+  return "from-destructive-muted to-destructive-muted/40";
 };
 
 const getStatusIcon = (isComplete: boolean) => {
   return isComplete ? (
-    <CheckCircle2Icon className="h-5 w-5 text-green-600" />
+    <CheckCircle2Icon className="h-5 w-5 text-success" />
   ) : (
-    <XCircleIcon className="h-5 w-5 text-orange-500" />
+    <XCircleIcon className="h-5 w-5 text-warning" />
   );
 };
 
@@ -44,7 +44,7 @@ export function SimpleHistoryCard({
   const geral = historico.aproveitamento?.geral;
   const performanceColor = geral != null
     ? getPerformanceColor(geral)
-    : "from-gray-100 to-gray-200";
+    : "from-muted to-muted/60";
 
   const performancePercentage = geral != null
     ? `${(geral * 100).toFixed(2)}%`
@@ -58,7 +58,7 @@ export function SimpleHistoryCard({
     <Card
       className={`group relative cursor-pointer transition-all duration-300 border-0
         bg-gradient-to-br ${performanceColor}
-        shadow-md hover:shadow-2xl hover:shadow-primary/20 hover:-translate-y-2 hover:scale-[1.02]
+        shadow-md hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-2 hover:scale-[1.02]
         overflow-hidden w-full sm:w-[350px]`}
       onClick={() => onClick?.(historico._id)}
     >
@@ -69,13 +69,13 @@ export function SimpleHistoryCard({
         style={{ transition: "transform 0.8s ease-in-out" }}
       />
 
-      <div className="absolute -top-2 -right-2 rotate-12 group-hover:rotate-0 transition-transform duration-300 z-10">
+      <div className="absolute -top-2 -right-2 rotate-12 group-hover:rotate-0 transition-transform duration-300 z-raised">
         <Badge
           variant={isComplete ? "default" : "outline"}
-          className={`text-sm font-bold px-3 py-1 shadow-lg ${
+          className={`text-body font-bold px-3 py-1 shadow-lg ${
             isComplete
-              ? "bg-gradient-to-r from-green-600 to-green-500"
-              : "bg-gradient-to-r from-orange-500 to-orange-400"
+              ? "bg-success-muted text-foreground border-success"
+              : "bg-warning-muted text-foreground border-warning"
           }`}
         >
           {isComplete ? "Completo" : "Incompleto"}
@@ -85,7 +85,7 @@ export function SimpleHistoryCard({
       <CardHeader className="pb-3 pt-4">
         <div className="flex items-start gap-3">
           <div
-            className="text-3xl group-hover:scale-125 transition-transform duration-300
+            className="text-h1 group-hover:scale-125 transition-transform duration-300
             group-hover:rotate-12 flex-shrink-0"
           >
             📝
@@ -93,12 +93,12 @@ export function SimpleHistoryCard({
 
           <div className="flex-1 min-w-0">
             <h3
-              className="text-lg font-bold text-primary group-hover:text-primary/80
-              transition-colors line-clamp-2 leading-tight"
+              className="text-h3 font-bold text-primary group-hover:text-primary/80
+              transition-colors line-clamp-2"
             >
               {nomeCategoria}
             </h3>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-body text-muted-foreground mt-1">
               {formattedDate}
             </p>
           </div>
@@ -114,10 +114,10 @@ export function SimpleHistoryCard({
             <TrophyIcon className="h-4 w-4 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground font-medium">
+            <p className="text-caption text-muted-foreground font-medium">
               Aproveitamento
             </p>
-            <p className="font-semibold text-sm truncate text-foreground">
+            <p className="font-semibold text-body truncate text-foreground">
               {performancePercentage}
             </p>
           </div>
@@ -128,14 +128,14 @@ export function SimpleHistoryCard({
             className="flex items-center gap-2 p-2 rounded-lg bg-white/50 backdrop-blur-sm
             group-hover:bg-white/70 transition-all duration-300"
           >
-            <div className="p-1.5 rounded-full bg-gradient-to-br from-blue-500/20 to-blue-500/10">
-              <ClockIcon className="h-4 w-4 text-blue-600" />
+            <div className="p-1.5 rounded-full bg-muted">
+              <ClockIcon className="h-4 w-4 text-muted-foreground" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs text-muted-foreground font-medium">
+              <p className="text-caption text-muted-foreground font-medium">
                 Tempo Gasto
               </p>
-              <p className="font-semibold text-sm truncate text-foreground">
+              <p className="font-semibold text-body truncate text-foreground">
                 {getFormatingTime(historico.tempoRealizado)}
               </p>
             </div>
@@ -144,7 +144,7 @@ export function SimpleHistoryCard({
 
         <div
           className="flex items-center justify-between pt-2 border-t border-border/50
-          text-xs text-muted-foreground"
+          text-caption text-muted-foreground"
         >
           <div className="flex items-center gap-1.5">
             <span className="font-medium text-foreground">

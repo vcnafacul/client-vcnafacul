@@ -1,4 +1,5 @@
 import EntrarComGoogle from "@/components/molecules/entrarComGoogle";
+import { propsDeBotao } from "@/utils/propsDeBotao";
 import LoginForm from "@/components/organisms/loginForm";
 import { useCaminhoAtual } from "@/hooks/useCaminhoAtual";
 import { loginForm } from "@/pages/login/data";
@@ -23,13 +24,13 @@ export function PartnerPrepInscriptionStepLogin({ setStepCurrently }: Props) {
       <div className="flex mx-auto px-4 justify-between max-w-[500px] w-full">
         <Link
           to={FORGOT_PASSWORD_PATH}
-          className="text-orange w-fit underline font-bold"
+          className="text-primary w-fit underline font-bold"
         >
           Esqueci minha senha
         </Link>
         <div
-          onClick={setStepCurrently}
-          className="text-orange w-fit underline font-bold cursor-pointer"
+          {...propsDeBotao(setStepCurrently)}
+          className="text-primary w-fit underline font-bold cursor-pointer"
         >
           Não possuo cadastro
         </div>

@@ -1,18 +1,30 @@
 import { ReactComponent as TrashIcon } from "@/assets/icons/trash.svg";
-import Button from "@/components/molecules/button";
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
-import ModalTemplate from "@/components/templates/modalTemplate";
-import * as ShadcnButton from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { extendInscription } from "@/services/prepCourse/inscription/extend";
 import { getSubscribers } from "@/services/prepCourse/inscription/getSubscribers";
 import { useAuthStore } from "@/store/auth";
 import { Inscription } from "@/types/partnerPrepCourse/inscription";
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { formatDate } from "@/utils/date";
-import { FileText, FileX, FlaskConical } from "lucide-react";
 import { useEffect, useState } from "react";
-import { FaRegCopy } from "react-icons/fa6";
-import { MdOutlineFileDownload } from "react-icons/md";
+import { Copy, Download, FileText, FileX, FlaskConical } from "lucide-react";
 import { dataInscription } from "../data";
 import { ExtendInscriptionModal } from "./ExtendInscriptionModal";
 import {
@@ -20,13 +32,18 @@ import {
   InscriptionOutput,
 } from "./InscriptionInfoCreateEditModal";
 
-import { ShadcnTooltip } from "@/components/atoms/shadnTooltip";
-import BLink from "@/components/molecules/bLink";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Link } from "react-router-dom";
 import { StatusEnum } from "@/enums/generic/statusEnum";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { SocioeconomicAnswer } from "@/pages/partnerPrepInscription/data";
 import { DASH, PARTNER_PREP_INSCRIPTION } from "@/routes/path";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import * as XLSX from "xlsx";
 
 interface InscriptionInfoModalProps {
@@ -74,22 +91,38 @@ export function InscriptionInfoModal({
 
   const ModalDelete = () => {
     return (
-      <ModalConfirmCancel
-        isOpen={openModalDelete}
-        handleClose={() => {
-          setOpenModalDelete(false);
-        }}
-        text={dataInscription.warningDeleteTitle}
-        handleConfirm={() => {
-          handleDelete().then(() => {
+      <AlertDialog
+        open={openModalDelete}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
             setOpenModalDelete(false);
-            handleClose();
-          });
+          }
         }}
-        className="bg-white p-2 rounded-md"
       >
-        <p>{dataInscription.warningDelete}</p>
-      </ModalConfirmCancel>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{dataInscription.warningDeleteTitle}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {dataInscription.warningDelete}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete().then(() => {
+                  setOpenModalDelete(false);
+                  handleClose();
+                });
+              }}
+            >
+              Excluir processo seletivo
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     );
   };
 
@@ -233,22 +266,18 @@ export function InscriptionInfoModal({
   };
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="bg-white p-4 rounded-md w-full max-w-2xl"
-    >
-      <div className="w-full sm:min-w-[550px] flex flex-col gap-4">
-        <h1 className="text-left text-marine text-3xl font-black">
-          {dataInscription.inscription}
-        </h1>
-        <h3 className="font-black text-xl text-marine break-words">
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent size="lg" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{dataInscription.inscription}</DialogTitle>
+        </DialogHeader>
+        <h3 className="font-extrabold text-h2 text-foreground break-words">
           {inscriptionSelected?.name}
         </h3>
         <p className="break-words whitespace-pre-line max-h-40 overflow-y-auto pr-1">
           {inscriptionSelected?.description}
         </p>
-        <h3 className="font-black text-xl text-marine">Data</h3>
+        <h3 className="font-extrabold text-h2 text-foreground">Data</h3>
         <div className="flex gap-4">
           <p>
             <strong>Início:</strong>
@@ -263,7 +292,7 @@ export function InscriptionInfoModal({
               : ""}
           </p>
         </div>
-        <h3 className="font-black text-xl text-marine">
+        <h3 className="font-extrabold text-h2 text-foreground">
           {dataInscription.openingText}
         </h3>
         <div className="flex flex-col gap-4">
@@ -275,20 +304,20 @@ export function InscriptionInfoModal({
               <strong>Vagas:</strong> {inscriptionSelected?.openingsCount}
             </p>
           </div>
-          <div className="sm:col-span-2 flex flex-col gap-3 py-2 px-3 rounded-md bg-gray-50">
+          <div className="sm:col-span-2 flex flex-col gap-3 py-2 px-3 rounded-md bg-page">
             <div className="flex items-start gap-2">
               {inscriptionSelected?.requestDocuments ? (
                 <>
-                  <FileText className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
-                  <span className="text-sm text-gray-800">
+                  <FileText className="w-5 h-5 text-success shrink-0 mt-0.5" />
+                  <span className="text-body text-foreground">
                     Este processo seletivo <strong>exigirá</strong> envio de
                     documentos dos candidatos.
                   </span>
                 </>
               ) : (
                 <>
-                  <FileX className="w-5 h-5 text-gray-500 shrink-0 mt-0.5" />
-                  <span className="text-sm text-gray-800">
+                  <FileX className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
+                  <span className="text-body text-foreground">
                     Este processo seletivo <strong>não exigirá</strong> envio de
                     documentos dos candidatos.
                   </span>
@@ -297,8 +326,8 @@ export function InscriptionInfoModal({
             </div>
             {inscriptionSelected?.isTest && (
               <div className="flex items-start gap-2">
-                <FlaskConical className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                <span className="text-sm text-gray-800">
+                <FlaskConical className="w-5 h-5 text-warning shrink-0 mt-0.5" />
+                <span className="text-body text-foreground">
                   Este processo está marcado como <strong>teste</strong> e não
                   deve ser considerado válido para uso real.
                 </span>
@@ -306,74 +335,77 @@ export function InscriptionInfoModal({
             )}
           </div>
         </div>
-        <div
-          className="flex gap-1.5 items-center justify-end cursor-pointer"
+        <button
+          type="button"
+          className="flex gap-1.5 items-center justify-end"
           onClick={clipboard}
         >
           <p className="font-medium">Link de inscrição</p>
-          <FaRegCopy />
-        </div>
-        {/*
-          Celular: um botão por linha, na ordem de uso (lista, baixar, editar)
-          e o destrutivo por último. A partir de sm volta à linha única.
-        */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <div className="order-2 sm:order-1">
-            <ShadcnTooltip content="Download Lista de Alunos">
-              <ShadcnButton.Button
-                className="bg-orange hover:bg-orange/60 h-10 sm:h-8 w-full sm:w-auto"
-                onClick={() => exportToExcel()}
-              >
-                <MdOutlineFileDownload className="w-6 h-6" />
-                <span className="sm:hidden">Baixar lista de alunos</span>
-              </ShadcnButton.Button>
-            </ShadcnTooltip>
-          </div>
-          <div className="order-1 sm:order-2 w-full sm:w-36">
-            <BLink
-              className="h-10 sm:h-8 w-full bg-green2 border-none hover:bg-green2/60"
-              to={`${DASH}/${PARTNER_PREP_INSCRIPTION}/${inscriptionSelected?.id}`}
-            >
-              <div className="flex justify-center gap-1.5">
-                <p className="text-sm w-fit">Lista de Alunos</p>
-              </div>
-            </BLink>
-          </div>
-          <div className="order-3 flex flex-col-reverse gap-3 sm:flex-row sm:flex-1 sm:justify-end sm:gap-4">
-            <Button
-              className="w-full sm:w-24 h-10 sm:h-8 bg-red border-none hover:bg-red/60"
-              disabled={inscriptionSelected!.subscribersCount > 0}
-              onClick={() => setOpenModalDelete(true)}
-            >
-              <div className="flex justify-center gap-1.5">
-                <TrashIcon />
-                <p className="text-sm w-fit">Deletar</p>
-              </div>
-            </Button>
-
-            {canExtend === true ? (
-              <Button
-                typeStyle="secondary"
-                className="w-full sm:w-32 h-10 sm:h-8"
-                onClick={() => setOpenModalExtend(true)}
-              >
-                Prorrogar
-              </Button>
-            ) : (
-              <Button
-                typeStyle="secondary"
-                className="w-full sm:w-24 h-10 sm:h-8"
-                onClick={() => setOpenModalEdit(true)}
-              >
-                Editar
-              </Button>
-            )}
-          </div>
-        </div>
+          <Copy size="1em" aria-hidden="true" />
+        </button>
         {ModalEdit()}
         {ModalDelete()}
         {ModalExtend()}
-      </div>
-    </ModalTemplate>
+
+        <DialogFooter className="flex-col sm:flex-col sm:items-stretch">
+          {/*
+            Celular: um botão por linha, na ordem de uso (lista, baixar, editar)
+            e o destrutivo por último. A partir de sm volta à linha única.
+          */}
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <div className="order-2 sm:order-1">
+              <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                <Button
+                  variant="cta"
+                  aria-label="Baixar lista de alunos"
+                  className="h-10 sm:h-8 w-full sm:w-auto"
+                  onClick={() => exportToExcel()}
+                >
+                  <Download className="w-6 h-6" />
+                  <span className="sm:hidden">Baixar lista de alunos</span>
+                </Button>
+              </TooltipTrigger><TooltipContent>Download Lista de Alunos</TooltipContent></Tooltip></TooltipProvider>
+            </div>
+            <div className="order-1 sm:order-2 w-full sm:w-36">
+              <Button asChild className="h-10 sm:h-8 w-full">
+                <Link
+                  to={`${DASH}/${PARTNER_PREP_INSCRIPTION}/${inscriptionSelected?.id}`}
+                >
+                  Lista de Alunos
+                </Link>
+              </Button>
+            </div>
+            <div className="order-3 flex flex-col-reverse gap-3 sm:flex-row sm:flex-1 sm:justify-end sm:gap-4">
+              <Button variant="destructive" size="lg"
+                className="w-full sm:w-24 h-10 sm:h-8"
+                disabled={inscriptionSelected!.subscribersCount > 0}
+                onClick={() => setOpenModalDelete(true)}
+              >
+                <div className="flex justify-center gap-1.5">
+                  <TrashIcon />
+                  <p className="text-body w-fit">Deletar</p>
+                </div>
+              </Button>
+
+              {canExtend === true ? (
+                <Button variant="outline" size="lg"
+                  className="w-full sm:w-32 h-10 sm:h-8"
+                  onClick={() => setOpenModalExtend(true)}
+                >
+                  Prorrogar
+                </Button>
+              ) : (
+                <Button variant="outline" size="lg"
+                  className="w-full sm:w-24 h-10 sm:h-8"
+                  onClick={() => setOpenModalEdit(true)}
+                >
+                  Editar
+                </Button>
+              )}
+            </div>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

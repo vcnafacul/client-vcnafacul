@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import Button from "../../../../components/molecules/button";
+import { toast } from "@/lib/toast";
+import { Button } from "@/components/ui/button";
+import { DialogTitle } from "@/components/ui/dialog";
 import { useToastAsync } from "../../../../hooks/useToastAsync";
 import { baixarModelo } from "../../../../services/caderno/template/baixarModelo";
 import { listarVersoes } from "../../../../services/caderno/template/listarVersoes";
@@ -121,30 +122,32 @@ function Historico({
 
   if (aRestaurar !== null) {
     return (
-      <div className="p-6">
-        <h2 className="mb-4 text-xl font-semibold text-gray-900">
-          Restaurar a v{aRestaurar.versao}
-        </h2>
-        <p className="text-sm font-medium text-gray-900">
+      <div>
+        <DialogTitle asChild>
+          <h2 className="pr-0 mb-4 text-h2 font-semibold text-foreground">
+            Restaurar a v{aRestaurar.versao}
+          </h2>
+        </DialogTitle>
+        <p className="text-body font-medium text-foreground">
           {fraseDaConfirmacao(aRestaurar.versao, versaoNoAr)}
         </p>
-        <p className="mt-2 text-sm text-gray-600">
+        <p className="mt-2 text-body text-muted-foreground">
           Restaurar não é reverter: nada muda para as provas agora. O rascunho
           aparece na aba principal, e é de lá que ele vai ao ar.
         </p>
 
         <div className="mt-6 flex justify-end gap-3">
           <Button
-            typeStyle="refused"
-            size="small"
+            variant="outline"
+            size="sm"
             disabled={restaurando}
             onClick={() => setARestaurar(null)}
           >
             Cancelar
           </Button>
           <Button
-            typeStyle="primary"
-            size="small"
+            variant="primary"
+            size="sm"
             disabled={restaurando}
             onClick={() => handleRestaurar(aRestaurar.versao)}
           >
@@ -156,20 +159,22 @@ function Historico({
   }
 
   return (
-    <div className="p-6">
+    <div>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold text-gray-900">
-          Histórico de versões
-        </h2>
-        <Button typeStyle="quaternary" size="small" onClick={onVoltar}>
+        <DialogTitle asChild>
+          <h2 className="pr-0 text-h2 font-semibold text-foreground">
+            Histórico de versões
+          </h2>
+        </DialogTitle>
+        <Button variant="outline" size="sm" onClick={onVoltar}>
           Voltar
         </Button>
       </div>
 
       {carregando ? (
-        <p className="text-sm text-gray-500">Carregando...</p>
+        <p className="text-body text-muted-foreground">Carregando...</p>
       ) : versoes.length === 0 ? (
-        <p className="text-sm text-gray-600">
+        <p className="text-body text-muted-foreground">
           Nenhuma versão no histórico ainda.
         </p>
       ) : (
@@ -177,18 +182,18 @@ function Historico({
           {versoes.map((versao) => (
             <li
               key={versao.versao}
-              className="flex flex-col gap-3 rounded-lg border border-gray-200 p-4 sm:flex-row sm:items-start sm:justify-between"
+              className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-start sm:justify-between"
             >
               <div className="min-w-0">
-                <p className="font-semibold text-gray-900">
+                <p className="font-semibold text-foreground">
                   v{versao.versao}
                   {versao.versao === versaoNoAr && (
-                    <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                    <span className="ml-2 rounded-sm bg-success-muted px-2 py-0.5 text-caption font-medium text-success">
                       no ar
                     </span>
                   )}
                 </p>
-                <p className="mt-1 text-sm text-gray-600">
+                <p className="mt-1 text-body text-muted-foreground">
                   {versao.publicadaEm
                     ? `Publicada em ${formatDate(versao.publicadaEm)}`
                     : "Nunca publicada"}
@@ -196,7 +201,7 @@ function Historico({
                   {versao.criadorId}
                 </p>
                 {versao.notas && (
-                  <p className="mt-1 break-words text-sm text-gray-600">
+                  <p className="mt-1 break-words text-body text-muted-foreground">
                     {versao.notas}
                   </p>
                 )}
@@ -204,16 +209,16 @@ function Historico({
 
               <div className="flex shrink-0 gap-3">
                 <Button
-                  typeStyle="quaternary"
-                  size="small"
+                  variant="outline"
+                  size="sm"
                   disabled={baixandoVersao !== null}
                   onClick={() => handleBaixar(versao.versao)}
                 >
                   Baixar
                 </Button>
                 <Button
-                  typeStyle="secondary"
-                  size="small"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setARestaurar(versao)}
                 >
                   Restaurar

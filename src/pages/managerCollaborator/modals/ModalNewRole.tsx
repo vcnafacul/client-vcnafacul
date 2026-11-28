@@ -9,16 +9,26 @@ import { getBaseRoles } from "@/services/prepCourse/getBaseRole";
 import { getPermissionsHierarchy } from "@/services/roles/getPermissionsHierarchy";
 import { Role } from "@/types/roles/role";
 import { useEffect, useMemo, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import Filter from "../../../components/atoms/filter";
-import Text from "../../../components/atoms/text";
-import Button from "../../../components/molecules/button";
-import ModalTemplate, {
-  ModalProps,
-} from "../../../components/templates/modalTemplate";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { CreateRoleDto } from "../../../dtos/roles/createRole";
 import { useAuthStore } from "../../../store/auth";
-import Select from "@/components/atoms/select";
+import { Field } from "@/components/ui/field";
+import { OptionsSelect } from "@/components/ui/options-select";
+
+interface ModalProps {
+  handleClose?: () => void;
+}
 
 interface ModalNewRoleProps extends ModalProps {
   isOpen: boolean;
@@ -136,58 +146,49 @@ function ModalNewRole({
   }, []);
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose!}
-      className="bg-white rounded-xl p-4 sm:p-5 w-full max-w-[44.5rem]"
-    >
-      <div className="w-full flex flex-col gap-5 max-h-[80vh]">
-        {/* Header */}
-        <div>
-          <Text size="secondary" className="font-bold text-marine">
-            Novo Perfil
-          </Text>
-          <p className="text-sm text-gray-400 mt-0.5">
+    <Dialog open={isOpen} onOpenChange={(aberto) => !aberto && handleClose!()}>
+      {/* tickets/059 D21: era max-w-[44.5rem] (712px), então `lg`. R32: perfil digitado, clicar fora não fecha. */}
+      <DialogContent size="lg" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>Novo Perfil</DialogTitle>
+          <DialogDescription>
             Defina o nome, perfil base e as permissões do novo perfil.
-          </p>
-        </div>
-
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody className="flex flex-col gap-5">
         {/* Name + base role */}
         <div className="flex flex-col sm:flex-row gap-3">
-          <label className="flex flex-col gap-1 flex-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <label htmlFor="novo-perfil-nome" className="flex flex-col gap-1 flex-1">
+            <span className="text-caption font-semibold text-muted-foreground uppercase tracking-wide">
               Nome do perfil
             </span>
             <Filter
+              id="novo-perfil-nome"
               placeholder="Ex: coordenador"
               filtrar={handleInputChange}
               search={false}
-              className="bg-gray-100 rounded-lg"
+              className="bg-muted rounded-lg"
             />
           </label>
-          <label className="flex flex-col gap-1 flex-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Perfil base
-            </span>
-            <div className="my-2">
-              <Select
-                options={baseRoles.map((role) => ({
-                  id: role.id,
-                  name: role.name,
-                }))}
-                value={baseRoleSelected?.id}
-                setState={(value) =>
-                  setBaseRoleSelected(
-                    baseRoles.find((r) => String(r.id) === String(value))!,
-                  )
-                }
-              />
-            </div>
-          </label>
+          <Field label="Perfil base" className="flex-1">
+            <OptionsSelect<string>
+              id="novo-perfil-base"
+              options={baseRoles.map((role) => ({
+                value: String(role.id),
+                label: role.name,
+              }))}
+              value={baseRoleSelected ? String(baseRoleSelected.id) : undefined}
+              onValueChange={(value) =>
+                setBaseRoleSelected(
+                  baseRoles.find((r) => String(r.id) === value) ?? null,
+                )
+              }
+            />
+          </Field>
         </div>
 
         {/* Permissions */}
-        <div className="overflow-y-auto scrollbar-hide pr-1">
+        <div className="pr-1">
           <PermissionHierarchyPanel
             hierarchy={hierarchy}
             permissions={newRole}
@@ -197,21 +198,21 @@ function ModalNewRole({
           />
         </div>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
-          <Button typeStyle="primary" onClick={handleClose}>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="outline" onClick={handleClose}>
             Cancelar
           </Button>
           <Button
-            typeStyle="secondary"
+            variant="primary"
             disabled={!newRole.name.trim()}
             onClick={saveNewRole}
           >
             Salvar
           </Button>
-        </div>
-      </div>
-    </ModalTemplate>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

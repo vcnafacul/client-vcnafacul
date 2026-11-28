@@ -1,19 +1,11 @@
-import { dashV2 } from "@/components/dashV2";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { buscarSimuladosComCartao } from "@/services/relatorioSimulado/buscarSimuladosComCartao";
-import {
-  ArrowLeftIcon,
-  BookOpenIcon,
-  CalendarDaysIcon,
-  ChartBarIcon,
-  ClipboardDocumentCheckIcon,
-  DocumentTextIcon,
-} from "@heroicons/react/24/outline";
-import { Button } from "@mui/material";
+import { ArrowLeft, BookOpen, CalendarDays, ChartColumn, ClipboardCheck, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { SimuladoResumo } from "../../../dtos/prova/prova";
 import {
   baixarCaderno,
@@ -84,7 +76,7 @@ function QuestoesCell({ simulado }: { simulado: SimuladoResumo }) {
           aria-hidden="true"
           className={cn(
             "h-1.5 w-14 shrink-0 overflow-hidden rounded-full",
-            dashV2.progress.track,
+            "bg-muted",
           )}
         >
           <div
@@ -92,15 +84,15 @@ function QuestoesCell({ simulado }: { simulado: SimuladoResumo }) {
             style={{ width: `${pct}%` }}
             className={cn(
               "h-full",
-              completo ? dashV2.progress.done : dashV2.progress.pending,
+              completo ? "bg-success" : "bg-cta/40",
             )}
           />
         </div>
       )}
       <span
         className={cn(
-          "shrink-0 whitespace-nowrap text-xs tabular-nums",
-          dashV2.text.secondary,
+          "shrink-0 whitespace-nowrap text-caption tabular-nums",
+          "text-muted-foreground",
         )}
       >
         {texto}
@@ -275,7 +267,7 @@ function SimuladosView({
   const acoesDoSimulado = (simulado: SimuladoResumo) => (
     <div className="flex items-center justify-end gap-1">
       <AcaoIcone
-        icone={ClipboardDocumentCheckIcon}
+        icone={ClipboardCheck}
         rotulo="Baixar cartão de resposta"
         onClick={() => setCartaoPedido(simulado)}
         desabilitado={simulado.bloqueado}
@@ -284,7 +276,7 @@ function SimuladosView({
 
       {!simulado.bloqueado && (
         <AcaoIcone
-          icone={BookOpenIcon}
+          icone={BookOpen}
           rotulo="Baixar caderno de questões (pacote .zip para abrir no Overleaf)"
           onClick={() => handleDownloadCaderno(simulado)}
           carregando={baixandoCaderno === simulado._id}
@@ -299,7 +291,7 @@ function SimuladosView({
       */}
       {simulado.bloqueado && rascunhoHabilitado && (
         <AcaoIcone
-          icone={DocumentTextIcon}
+          icone={FileText}
           rotulo="Baixar rascunho do caderno (sai com marca d'água e a lista de pendências)"
           onClick={() => handleDownloadCaderno(simulado, true)}
           carregando={baixandoCaderno === simulado._id}
@@ -308,7 +300,7 @@ function SimuladosView({
 
       {simulado.bloqueado && !rascunhoHabilitado && (
         <AcaoIcone
-          icone={BookOpenIcon}
+          icone={BookOpen}
           rotulo="Baixar caderno de questões"
           desabilitado
           motivoDesabilitado={`Caderno indisponível. ${MOTIVO_BLOQUEADO}`}
@@ -316,7 +308,7 @@ function SimuladosView({
       )}
 
       <AcaoIcone
-        icone={CalendarDaysIcon}
+        icone={CalendarDays}
         rotulo="Editar janela de disponibilidade"
         onClick={() => setEditing(simulado)}
         desabilitado={edicao ? !edicao.permitido : false}
@@ -335,7 +327,7 @@ function SimuladosView({
       */}
       {relatorio && (
         <AcaoIcone
-          icone={ChartBarIcon}
+          icone={ChartColumn}
           rotulo="Ver relatório do cartão-resposta"
           onClick={() => relatorio.aoAbrir(simulado)}
           desabilitado={
@@ -369,16 +361,16 @@ function SimuladosView({
         <button
           onClick={onVoltar}
           className={cn(
-            "mb-4 flex items-center gap-1 rounded-md text-sm hover:underline",
-            dashV2.text.secondary,
-            dashV2.focus,
+            "mb-4 flex items-center gap-1 rounded-md text-body hover:underline",
+            "text-muted-foreground",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           )}
         >
-          <ArrowLeftIcon className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" />
           Voltar aos detalhes
         </button>
 
-        <h3 className={cn("mb-4 text-sm font-medium", dashV2.text.primary)}>
+        <h3 className={cn("mb-4 text-body font-medium", "text-foreground")}>
           Simulados
         </h3>
 
@@ -388,8 +380,8 @@ function SimuladosView({
               <div
                 key={i}
                 className={cn(
-                  "h-10 animate-pulse rounded",
-                  dashV2.progress.track,
+                  "h-10 animate-pulse rounded-sm",
+                  "bg-muted",
                 )}
               />
             ))}
@@ -398,17 +390,17 @@ function SimuladosView({
 
         {!loading && error && (
           <div className="py-8 text-center">
-            <p className="mb-3 text-sm text-red">
+            <p className="mb-3 text-body text-destructive">
               Não foi possível carregar os simulados.
             </p>
-            <Button variant="outlined" size="small" onClick={onRetry}>
+            <Button variant="outline" size="sm" onClick={onRetry}>
               Tentar novamente
             </Button>
           </div>
         )}
 
         {!loading && !error && simulados?.length === 0 && (
-          <p className={cn("py-8 text-center text-sm", dashV2.text.muted)}>
+          <p className={cn("py-8 text-center text-body", "text-muted-foreground")}>
             Esta prova ainda não tem simulados cadastrados.
           </p>
         )}
@@ -426,7 +418,7 @@ function SimuladosView({
               {simulados.map((simulado) => (
                 <li
                   key={simulado._id}
-                  className="rounded-lg border border-lightGray p-3 flex flex-col gap-2"
+                  className="rounded-lg border border-border p-3 flex flex-col gap-2"
                 >
                   <div className="flex items-start gap-2">
                     <SimuladoStatusIcon simulado={simulado} />
@@ -434,18 +426,18 @@ function SimuladosView({
                       <span
                         className={cn(
                           "block font-medium break-words",
-                          dashV2.text.primary,
+                          "text-foreground",
                         )}
                       >
                         {simulado.nome}
                       </span>
-                      <span className={cn("block text-xs", dashV2.text.muted)}>
+                      <span className={cn("block text-caption", "text-muted-foreground")}>
                         {simulado.categoria?.nome ?? "Sem categoria"}
                       </span>
                     </div>
                   </div>
                   <QuestoesCell simulado={simulado} />
-                  <div className="border-t border-lightGray pt-2 [&>div]:justify-start [&>div]:flex-wrap">
+                  <div className="border-t border-border pt-2 [&>div]:justify-start [&>div]:flex-wrap">
                     {acoesDoSimulado(simulado)}
                   </div>
                 </li>
@@ -459,12 +451,12 @@ function SimuladosView({
           simulados.length > 0 &&
           acimaDeSm && (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-left text-body">
                 <thead
                   className={cn(
-                    "text-xs uppercase",
-                    dashV2.text.muted,
-                    "bg-backgroundGrey",
+                    "text-caption uppercase",
+                    "text-muted-foreground",
+                    "bg-page",
                   )}
                 >
                   <tr>
@@ -487,9 +479,9 @@ function SimuladosView({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-lightGray">
+                <tbody className="divide-y divide-border">
                   {simulados.map((simulado) => (
-                    <tr key={simulado._id} className={dashV2.row.hover}>
+                    <tr key={simulado._id} className="hover:bg-page">
                       <td className="px-2 py-2 align-middle">
                         <SimuladoStatusIcon simulado={simulado} />
                       </td>
@@ -504,13 +496,13 @@ function SimuladosView({
                         <span
                           className={cn(
                             "block font-medium",
-                            dashV2.text.primary,
+                            "text-foreground",
                           )}
                         >
                           {simulado.nome}
                         </span>
                         <span
-                          className={cn("block text-xs", dashV2.text.muted)}
+                          className={cn("block text-caption", "text-muted-foreground")}
                         >
                           {simulado.categoria?.nome ?? "Sem categoria"}
                         </span>

@@ -1,8 +1,14 @@
-import Button from "@/components/molecules/button";
-import ModalTemplate from "@/components/templates/modalTemplate";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Calendar } from "primereact/calendar";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Field } from "@/components/ui/field";
 import { Controller, useForm } from "react-hook-form";
 import * as yup from "yup";
 
@@ -42,60 +48,49 @@ export function ExtendInscriptionModal({
   };
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="bg-white p-6 rounded-md"
-    >
-      <div className="sm:min-w-[500px] flex flex-col gap-6">
-        <h1 className="text-marine text-2xl font-bold">
-          Prorrogar Processo Seletivo
-        </h1>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent
+        size="md"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>Prorrogar Processo Seletivo</DialogTitle>
+        </DialogHeader>
 
-        <form className="flex flex-col gap-6" onSubmit={handleSubmit(resolver)}>
-          <div>
-            <Label
-              htmlFor="endDate"
-              className="text-sm text-gray-700 font-semibold block mb-1"
-            >
-              Nova Data de Fim
-            </Label>
-            <Controller
-              name="endDate"
-              control={control}
-              render={({ field }) => (
-                <Calendar
-                  id="endDate"
-                  dateFormat="dd/mm/yy"
+        <form
+          id="form-prorrogar-inscricao"
+          className="flex flex-col gap-6"
+          onSubmit={handleSubmit(resolver)}
+        >
+          <Controller
+            name="endDate"
+            control={control}
+            render={({ field }) => (
+              <Field label="Nova Data de Fim" error={errors.endDate?.message}>
+                <DatePicker
                   value={field.value}
-                  onChange={(e) => field.onChange(e.value)}
-                  readOnlyInput
-                  className="w-full"
-                  minDate={
-                    currentEndDate ? new Date(currentEndDate) : new Date()
-                  }
+                  onChange={(d) => d && field.onChange(d)}
+                  min={currentEndDate ? new Date(currentEndDate) : new Date()}
                 />
-              )}
-            />
-            {errors.endDate && (
-              <p className="text-red text-xs mt-1">{errors.endDate.message}</p>
+              </Field>
             )}
-          </div>
-
-          <div className="flex justify-end gap-4">
-            <Button
-              typeStyle="secondary"
-              className="w-24 h-9"
-              onClick={handleClose}
-            >
-              Cancelar
-            </Button>
-            <Button typeStyle="primary" className="w-24 h-9" type="submit">
-              Confirmar
-            </Button>
-          </div>
+          />
         </form>
-      </div>
-    </ModalTemplate>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={handleClose}>
+            Cancelar
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            form="form-prorrogar-inscricao"
+          >
+            Confirmar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

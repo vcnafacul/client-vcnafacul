@@ -1,4 +1,5 @@
-import BLink from "@/components/molecules/bLink";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 import { DASH, HOME_PATH, REGISTRATION_MONITOR } from "@/routes/path";
 import { AlertCircle } from "lucide-react";
 
@@ -14,20 +15,19 @@ export function PartnerPrepInscriptionStepError({
 }: Props) {
   return (
     <div className="flex flex-col items-center justify-center text-center p-6 gap-6">
-      <AlertCircle className="w-12 h-12 text-orange-500" />
-      <h1 className="text-3xl font-semibold text-gray-800">Atenção</h1>
-      <p className="text-lg text-gray-600 max-w-md">{message}</p>
+      <AlertCircle className="w-12 h-12 text-warning" />
+      <h2 className="text-h1 font-semibold text-foreground">Atenção</h2>
+      <p className="text-h3 text-muted-foreground max-w-md">{message}</p>
       {alreadyInscribed ? (
-        <BLink
-          to={`${DASH}/${REGISTRATION_MONITOR}`}
-          className="mt-4 text-base"
-        >
-          Ir para minhas inscrições
-        </BLink>
+        <Button asChild className="mt-4">
+          <Link to={`${DASH}/${REGISTRATION_MONITOR}`}>
+            Ir para minhas inscrições
+          </Link>
+        </Button>
       ) : (
-        <BLink to={HOME_PATH} className="mt-4 text-base">
-          Ir para a Página Inicial
-        </BLink>
+        <Button asChild className="mt-4">
+          <Link to={HOME_PATH}>Ir para a Página Inicial</Link>
+        </Button>
       )}
     </div>
   );

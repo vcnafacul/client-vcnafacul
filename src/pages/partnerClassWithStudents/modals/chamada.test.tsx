@@ -20,7 +20,7 @@ const toastMock = vi.hoisted(() => ({
   update: vi.fn(),
   dismiss: vi.fn(),
 }));
-vi.mock("react-toastify", () => ({ toast: toastMock }));
+vi.mock("@/lib/toast", () => ({ toast: toastMock }));
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({
     data: {
@@ -29,36 +29,6 @@ vi.mock("@/store/auth", () => ({
       user: { firstName: "Ana", lastName: "Lima" },
     },
   }),
-}));
-vi.mock("@/components/templates/modalTemplate", () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
-}));
-// O DataGrid não roda no jsdom: o dublê desenha só as células com ação.
-vi.mock("@mui/x-data-grid", () => ({
-  DataGrid: ({
-    rows,
-    columns,
-  }: {
-    rows: { id: string }[];
-    columns: {
-      field: string;
-      renderCell?: (p: { row: unknown }) => React.ReactNode;
-    }[];
-  }) => (
-    <div data-testid="data-grid">
-      {rows.map((r) => (
-        <div key={r.id}>
-          {columns.map((c) =>
-            c.renderCell ? (
-              <span key={c.field}>{c.renderCell({ row: r })}</span>
-            ) : null,
-          )}
-        </div>
-      ))}
-    </div>
-  ),
 }));
 vi.mock(
   "@/services/prepCourse/attendanceRecord/getStudentToAttendanceRecord",
@@ -74,6 +44,7 @@ vi.mock("@/services/prepCourse/attendanceRecord/deleteAttendanceRecord", () => (
   deleteAttendanceRecord: svc.excluir,
 }));
 
+import { formatarData } from "@/lib/datasBr";
 import { AttendanceHistoryModal } from "./attendanceHistoryModal";
 import { NewAttendanceRecordModal } from "./newAttendanceRecordModal";
 
@@ -132,16 +103,20 @@ describe("Novo Registro (tickets-documentacao, 11)", () => {
     });
     svc.criar.mockResolvedValue({ id: "r1" });
     abrir();
-    const joao = await screen.findByRole("group", { name: "João" });
+    const joao = await screen.findByRole("radiogroup", { name: "João" });
     expect(
-      within(joao).getByRole("button", { name: "Ausente" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      within(joao).getByRole("radio", { name: "Ausente" }),
+    ).toBeChecked();
 
-    fireEvent.click(within(joao).getByRole("button", { name: "Presente" }));
+    fireEvent.click(within(joao).getByRole("radio", { name: "Presente" }));
     fireEvent.click(screen.getByRole("button", { name: "Registrar chamada" }));
 
     await waitFor(() => expect(svc.criar).toHaveBeenCalled());
     expect(svc.criar.mock.calls[0][4]).toEqual(["s1"]);
+    // A data enviada é o dia de São Paulo de hoje.
+    expect(formatarData(svc.criar.mock.calls[0][2], "yyyy-MM-dd")).toBe(
+      formatarData(new Date(), "yyyy-MM-dd"),
+    );
   });
 
   it("Todos presentes marca a turma inteira e vira Desmarcar todos", async () => {
@@ -157,16 +132,16 @@ describe("Novo Registro (tickets-documentacao, 11)", () => {
     );
     for (const nome of ["João", "Ana"])
       expect(
-        within(screen.getByRole("group", { name: nome })).getByRole("button", {
+        within(screen.getByRole("radiogroup", { name: nome })).getByRole("radio", {
           name: "Presente",
         }),
-      ).toHaveAttribute("aria-pressed", "true");
+      ).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Desmarcar todos" }));
     expect(
-      within(screen.getByRole("group", { name: "Ana" })).getByRole("button", {
+      within(screen.getByRole("radiogroup", { name: "Ana" })).getByRole("radio", {
         name: "Ausente",
       }),
-    ).toHaveAttribute("aria-pressed", "true");
+    ).toBeChecked();
   });
 
   it("busca sem acento acha o nome com acento", async () => {
@@ -177,18 +152,17 @@ describe("Novo Registro (tickets-documentacao, 11)", () => {
       ],
     });
     abrir();
-    await screen.findByRole("group", { name: "Ana" });
+    await screen.findByRole("radiogroup", { name: "Ana" });
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar aluno" }), {
       target: { value: "joao" },
     });
-    expect(screen.getByRole("group", { name: "João" })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Ana" })).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "João" })).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Ana" })).toBeNull();
   });
 
   describe("risco de evasão (tickets/054, card 04)", () => {
-    const hoje = new Date();
-    const p = (n: number) => String(n).padStart(2, "0");
-    const dataDeHoje = `${hoje.getFullYear()}-${p(hoje.getMonth() + 1)}-${p(hoje.getDate())}`;
+    // O dia da chamada é o de São Paulo, como no componente (não o do fuso da máquina).
+    const dataDeHoje = formatarData(new Date(), "yyyy-MM-dd");
 
     const turma = (alertaEvasao: object | null) =>
       svc.alunos.mockResolvedValue({
@@ -219,7 +193,7 @@ describe("Novo Registro (tickets-documentacao, 11)", () => {
       expect(screen.getByText(/aluno em risco de evasão/)).toBeInTheDocument();
 
       fireEvent.click(
-        within(screen.getByRole("group", { name: "Joana" })).getByRole("button", {
+        within(screen.getByRole("radiogroup", { name: "Joana" })).getByRole("radio", {
           name: "Presente",
         }),
       );
@@ -232,7 +206,7 @@ describe("Novo Registro (tickets-documentacao, 11)", () => {
     it("justificado na data: etiqueta e sem selo", async () => {
       turma({ percentual: 15, minimoDeAulas: 10 });
       abrir();
-      const cesar = await screen.findByRole("group", { name: "César" });
+      const cesar = await screen.findByRole("radiogroup", { name: "César" });
       const linha = cesar.closest("li")!;
       expect(within(linha).getByText("justificado")).toBeInTheDocument();
       expect(within(linha).queryByLabelText(/risco de evasão/)).toBeNull();
@@ -241,7 +215,7 @@ describe("Novo Registro (tickets-documentacao, 11)", () => {
     it("alerta desligado: nada de selo nem resumo", async () => {
       turma(null);
       abrir();
-      await screen.findByRole("group", { name: "Joana" });
+      await screen.findByRole("radiogroup", { name: "Joana" });
       expect(screen.queryByLabelText(/risco de evasão/)).toBeNull();
       expect(screen.queryByText(/em risco de evasão/)).toBeNull();
     });
@@ -262,7 +236,7 @@ describe("excluir chamada (tickets-documentacao, 11)", () => {
       <AttendanceHistoryModal isOpen handleClose={vi.fn()} classId="c1" />,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Excluir" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir registro" }));
   };
 
   it("sucesso: avisa e tira da lista", async () => {

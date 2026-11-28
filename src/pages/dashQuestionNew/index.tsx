@@ -1,4 +1,6 @@
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
+import type { InfosDaQuestao } from "@/pages/dashQuestionNew/modals/tabs/TabClassificacao/types";
 import { podeEditarQuestao } from "./permissoesDoBanco";
 import {
   Pagination,
@@ -60,7 +62,7 @@ function DashQuestionNew() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   // Abaixo de 768px (o `sm` do projeto) a paginação fica compacta.
   const acimaDeSm = useAcimaDeSm();
-  const [infos, setInfos] = useState<any>(null);
+  const [infos, setInfos] = useState<InfosDaQuestao | null>(null);
 
   // Filters state
   const [filters, setFilters] = useState<FilterValues>(FILTROS_VAZIOS);
@@ -81,7 +83,7 @@ function DashQuestionNew() {
           getAllQuestions(token, filters, page, limitCards),
         loadingMessage: "Carregando questões...",
         successMessage: "Questões carregadas com sucesso",
-        errorMessage: (error: any) => error.message,
+        errorMessage: (error) => error.message,
         onSuccess: (res) => {
           setQuestions(res.data);
           setTotalItems(res.totalItems);
@@ -198,18 +200,18 @@ function DashQuestionNew() {
             type="button"
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={currentPage === 1}
-            className="h-10 px-4 border rounded-md text-sm font-medium disabled:opacity-40"
+            className="h-10 px-4 border rounded-md text-body font-medium disabled:opacity-40"
           >
             Anterior
           </button>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-body text-muted-foreground">
             {currentPage} de {totalPages}
           </span>
           <button
             type="button"
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage === totalPages}
-            className="h-10 px-4 border rounded-md text-sm font-medium disabled:opacity-40"
+            className="h-10 px-4 border rounded-md text-body font-medium disabled:opacity-40"
           >
             Próxima
           </button>
@@ -319,54 +321,43 @@ function DashQuestionNew() {
   const hasActiveFilters = temFiltroAtivo(filters);
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 max-w-full">
-      {/* Header */}
-      <div className="mb-6">
-        <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-primary">
-              Banco de Questões (Novo)
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Visualize e explore as questões cadastradas
-            </p>
-          </div>
-
-          {/* Botão de Criar Questão — só quem pode criar (023 · 08) */}
-          {podeEditarQuestao(permissao) && (
-            <Button
-              onClick={() => modals.modalCreateQuestion.open()}
-              className="bg-primary hover:bg-primary/90 text-white shadow-lg w-full sm:w-auto"
-              size="lg"
-            >
-              <Plus className="h-5 w-5 mr-2" />
-              Nova Questão
-            </Button>
-          )}
-        </div>
-
-        {/* Botão para mostrar/esconder filtros */}
-        {infos && (
-          <Button
-            variant={showFilters ? "default" : "outline"}
-            onClick={() => setShowFilters(!showFilters)}
-            className="flex items-center gap-2"
-          >
-            <Filter className="h-4 w-4" />
-            {showFilters ? "Esconder" : "Mostrar"} Filtros
-            {showFilters ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
+    <PageShell>
+      <PageHeader
+        title="Banco de Questões (Novo)"
+        subtitle="Visualize e explore as questões cadastradas"
+        actions={
+          <>
+            {/* Botão para mostrar/esconder filtros */}
+            {infos && (
+              <Button
+                variant="outline"
+                aria-pressed={showFilters}
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <Filter aria-hidden="true" />
+                {showFilters ? "Esconder" : "Mostrar"} Filtros
+                {showFilters ? (
+                  <ChevronUp aria-hidden="true" />
+                ) : (
+                  <ChevronDown aria-hidden="true" />
+                )}
+                {hasActiveFilters && !showFilters && (
+                  <span className="ml-1 rounded-full bg-primary px-2 py-0.5 text-caption text-primary-foreground">
+                    ✓
+                  </span>
+                )}
+              </Button>
             )}
-            {hasActiveFilters && !showFilters && (
-              <span className="ml-1 px-2 py-0.5 text-xs bg-primary text-primary-foreground rounded-full">
-                ✓
-              </span>
+            {/* Botão de Criar Questão — só quem pode criar (023 · 08) */}
+            {podeEditarQuestao(permissao) && (
+              <Button variant="cta" onClick={() => modals.modalCreateQuestion.open()}>
+                <Plus aria-hidden="true" />
+                Nova Questão
+              </Button>
             )}
-          </Button>
-        )}
-      </div>
+          </>
+        }
+      />
 
       {/*
         Filtros: esconder só oculta, não desmonta. Desmontado, o painel voltava
@@ -384,7 +375,7 @@ function DashQuestionNew() {
 
       {/* Informações e Paginação Superior */}
       <div className="flex justify-between items-center">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           {isLoading ? (
             "Carregando..."
           ) : (
@@ -408,7 +399,7 @@ function DashQuestionNew() {
         </div>
       ) : questions.length === 0 ? (
         <div className="text-center py-12">
-          <p className="text-lg text-muted-foreground">
+          <p className="text-h3 text-muted-foreground">
             Nenhuma questão encontrada
           </p>
         </div>
@@ -467,7 +458,7 @@ function DashQuestionNew() {
         infos={infos}
         onSuccess={() => getQuestions(currentPage)}
       />
-    </div>
+    </PageShell>
   );
 }
 

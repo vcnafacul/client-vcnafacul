@@ -1,7 +1,8 @@
+import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { ClassMonthAnalytics, ClassMonthsList } from "@/types/classAnalytics/classSimuladoAnalytics";
 import { formatPercent } from "@/utils/formatPercent";
 
@@ -42,7 +43,7 @@ export function KpiHeader({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold">{list.className}</h2>
+          <h2 className="text-h3 font-semibold">{list.className}</h2>
           {!isActive && <Badge variant="secondary">Turma arquivada</Badge>}
         </div>
         {isActive && (
@@ -55,7 +56,7 @@ export function KpiHeader({
                 disabled={requesting}
               >
                 {requesting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Spinner size="button" decorative className="mr-2" />
                 ) : (
                   <RefreshCw className="mr-2 h-4 w-4" />
                 )}
@@ -63,7 +64,7 @@ export function KpiHeader({
               </Button>
             )}
             {(refreshing || lastUpdatedAt) && (
-              <p className="text-xs text-gray-400">
+              <p className="text-caption text-muted-foreground">
                 {refreshing
                   ? "Processando em segundo plano..."
                   : `Atualizado em ${lastUpdatedAt}`}
@@ -72,34 +73,34 @@ export function KpiHeader({
           </div>
         )}
       </div>
-      <p className="text-sm text-gray-500">Período letivo: {start} – {end}</p>
+      <p className="text-body text-muted-foreground">Período letivo: {start} – {end}</p>
       {monthData && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Card>
             <CardContent className="pt-4">
-              <p className="text-xs text-gray-500">Aproveitamento geral</p>
-              <p className="text-2xl font-bold">{formatPercent(monthData.geral)}%</p>
+              <p className="text-caption text-muted-foreground">Aproveitamento geral</p>
+              <p className="text-h1 font-bold">{formatPercent(monthData.geral)}%</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-4">
-              <p className="text-xs text-gray-500">Engajados</p>
-              <p className="text-2xl font-bold">
+              <p className="text-caption text-muted-foreground">Engajados</p>
+              <p className="text-h1 font-bold">
                 {monthData.studentsWithAtLeastOneCompletedAttempt}
-                <span className="text-sm font-normal text-gray-400">/{list.totalStudents}</span>
+                <span className="text-body font-normal text-muted-foreground">/{list.totalStudents}</span>
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-4">
-              <p className="text-xs text-gray-500">Tentativas completas</p>
-              <p className="text-2xl font-bold">{monthData.totalAttemptsCompleted}</p>
+              <p className="text-caption text-muted-foreground">Tentativas completas</p>
+              <p className="text-h1 font-bold">{monthData.totalAttemptsCompleted}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-4">
-              <p className="text-xs text-gray-500">Total tentativas</p>
-              <p className="text-2xl font-bold">{monthData.totalAttempts}</p>
+              <p className="text-caption text-muted-foreground">Total tentativas</p>
+              <p className="text-h1 font-bold">{monthData.totalAttempts}</p>
             </CardContent>
           </Card>
         </div>

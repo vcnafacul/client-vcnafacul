@@ -1,5 +1,13 @@
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
-import { Typography } from "@mui/material";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface ModalConfirmDuplicateSectionProps {
   isOpen: boolean;
@@ -15,23 +23,36 @@ export function ModalConfirmDuplicateSection({
   sectionName,
 }: ModalConfirmDuplicateSectionProps) {
   return (
-    <ModalConfirmCancel
-      isOpen={isOpen}
-      handleClose={handleClose}
-      handleConfirm={handleConfirm}
-      text="Confirmar Duplicação de Seção"
+    <AlertDialog
+      open={isOpen}
+      onOpenChange={(aberto) => {
+        if (!aberto) handleClose();
+      }}
     >
-      <div className="flex flex-col gap-4 py-4">
-        <Typography variant="body1">
-          Você tem certeza que deseja duplicar a seção{" "}
-          <strong>{sectionName}</strong>?
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Isso criará uma cópia completa da seção incluindo todas as questões
-          associadas, com o nome "{sectionName} (cópia)". A cópia nasce
-          desativada: revise e ative quando estiver pronta.
-        </Typography>
-      </div>
-    </ModalConfirmCancel>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Confirmar Duplicação de Seção</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="flex flex-col gap-4 py-4">
+              <p className="text-body text-foreground">
+                Você tem certeza que deseja duplicar a seção{" "}
+                <strong>{sectionName}</strong>?
+              </p>
+              <p className="text-body text-muted-foreground">
+                Isso criará uma cópia completa da seção incluindo todas as
+                questões associadas, com o nome "{sectionName} (cópia)". A cópia
+                nasce desativada: revise e ative quando estiver pronta.
+              </p>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction variant="primary" onClick={handleConfirm}>
+            Duplicar seção
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

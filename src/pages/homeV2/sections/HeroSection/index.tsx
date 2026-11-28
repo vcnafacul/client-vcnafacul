@@ -14,8 +14,8 @@ export const HeroSection: SectionComponent<HeroData> = ({ data }) => {
       className="relative min-h-screen flex flex-col justify-center"
     >
       <HeroBlobs sectionRef={sectionRef} />
-      <div className="container mx-auto px-4 relative z-10 py-24">
-        <p className="home-section__eyebrow mb-4">{data.eyebrow}</p>
+      <div className="container mx-auto px-4 relative z-raised py-24">
+        <p className="text-overline text-highlight mb-4">{data.eyebrow}</p>
         <motion.h1
           initial="hidden"
           animate="visible"
@@ -23,7 +23,7 @@ export const HeroSection: SectionComponent<HeroData> = ({ data }) => {
             hidden: {},
             visible: { transition: { staggerChildren: 0.06 } },
           }}
-          className="text-5xl md:text-7xl xl:text-8xl font-extrabold leading-[1.05] [text-wrap:balance] max-w-5xl"
+          className="text-hero max-w-5xl"
         >
           {data.title.split(" ").map((word, i) => (
             <motion.span
@@ -44,12 +44,12 @@ export const HeroSection: SectionComponent<HeroData> = ({ data }) => {
               visible: { opacity: 1, y: 0 },
             }}
             transition={{ duration: 0.6, ease: "easeOut" }}
-            className="inline-block text-[#37d6b5]"
+            className="inline-block text-highlight"
           >
             {data.titleAccent}
           </motion.span>
         </motion.h1>
-        <p className="mt-6 text-base md:text-lg max-w-2xl opacity-85">
+        <p className="mt-6 text-prose text-muted-foreground max-w-2xl">
           {data.subtitle}
         </p>
         <div className="mt-10 md:mt-14">

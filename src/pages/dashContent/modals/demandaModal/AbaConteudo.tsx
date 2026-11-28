@@ -25,19 +25,19 @@ export function AbaConteudo({
 }: Props) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm whitespace-pre-wrap break-words">
+      <p className="text-body whitespace-pre-wrap break-words">
         {demand.description}
       </p>
 
       {demand.status === StatusEnum.Rejected && demand.rejectionReason && (
         <div
           role="note"
-          className="rounded-lg border border-rose-200 bg-rose-50 p-3"
+          className="rounded-lg border border-destructive/30 bg-destructive-muted p-3"
         >
-          <p className="text-sm font-black text-rose-800">
+          <p className="text-body font-extrabold text-destructive">
             Motivo da rejeição:
           </p>
-          <p className="text-sm text-rose-900 whitespace-pre-wrap break-words">
+          <p className="text-body text-destructive whitespace-pre-wrap break-words">
             {demand.rejectionReason}
           </p>
         </div>
@@ -55,7 +55,7 @@ export function AbaConteudo({
                 Download
               </Button>
               <Button
-                className="bg-marine hover:bg-marine/80"
+                className="bg-primary hover:bg-primary/80"
                 onClick={onVisualizar}
               >
                 Visualizar
@@ -69,7 +69,7 @@ export function AbaConteudo({
           )}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           Esta demanda ainda não tem material enviado.
         </p>
       )}

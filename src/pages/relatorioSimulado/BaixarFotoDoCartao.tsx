@@ -1,8 +1,8 @@
 import { baixarFotoDoCartao } from "@/services/cartaoResposta/baixarFotoDoCartao";
-import { dashV2 } from "@/components/dashV2";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
 import { useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { nomeDaFoto } from "./nomeDaFoto";
 
 /**
@@ -42,19 +42,17 @@ export function BaixarFotoDoCartao({
   };
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       data-testid="baixar-foto-do-cartao"
       onClick={baixar}
       disabled={baixando}
-      className={cn(
-        "shrink-0 rounded-md border px-2 py-1 text-xs font-medium disabled:opacity-50",
-        dashV2.border,
-        dashV2.text.primary,
-        dashV2.focus,
-      )}
+      className="shrink-0"
     >
+      <Download aria-hidden="true" />
       {baixando ? "Baixando…" : "Baixar cartão"}
-    </button>
+    </Button>
   );
 }

@@ -7,10 +7,6 @@ import {
 } from "@/types/partnerPrepForm/questionForm";
 
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("@/components/templates/modalTemplate", () => ({
-  default: ({ children, isOpen }: { children: React.ReactNode; isOpen: boolean }) =>
-    isOpen ? <div>{children}</div> : null,
-}));
 
 import { ModalConditions } from "./modalConditions";
 
@@ -34,10 +30,25 @@ describe("ModalConditions (tickets-documentacao, 27)", () => {
         onSave={vi.fn()}
       />,
     );
-    fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
+    fireEvent.keyDown(screen.getByRole("combobox", { name: /Questão de Referência/ }), { key: "Enter" });
+    // O pop-up do ui/select fica dentro do Dialog e continua na árvore de acessibilidade.
     const lista = within(screen.getByRole("listbox"));
     expect(lista.queryByText("Renda")).toBeNull();
-    expect(lista.getByText("Idade")).toBeInTheDocument();
-    expect(lista.getByText("Número")).toBeInTheDocument();
+    expect(lista.getByText(/Idade/)).toBeInTheDocument();
+    expect(lista.getByText(/Número/)).toBeInTheDocument();
+  });
+
+  it("sem questão ativa para referência, a lista mostra o aviso", () => {
+    render(
+      <ModalConditions
+        isOpen
+        handleClose={vi.fn()}
+        availableQuestions={[q("renda", "Renda")]}
+        questaoId="renda"
+        onSave={vi.fn()}
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole("combobox", { name: /Questão de Referência/ }), { key: "Enter" });
+    expect(screen.getByText("Nenhuma questão ativa disponível")).toBeInTheDocument();
   });
 });

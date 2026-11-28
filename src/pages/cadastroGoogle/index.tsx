@@ -1,6 +1,5 @@
 import GoogleAuthButton from "@/components/atoms/googleAuthButton";
-import Text from "@/components/atoms/text";
-import Button from "@/components/molecules/button";
+import { Button } from "@/components/ui/button";
 import Step2 from "@/components/organisms/registerForm/setps/step2";
 import BaseTemplate from "@/components/templates/baseTemplate";
 import { CONVITE_COLABORADOR, DASH } from "@/routes/path";
@@ -21,7 +20,7 @@ import { UserRegister } from "@/types/user/userRegister";
 import { decoderUser } from "@/utils/decodedUser";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 
 const VENCEU = "O tempo para concluir o cadastro acabou.";
 
@@ -113,15 +112,15 @@ function CadastroGoogle() {
     >
       <div className="flex flex-col items-center w-full px-4 py-10">
         <div className="mt-10 max-w-[500px] flex flex-col items-center w-full gap-y-4">
-          <Text size="secondary">Complete seu cadastro</Text>
+          <h1 className="text-h1 text-foreground mb-6 text-center">Complete seu cadastro</h1>
           {erro && (
             <div data-erro className="flex w-full flex-col gap-4 text-center">
-              <p className="text-red-700">{erro}</p>
+              <p className="text-destructive">{erro}</p>
               <GoogleAuthButton label="Entrar com Google de novo" />
             </div>
           )}
           {!erro && (!pendente || !modo) && (
-            <p role="status" className="text-grey">
+            <p role="status" className="text-muted-foreground">
               Carregando…
             </p>
           )}
@@ -137,9 +136,8 @@ function CadastroGoogle() {
                 convite={modo.token}
                 voltar={`/${CONVITE_COLABORADOR}?token=${encodeURIComponent(modo.token)}`}
               />
-              <Button
-                type="button"
-                typeStyle="secondary"
+              <Button className="w-full"
+                type="button" variant="outline" size="lg"
                 onClick={() => setModo({ tipo: "semConvite" })}
               >
                 Criar conta sem o convite
@@ -156,7 +154,7 @@ function CadastroGoogle() {
                 </p>
               )}
               {modo.tipo === "semConvite" && modo.aviso && (
-                <p data-aviso-convite className="text-center text-red-700">
+                <p data-aviso-convite className="text-center text-destructive">
                   {modo.aviso}
                 </p>
               )}

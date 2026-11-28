@@ -1,3 +1,4 @@
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { useModals } from "@/hooks/useModal";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { getMaterias, MateriaDto } from "@/services/content/getMaterias";
@@ -17,13 +18,11 @@ import { atribuirFuncaoColaborador } from "@/services/prepCourse/atribuirFuncaoC
 import { useAuthStore } from "@/store/auth";
 import { Role } from "@/types/roles/role";
 import { useEffect, useMemo, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { DashListTemplate, type DashAction } from "@/components/dashV2";
 import type { CardDash } from "@/components/molecules/cardDash";
 import { DashCardContext } from "@/context/dashCardContext";
 import { StatusEnum } from "@/enums/generic/statusEnum";
-import { cn } from "@/lib/utils";
-import { dashV2 } from "@/components/dashV2/tokens";
 import { colunasDeColaborador } from "./columns";
 import ModalEditRole from "./modals/ModalEditRole";
 import ModalNewRole from "./modals/ModalNewRole";
@@ -523,24 +522,14 @@ export default function ManagerCollaborator() {
   // Ex-membros: a mesma moldura do Dash V2, sem a tabela de colaboradores.
   if (aba === "ex-membros") {
     return (
-      <div className={cn("min-h-[calc(100vh-76px)]", dashV2.page)}>
-        <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-4 py-6">
-          <div
-            className={cn(
-              "rounded-md border px-4 py-3",
-              dashV2.surface,
-              dashV2.border,
-            )}
-          >
-            <h1 className={cn("text-lg font-semibold", dashV2.text.primary)}>
-              Colaboradores
-            </h1>
-          </div>
+      <>
+        <PageShell>
+          <PageHeader title="Colaboradores" />
           {abas}
           <ListaDeExMembros />
-        </div>
+        </PageShell>
         {modais}
-      </div>
+      </>
     );
   }
 

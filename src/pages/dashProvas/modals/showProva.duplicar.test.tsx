@@ -11,9 +11,6 @@ vi.mock("@/store/auth", () => ({
 vi.mock("react-toastify", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn(), update: vi.fn() },
 }));
-vi.mock("@/components/templates/modalTemplate", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 vi.mock("./simuladosView", () => ({ default: () => null }));
 
 import ShowProva from "./showProva";
@@ -113,7 +110,7 @@ describe("ShowProva — editar dados e excluir (card 41)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
     expect(aoExcluir).not.toHaveBeenCalled();
     expect(screen.getByText(/fora de eventos de simulado/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir prova" }));
     expect(aoExcluir).toHaveBeenCalled();
   });
 
