@@ -22,6 +22,7 @@ import { useDadosSensiveis } from "@/hooks/useDadosSensiveis";
 import { ToggleDadosSensiveis } from "@/components/molecules/toggleDadosSensiveis";
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { RankingItem } from "@/types/partnerPrepForm/ruleForm";
+import { RankingCalculadoEm } from "./RankingCalculadoEm";
 import { capitalizeWords } from "@/utils/capitalizeWords";
 import { IconButton } from "@mui/material";
 import Paper from "@mui/material/Paper";
@@ -62,6 +63,7 @@ export function PartnerPrepInscritionStudentManager() {
     XLSXStudentCourseFull | undefined
   >(undefined);
   const [ranking, setRanking] = useState<RankingItem[] | null>(null);
+  const [rankingCalculadoEm, setRankingCalculadoEm] = useState<string | null>(null);
 
   const rankingMap = useMemo(() => {
     if (!ranking) return null;
@@ -685,7 +687,10 @@ export function PartnerPrepInscritionStudentManager() {
         .catch(() => {});
       getRuleSetByInscription(inscriptionId, token)
         .then((res) => {
-          if (res.lastRanking) setRanking(res.lastRanking);
+          if (res.lastRanking) {
+            setRanking(res.lastRanking);
+            setRankingCalculadoEm(res.lastRankingAt);
+          }
         })
         .catch(() => {});
     }
@@ -759,8 +764,11 @@ export function PartnerPrepInscritionStudentManager() {
           </div>
         </div>
       </div>
-      <div className="w-full px-4 flex justify-end">
-        <ToggleDadosSensiveis ocultar={ocultar} onChange={setOcultar} />
+      <div className="w-full px-4 flex flex-wrap items-center justify-between gap-2">
+        <RankingCalculadoEm calculadoEm={rankingCalculadoEm} />
+        <div className="ml-auto">
+          <ToggleDadosSensiveis ocultar={ocultar} onChange={setOcultar} />
+        </div>
       </div>
       {!acimaDeSm ? (
         <ListaDeInscritosMobile
@@ -797,7 +805,10 @@ export function PartnerPrepInscritionStudentManager() {
           handleClose={modals.rules.close}
           inscriptionId={inscriptionId!}
           students={students}
-          onRankingUpdate={setRanking}
+          onRankingUpdate={(novoRanking, calculadoEm) => {
+            setRanking(novoRanking);
+            setRankingCalculadoEm(calculadoEm);
+          }}
         />
       )}
     </div>

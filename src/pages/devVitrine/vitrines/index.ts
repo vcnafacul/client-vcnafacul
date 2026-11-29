@@ -23,6 +23,7 @@ import { vitrineDemandaModal } from "./demandaModal";
 import { vitrinePendenciasDaQuestao } from "./pendenciasDaQuestao";
 import { vitrineContatosDoCursinho } from "./contatosDoCursinho";
 import { vitrineCanaisDigitais } from "./canaisDigitais";
+import { vitrineRankingCalculadoEm } from "./rankingCalculadoEm";
 
 /** Para pôr um componente na vitrine: criar o arquivo nesta pasta e listar aqui. */
 export const vitrines: Vitrine[] = [
@@ -48,4 +49,5 @@ export const vitrines: Vitrine[] = [
   vitrineContatosDoCursinho,
   vitrineCanaisDigitais,
   vitrinePendenciasDaQuestao,
+  vitrineRankingCalculadoEm,
 ];
