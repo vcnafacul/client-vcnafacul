@@ -18,6 +18,7 @@ import { updateRule } from "@/services/partnerPrepForm/updateRule";
 import { useAuthStore } from "@/store/auth";
 import { QuestionForm } from "@/types/partnerPrepForm/questionForm";
 import {
+  NumericRangeConfig,
   RankingItem,
   RuleForm,
   RuleSetForm,
@@ -27,6 +28,7 @@ import {
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { capitalizeWords } from "@/utils/capitalizeWords";
 import { downloadPDF } from "@/utils/get-pdf";
+import { descreverFaixa } from "./faixaNumerica";
 import { formatarData } from "@/lib/datasBr";
 import { RankingCalculadoEm } from "../RankingCalculadoEm";
 import { textoCalculadoEm } from "../textoCalculadoEm";
@@ -348,16 +350,10 @@ export function ModalRules({
       const config = rule.config as { expression: string; referenceValue: number; maxScore: number };
       return `${config.expression} · Ref: ${config.referenceValue} · Máx: ${config.maxScore}pts`;
     }
-    const config = rule.config as {
-      ranges: Array<{
-        min: number | null;
-        max: number | null;
-        points: number;
-      }>;
-    };
+    const config = rule.config as NumericRangeConfig;
     if (!config.ranges) return "—";
     return config.ranges
-      .map((r) => `[${r.min ?? "∞"} - ${r.max ?? "∞"}]: ${r.points}pts`)
+      .map((r) => `${descreverFaixa(r)}: ${r.points}pts`)
       .join(", ");
   };
 

@@ -21,6 +21,7 @@ import {
 } from "@/types/partnerPrepForm/ruleForm";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ import {
 import { useState } from "react";
 import { Info, Plus, Trash2 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { conflitoEntreFaixas } from "./faixaNumerica";
 
 interface ModalCreateRuleProps extends ModalProps {
   isOpen: boolean;
@@ -47,7 +49,25 @@ interface RangeItem {
   min: string;
   max: string;
   points: string;
+  includeMin: boolean;
+  includeMax: boolean;
 }
+
+const novaFaixa = (): RangeItem => ({
+  min: "",
+  max: "",
+  points: "",
+  includeMin: true,
+  includeMax: true,
+});
+
+const paraFaixa = (r: RangeItem) => ({
+  min: r.min === "" ? null : Number(r.min),
+  max: r.max === "" ? null : Number(r.max),
+  points: Number(r.points),
+  includeMin: r.includeMin,
+  includeMax: r.includeMax,
+});
 
 interface FormData {
   name: string;
@@ -72,7 +92,7 @@ const initialFormData: FormData = {
   questionId: "",
   weight: "1",
   optionPoints: {},
-  ranges: [{ min: "", max: "", points: "" }],
+  ranges: [novaFaixa()],
   referenceValue: "",
   maxScore: "",
   computedQuestionIds: [],
@@ -151,7 +171,7 @@ export function ModalCreateRule({
   const addRange = () => {
     setFormData((prev) => ({
       ...prev,
-      ranges: [...prev.ranges, { min: "", max: "", points: "" }],
+      ranges: [...prev.ranges, novaFaixa()],
     }));
   };
 
@@ -164,7 +184,11 @@ export function ModalCreateRule({
     }
   };
 
-  const updateRange = (index: number, field: keyof RangeItem, value: string) => {
+  const updateRange = <K extends keyof RangeItem>(
+    index: number,
+    field: K,
+    value: RangeItem[K]
+  ) => {
     setFormData((prev) => ({
       ...prev,
       ranges: prev.ranges.map((r, i) => (i === index ? { ...r, [field]: value } : r)),
@@ -218,6 +242,10 @@ export function ModalCreateRule({
       if (formData.strategy === Strategy.NumericRange) {
         const hasInvalid = formData.ranges.some((r) => r.points === "" || isNaN(Number(r.points)));
         if (hasInvalid) newErrors.config = "Preencha a pontuação de todas as faixas";
+        else {
+          const conflito = conflitoEntreFaixas(formData.ranges.map(paraFaixa));
+          if (conflito) newErrors.config = conflito;
+        }
       }
 
       if (formData.strategy === Strategy.InverseProportional) {
@@ -257,13 +285,7 @@ export function ModalCreateRule({
           maxScore: Number(formData.maxScore),
         };
       } else {
-        config = {
-          ranges: formData.ranges.map((r) => ({
-            min: r.min === "" ? null : Number(r.min),
-            max: r.max === "" ? null : Number(r.max),
-            points: Number(r.points),
-          })),
-        };
+        config = { ranges: formData.ranges.map(paraFaixa) };
       }
 
       const dto: CreateRuleDtoInput = {
@@ -515,39 +537,60 @@ export function ModalCreateRule({
                         )}
                         <div className="flex flex-col gap-3">
                           {formData.ranges.map((range, index) => (
-                            <div key={index} className="flex items-end gap-2">
-                              <Field label="Mín" className="min-w-0 flex-1">
-                                <Input
-                                  type="number"
-                                  value={range.min}
-                                  onChange={(e) => updateRange(index, "min", e.target.value)}
-                                  placeholder="∞"
-                                />
-                              </Field>
-                              <Field label="Máx" className="min-w-0 flex-1">
-                                <Input
-                                  type="number"
-                                  value={range.max}
-                                  onChange={(e) => updateRange(index, "max", e.target.value)}
-                                  placeholder="∞"
-                                />
-                              </Field>
-                              <Field label="Pontos" className="w-20 shrink-0 sm:w-24">
-                                <Input
-                                  type="number"
-                                  value={range.points}
-                                  onChange={(e) => updateRange(index, "points", e.target.value)}
-                                />
-                              </Field>
-                              {formData.ranges.length > 1 && (
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  aria-label={`Remover faixa ${index + 1}`}
-                                  onClick={() => removeRange(index)}
-                                >
-                                  <Trash2 aria-hidden="true" />
-                                </Button>
+                            <div key={index} className="grid gap-1">
+                              <div className="flex items-end gap-2">
+                                <Field label="Mín" className="min-w-0 flex-1">
+                                  <Input
+                                    type="number"
+                                    value={range.min}
+                                    onChange={(e) => updateRange(index, "min", e.target.value)}
+                                    placeholder="∞"
+                                  />
+                                </Field>
+                                <Field label="Máx" className="min-w-0 flex-1">
+                                  <Input
+                                    type="number"
+                                    value={range.max}
+                                    onChange={(e) => updateRange(index, "max", e.target.value)}
+                                    placeholder="∞"
+                                  />
+                                </Field>
+                                <Field label="Pontos" className="w-20 shrink-0 sm:w-24">
+                                  <Input
+                                    type="number"
+                                    value={range.points}
+                                    onChange={(e) => updateRange(index, "points", e.target.value)}
+                                  />
+                                </Field>
+                                {formData.ranges.length > 1 && (
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label={`Remover faixa ${index + 1}`}
+                                    onClick={() => removeRange(index)}
+                                  >
+                                    <Trash2 aria-hidden="true" />
+                                  </Button>
+                                )}
+                              </div>
+                              {(range.min !== "" || range.max !== "") && (
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
+                                  <span>Entra na faixa:</span>
+                                  {range.min !== "" && (
+                                    <Checkbox
+                                      checked={range.includeMin}
+                                      onCheckedChange={(v) => updateRange(index, "includeMin", v === true)}
+                                      label={`o mínimo (${range.min})`}
+                                    />
+                                  )}
+                                  {range.max !== "" && (
+                                    <Checkbox
+                                      checked={range.includeMax}
+                                      onCheckedChange={(v) => updateRange(index, "includeMax", v === true)}
+                                      label={`o máximo (${range.max})`}
+                                    />
+                                  )}
+                                </div>
                               )}
                             </div>
                           ))}
