@@ -64,7 +64,19 @@ const regra = {
   createdAt: "2026-11-01T12:00:00Z",
 };
 
+// Desligada pela chave "Ativa" (tickets/064, card 01): aparece esmaecida, com o selo "Inativa"
+const regraInativa = {
+  ...regra,
+  _id: "regra-2",
+  name: "Escola pública",
+  description: "Quem estudou em escola pública ganha pontos",
+  question: { _id: "q2", text: "Você estudou em escola pública?" },
+  config: { points: { Sim: 10, Não: 0 } },
+  active: false,
+};
+
 const rotas = (calculado: boolean): RotaFalsa[] => [
+  { metodo: "PUT", caminho: /\/rule-form\/[^/]+$/, resposta: { atraso: 300, corpo: {} } },
   {
     metodo: "POST",
     caminho: /\/rule-set-form\/ranking$/,
@@ -97,7 +109,7 @@ const rotas = (calculado: boolean): RotaFalsa[] => [
         _id: "rs1",
         name: "RuleSet",
         form: { _id: "f1", name: "Form", inscriptionId: "insc-1", sections: [] },
-        scoringRules: [regra],
+        scoringRules: [regra, regraInativa],
         tieBreakerRules: [],
         lastRanking: calculado ? ranking : null,
         lastRankingAt: calculado ? "2026-11-29T18:42:00Z" : null,

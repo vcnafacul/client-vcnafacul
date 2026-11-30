@@ -14,6 +14,7 @@ import { deleteRule } from "@/services/partnerPrepForm/deleteRule";
 import { getRuleSetByInscription } from "@/services/partnerPrepForm/getRuleSetByInscription";
 import { removeRuleFromSet } from "@/services/partnerPrepForm/removeRuleFromSet";
 import { runRanking } from "@/services/partnerPrepForm/runRanking";
+import { updateRule } from "@/services/partnerPrepForm/updateRule";
 import { useAuthStore } from "@/store/auth";
 import { QuestionForm } from "@/types/partnerPrepForm/questionForm";
 import {
@@ -30,6 +31,8 @@ import { formatarData } from "@/lib/datasBr";
 import { RankingCalculadoEm } from "../RankingCalculadoEm";
 import { textoCalculadoEm } from "../textoCalculadoEm";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
@@ -110,6 +113,10 @@ export function ModalRules({
     ? [...ruleSet.scoringRules, ...ruleSet.tieBreakerRules]
     : [];
 
+  // Regra sem o campo (anterior a ele) conta como ativa, igual ao form
+  const estaAtiva = (rule: RuleForm) => rule.active !== false;
+  const temPontuacaoAtiva = !!ruleSet?.scoringRules.some(estaAtiva);
+
   const rankingRows: RankingRow[] = useMemo(() => {
     if (!ranking) return [];
     return ranking.map((item) => {
@@ -187,6 +194,27 @@ export function ModalRules({
             ),
           };
         });
+      },
+    });
+  };
+
+  const handleToggleActive = async (rule: RuleForm, active: boolean) => {
+    await executeAsync({
+      action: () => updateRule(rule._id, { active }, token),
+      loadingMessage: active ? "Ativando regra..." : "Desativando regra...",
+      successMessage: active ? "Regra ativada" : "Regra desativada",
+      errorMessage: "Erro ao alterar a regra",
+      onSuccess: () => {
+        const troca = (r: RuleForm) => (r._id === rule._id ? { ...r, active } : r);
+        setRuleSet((prev) =>
+          prev
+            ? {
+                ...prev,
+                scoringRules: prev.scoringRules.map(troca),
+                tieBreakerRules: prev.tieBreakerRules.map(troca),
+              }
+            : prev
+        );
       },
     });
   };
@@ -378,7 +406,7 @@ export function ModalRules({
                       size="sm"
                       onClick={handleRunRanking}
                       loading={rankingLoading}
-                      disabled={ruleSet.scoringRules.length === 0}
+                      disabled={!temPontuacaoAtiva}
                     >
                       {!rankingLoading && <Play aria-hidden="true" />}
                       {rankingLoading ? "Calculando..." : "Executar Ranking"}
@@ -406,26 +434,35 @@ export function ModalRules({
                             <TableHead>Estratégia</TableHead>
                             <TableHead>Pergunta</TableHead>
                             <TableHead>Config</TableHead>
+                            <TableHead className="text-center">Ativa</TableHead>
                             <TableHead className="text-center">Ações</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {allRules.map((rule) => (
-                            <TableRow key={rule._id}>
+                            <TableRow
+                              key={rule._id}
+                              className={estaAtiva(rule) ? undefined : "text-muted-foreground"}
+                            >
                               <TableCell>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <button
-                                      type="button"
-                                      className="cursor-help text-left"
-                                    >
-                                      {rule.name}
-                                    </button>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="max-w-xs">
-                                    {rule.description}
-                                  </TooltipContent>
-                                </Tooltip>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        className="cursor-help text-left"
+                                      >
+                                        {rule.name}
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-xs">
+                                      {rule.description}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                  {!estaAtiva(rule) && (
+                                    <StatusBadge variant="neutral">Inativa</StatusBadge>
+                                  )}
+                                </div>
                               </TableCell>
                               <TableCell>
                                 <Badge variant="outline">
@@ -460,6 +497,13 @@ export function ModalRules({
                                 >
                                   {getRuleConfig(rule)}
                                 </p>
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <Switch
+                                  checked={estaAtiva(rule)}
+                                  onCheckedChange={(ativa) => handleToggleActive(rule, ativa)}
+                                  aria-label={`Regra ${rule.name} ativa`}
+                                />
                               </TableCell>
                               <TableCell className="text-center">
                                 <Tooltip>
