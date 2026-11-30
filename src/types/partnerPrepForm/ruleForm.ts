@@ -22,6 +22,9 @@ export interface NumericRangeConfig {
     min: number | null;
     max: number | null;
     points: number;
+    /** O limite entra na faixa; ausente = entra (tickets/064, card 02). */
+    includeMin?: boolean;
+    includeMax?: boolean;
   }>;
 }
 
