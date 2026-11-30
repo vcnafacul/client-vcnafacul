@@ -26,6 +26,9 @@ import {
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { capitalizeWords } from "@/utils/capitalizeWords";
 import { downloadPDF } from "@/utils/get-pdf";
+import { formatarData } from "@/lib/datasBr";
+import { RankingCalculadoEm } from "../RankingCalculadoEm";
+import { textoCalculadoEm } from "../textoCalculadoEm";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -54,7 +57,7 @@ interface ModalRulesProps extends ModalProps {
   isOpen: boolean;
   inscriptionId: string;
   students: XLSXStudentCourseFull[];
-  onRankingUpdate?: (ranking: RankingItem[]) => void;
+  onRankingUpdate?: (ranking: RankingItem[], calculadoEm: string) => void;
 }
 
 interface RankingRow {
@@ -88,6 +91,7 @@ export function ModalRules({
   const [ruleSet, setRuleSet] = useState<RuleSetForm | null>(null);
   const [questions, setQuestions] = useState<QuestionForm[]>([]);
   const [ranking, setRanking] = useState<RankingItem[] | null>(null);
+  const [rankingCalculadoEm, setRankingCalculadoEm] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [rankingLoading, setRankingLoading] = useState(false);
 
@@ -140,6 +144,7 @@ export function ModalRules({
       setRuleSet(ruleSetRes);
       if (ruleSetRes.lastRanking) {
         setRanking(ruleSetRes.lastRanking);
+        setRankingCalculadoEm(ruleSetRes.lastRankingAt);
       }
     } catch {
       toast.error("Erro ao carregar dados de regras");
@@ -197,8 +202,11 @@ export function ModalRules({
     setRankingLoading(true);
     try {
       const data = await runRanking(ruleSet._id, studentUserIds, token);
+      // O form grava lastRankingAt no mesmo instante; a resposta só traz as posições
+      const calculadoEm = new Date().toISOString();
       setRanking(data.rankings);
-      onRankingUpdate?.(data.rankings);
+      setRankingCalculadoEm(calculadoEm);
+      onRankingUpdate?.(data.rankings, calculadoEm);
       toast.success("Ranking calculado com sucesso!");
     } catch (error: unknown) {
       const msg =
@@ -222,7 +230,9 @@ export function ModalRules({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "ranking.csv";
+    link.download = rankingCalculadoEm
+      ? `ranking-${formatarData(new Date(rankingCalculadoEm), "yyyy-MM-dd-HHmm")}.csv`
+      : "ranking.csv";
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -238,7 +248,12 @@ export function ModalRules({
             margin: [0, 0, 0, 12],
           },
           {
-            text: `${rankingRows.length} aluno(s) ranqueado(s)`,
+            text: [
+              `${rankingRows.length} aluno(s) ranqueado(s)`,
+              textoCalculadoEm(rankingCalculadoEm),
+            ]
+              .filter(Boolean)
+              .join(" · "),
             style: "subheader",
             margin: [0, 0, 0, 8],
           },
@@ -480,6 +495,7 @@ export function ModalRules({
                           <p className="text-caption text-muted-foreground">
                             {rankingRows.length} aluno(s) ranqueado(s)
                           </p>
+                          <RankingCalculadoEm calculadoEm={rankingCalculadoEm} />
                         </div>
                         <div className="flex gap-2">
                           <Button
