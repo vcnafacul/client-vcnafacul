@@ -18,6 +18,10 @@ import { Controller, useForm } from "react-hook-form";
 import { validateCPF } from "validations-br";
 import * as yup from "yup";
 import { EachStepProps } from "..";
+import {
+  erroDoTelefoneDeEmergencia,
+  telefoneDeEmergenciaParaEnvio,
+} from "../telefoneDeEmergencia";
 
 interface PartnerPrepInscriptionStep1Props extends EachStepProps {
   updateData?: (data: Partial<StudentInscriptionDTO>) => void;
@@ -65,11 +69,11 @@ export function PartnerPrepInscriptionStep1({
       urgencyPhone: yup
         .string()
         .default(phoneMask(currentData?.urgencyPhone))
-        .test(
-          "urgencyPhone",
-          "O Telefone de emergência não pode ser igual ao whatsapp",
-          (value) => value !== whatsapp
-        ),
+        // Opcional (065-03): vazio passa; preenchido, número completo e diferente do WhatsApp
+        .test("urgencyPhone", function (value) {
+          const erro = erroDoTelefoneDeEmergencia(value, whatsapp);
+          return erro ? this.createError({ message: erro }) : true;
+        }),
       birthday: yup
         .date()
         .default(
@@ -166,6 +170,7 @@ export function PartnerPrepInscriptionStep1({
     if (data.rg?.length === 0) {
       data.uf = undefined;
     }
+    data.urgencyPhone = telefoneDeEmergenciaParaEnvio(data.urgencyPhone);
     updateData!(data);
   }
   return (
@@ -254,8 +259,8 @@ export function PartnerPrepInscriptionStep1({
         />
       </Field>
       <Field
-        label="Telefone para Emergências"
-        required
+        label="Telefone para emergências (opcional)"
+        hint="De alguém que possa ser avisado, diferente do seu WhatsApp."
         error={errors.urgencyPhone?.message}
       >
         <Input
