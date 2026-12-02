@@ -1,6 +1,7 @@
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { caminhoDeVolta, comVoltar } from "@/utils/caminhoDeVolta";
+import { useLocation, useNavigate } from "react-router-dom";
 import { LOGIN_PATH } from "../../../routes/path";
 import { Forgot } from "../../../services/auth/forgot";
 import Text from "../../atoms/text";
@@ -21,6 +22,8 @@ export function ForgotForm({
   formData,
 }: ForgotFormProps) {
   const navigate = useNavigate();
+  // Veio de um fluxo (ex.: a inscrição): o login recebe o voltar de novo (065-01)
+  const voltar = caminhoDeVolta(useLocation().search);
   const executeAsync = useToastAsync();
 
   const [disabled, setDisabled] = useState<boolean>(false);
@@ -36,7 +39,7 @@ export function ForgotForm({
       successMessage: `Email de redefinição de senha enviado para ${data.email.toLowerCase()}`,
       errorMessage: "Erro ao enviar email de redefinição de senha",
       onSuccess: () => {
-        navigate(LOGIN_PATH);
+        navigate(comVoltar(LOGIN_PATH, voltar));
       },
       onError: () => {
         setDisabled(false);

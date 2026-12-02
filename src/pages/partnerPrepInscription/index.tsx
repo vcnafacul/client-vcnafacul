@@ -241,6 +241,7 @@ export function PartnerPrepInscription() {
         return (
           <PartnerPrepInscriptionStepRegister
             inscriptionId={hashInscriptionId as string}
+            aoEntrar={() => setStepCurrently(StepsInscriptionStudent.Login)}
           />
         );
       case StepsInscriptionStudent.Login:

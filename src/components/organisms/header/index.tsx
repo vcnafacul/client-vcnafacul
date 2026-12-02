@@ -1,4 +1,7 @@
+import { LOGIN_PATH, PARTNER_PREP, PARTNER_PREP_INSCRIPTION } from "@/routes/path";
+import { comVoltar } from "@/utils/caminhoDeVolta";
 import { useCallback, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import { ReactComponent as MenuIcon } from "../../../assets/icons/menu.svg";
 
@@ -51,6 +54,31 @@ function Header({ solid, className }: HeaderProps) {
       ),
     [header.userNavigationLogged, profiles, permissao],
   );
+  /*
+    Na página de inscrição, o "Login" do topo leva o caminho dela: depois de
+    entrar a pessoa volta para o formulário, e não para o dashboard (065-01).
+  */
+  const { pathname, search } = useLocation();
+  const naInscricao = pathname.startsWith(
+    `/${PARTNER_PREP}${PARTNER_PREP_INSCRIPTION}/`,
+  );
+  const entrarOuCadastrar = useMemo(
+    () =>
+      naInscricao
+        ? header.userNavigationSign.map((item) =>
+            item.Home_Menu_Item_id.link === LOGIN_PATH
+              ? {
+                  ...item,
+                  Home_Menu_Item_id: {
+                    ...item.Home_Menu_Item_id,
+                    link: comVoltar(LOGIN_PATH, pathname + search),
+                  },
+                }
+              : item,
+          )
+        : header.userNavigationSign,
+    [header.userNavigationSign, naInscricao, pathname, search],
+  );
   const nome = token
     ? capitalize(useSocialName ? socialName! : firstName)
     : undefined;
@@ -92,13 +120,13 @@ function Header({ solid, className }: HeaderProps) {
                     r.Home_Menu_Item_id.link === rede.Home_Menu_Item_id.link,
                 ) === i,
             )}
-            entrar={token ? undefined : header.userNavigationSign[1]}
-            cadastrar={token ? undefined : header.userNavigationSign[0]}
+            entrar={token ? undefined : entrarOuCadastrar[1]}
+            cadastrar={token ? undefined : entrarOuCadastrar[0]}
             nome={nome}
           />
           {!token ? (
             <Sign
-              userNavigation={header.userNavigationSign}
+              userNavigation={entrarOuCadastrar}
               solid={solid}
               className="items-center gap-2"
             />
