@@ -6,6 +6,11 @@ import { Label } from "./label"
 
 export interface FieldProps {
   label: React.ReactNode
+  /**
+   * Explicação do que se pede, entre o rótulo e o controle. Ao contrário do
+   * `hint`, continua na tela quando há `error` (tickets/065-04a).
+   */
+  description?: React.ReactNode
   /** Ajuda abaixo do controle. Some quando há `error`. */
   hint?: React.ReactNode
   /** Mensagem de erro: texto neutro com ícone vermelho, o controle ganha borda `destructive`. */
@@ -31,6 +36,7 @@ function tamanhoDe(valor: unknown): number {
  */
 function Field({
   label,
+  description,
   hint,
   error,
   required,
@@ -43,6 +49,7 @@ function Field({
   const id = (controle.id as string | undefined) ?? `${base}-controle`
   const idHint = `${base}-hint`
   const idErro = `${base}-erro`
+  const idDescricao = `${base}-descricao`
 
   const [digitado, setDigitado] = React.useState(() =>
     tamanhoDe(controle.value ?? controle.defaultValue)
@@ -51,7 +58,11 @@ function Field({
     controle.value !== undefined ? tamanhoDe(controle.value) : digitado
 
   const descricao =
-    [error ? idErro : hint ? idHint : null, controle["aria-describedby"]]
+    [
+      description ? idDescricao : null,
+      error ? idErro : hint ? idHint : null,
+      controle["aria-describedby"],
+    ]
       .filter(Boolean)
       .join(" ") || undefined
 
@@ -80,6 +91,14 @@ function Field({
           </span>
         ) : null}
       </Label>
+      {description ? (
+        <p
+          id={idDescricao}
+          className="whitespace-pre-line text-body-sm text-muted-foreground"
+        >
+          {description}
+        </p>
+      ) : null}
       {controleLigado}
       {error || hint || maxLength !== undefined ? (
         <div className="flex items-start justify-between gap-2 text-caption text-muted-foreground">

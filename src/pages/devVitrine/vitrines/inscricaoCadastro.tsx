@@ -1,7 +1,55 @@
 import { PartnerPrepInscriptionStep1 } from "@/pages/partnerPrepInscription/steps/partnerPrepInscriptionStep1";
+import { PartnerPrepInscriptionStepForm } from "@/pages/partnerPrepInscription/steps/partnerPrepInscriptionStepForm";
+import {
+  AnswerCollectionType,
+  AnswerType,
+  QuestionForm,
+} from "@/types/partnerPrepForm/questionForm";
+import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
 import { PartnerPrepInscriptionStepLogin } from "@/pages/partnerPrepInscription/steps/partnerPrepInscriptionStepLogin";
 import { PartnerPrepInscriptionStepRegister } from "@/pages/partnerPrepInscription/steps/partnerPrepInscriptionStepRegister";
 import { Vitrine } from "../tipos";
+
+const perguntaDaVitrine = (
+  id: string,
+  text: string,
+  answerType: AnswerType,
+  helpText?: string,
+  extra: Partial<QuestionForm> = {},
+): QuestionForm =>
+  ({
+    _id: id,
+    text,
+    helpText,
+    answerType,
+    collection: AnswerCollectionType.Single,
+    active: true,
+    order: 0,
+    ...extra,
+  }) as QuestionForm;
+
+const secaoComAjuda = {
+  _id: "s1",
+  name: "Renda e moradia",
+  questions: [
+    perguntaDaVitrine(
+      "renda",
+      "Qual é o valor aproximado da soma da renda de todas as pessoas da família (em reais)?",
+      AnswerType.Text,
+      "Some os salários, aposentadorias, pensões e benefícios de todos que moram com você. Informe o valor em reais, não em salários mínimos.",
+    ),
+    perguntaDaVitrine("pessoas", "Quantas pessoas moram na sua casa?", AnswerType.Number, "Conte você também."),
+    perguntaDaVitrine("publica", "Estudou em escola pública?", AnswerType.Boolean, "Vale o ensino médio inteiro."),
+    perguntaDaVitrine("moradia", "Sua casa é", AnswerType.Options, "Escolha a que mais se aproxima.", {
+      options: ["Própria", "Alugada", "Cedida"],
+    }),
+    perguntaDaVitrine("beneficios", "Recebe algum benefício?", AnswerType.Options, "Marque todos os que a família recebe.", {
+      options: ["Bolsa Família", "BPC", "Não possuo"],
+      collection: AnswerCollectionType.Multiple,
+    }),
+    perguntaDaVitrine("sem-ajuda", "Bairro onde mora", AnswerType.Text),
+  ],
+} as unknown as SectionForm;
 
 /** Entrada da inscrição sem login: cadastro com "Já tem cadastro? Entrar" (tickets/065, card 01). */
 export const vitrineInscricaoCadastro: Vitrine = {
@@ -25,6 +73,22 @@ export const vitrineInscricaoCadastro: Vitrine = {
             description="Informações Pessoais"
             updateData={() => {}}
             currentData={{ email: "ana@x.com", socialName: "" }}
+          />
+        </div>
+      ),
+    },
+    {
+      slug: "formulario-com-ajuda",
+      titulo: "Formulário: texto de ajuda em cada tipo de pergunta (tickets/065-04a)",
+      render: () => (
+        <div className="mx-auto w-11/12 sm:w-[500px]">
+          <PartnerPrepInscriptionStepForm
+            section={secaoComAjuda}
+            allAnswers={{}}
+            isFirstSection={false}
+            isLastSection={false}
+            onAdvance={() => {}}
+            onBack={() => {}}
           />
         </div>
       ),

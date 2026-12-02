@@ -22,6 +22,21 @@ describe("GrupoDeCheckbox", () => {
     expect(grupo).toHaveAccessibleDescription("Selecione pelo menos uma opção");
   });
 
+  it("com descricao, o texto descreve o grupo e continua com o erro (065-04a)", () => {
+    render(
+      <GrupoDeCheckbox
+        legenda="Recebe algum benefício?"
+        descricao="Marque todos os que a família recebe."
+        error="Selecione pelo menos uma opção"
+        opcoes={["A", "B"]}
+        onValueChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("group")).toHaveAccessibleDescription(
+      "Marque todos os que a família recebe. Selecione pelo menos uma opção",
+    );
+  });
+
   it("marca e desmarca devolvendo a lista", () => {
     const onValueChange = vi.fn();
     render(<GrupoDeCheckbox legenda="Q" opcoes={["A", "B"]} onValueChange={onValueChange} />);
