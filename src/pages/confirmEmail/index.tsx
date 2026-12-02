@@ -7,6 +7,7 @@ import {
   PARTNER_PREP_INSCRIPTION,
 } from "@/routes/path";
 import { confirmEmail } from "@/services/auth/confirmEmail";
+import { comVoltar } from "@/utils/caminhoDeVolta";
 import { jwtDecoded } from "@/utils/jwt";
 import queryString from "query-string";
 import { useEffect } from "react";
@@ -23,6 +24,18 @@ export function ConfirmEmailPage() {
 
   const executeAsync = useToastAsync();
 
+  /** A inscrição de quem se cadastrou por ela — vem no token do link. */
+  const inscricaoDoToken = (): string | null => {
+    try {
+      const { user } = jwtDecoded(getToken);
+      return user.flow === CreateFlow.CREATE_STUDENT
+        ? `/${PARTNER_PREP}${PARTNER_PREP_INSCRIPTION}/${user.inscriptionId}`
+        : null;
+    } catch {
+      return null;
+    }
+  };
+
   const handleConfirmEmail = async () => {
     await executeAsync({
       action: () => confirmEmail(getToken),
@@ -32,16 +45,12 @@ export function ConfirmEmailPage() {
       onSuccess: (res) => {
         toast.success("Obrigado por confirmar seu email");
         doAuth(res);
-        const jsonToken = jwtDecoded(getToken);
-        if (jsonToken.user.flow === CreateFlow.CREATE_STUDENT)
-          navigate(
-            `/${PARTNER_PREP}${PARTNER_PREP_INSCRIPTION}/${jsonToken.user.inscriptionId}`,
-            { relative: "route" },
-          );
-        else navigate(DASH);
+        navigate(inscricaoDoToken() ?? DASH, { relative: "route" });
       },
       onError: (error) => {
-        if (error.message === "Email já validado") navigate(LOGIN_PATH);
+        // Link clicado de novo: entra e volta para a inscrição (065-01)
+        if (error.message === "Email já validado")
+          navigate(comVoltar(LOGIN_PATH, inscricaoDoToken()));
       },
     });
   };

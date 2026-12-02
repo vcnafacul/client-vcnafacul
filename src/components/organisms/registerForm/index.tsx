@@ -34,6 +34,12 @@ interface Props extends RegisterFormProps {
    * o botão ficava fora da vista. Sem a prop, sem botão.
    */
   google?: { voltar?: string; convite?: string };
+  /**
+   * "Já tem cadastro? Entrar" no topo do passo 1 (tickets/065-01): na inscrição,
+   * o cadastro é a primeira tela e quem já tinha conta não achava por onde
+   * entrar. No topo pelo mesmo motivo do Google. Sem a prop, sem o link.
+   */
+  aoEntrar?: () => void;
 }
 
 function RegisterForm({
@@ -42,6 +48,7 @@ function RegisterForm({
   onRegister,
   emailTravado,
   google,
+  aoEntrar,
 }: Props) {
   const [step, setStep] = useState<number>(FormStep.STEP_EMAIL_PASSWORD);
   const [dataUser, setDataUser] = useState<UserRegister>({} as UserRegister);
@@ -88,6 +95,18 @@ function RegisterForm({
           <Text size="secondary">{title}</Text>
         ) : (
           <Text>{titleSuccess}</Text>
+        )}
+        {aoEntrar && step === FormStep.STEP_EMAIL_PASSWORD && (
+          <p className="text-base text-grey">
+            Já tem cadastro?{" "}
+            <button
+              type="button"
+              onClick={aoEntrar}
+              className="font-bold text-orange underline"
+            >
+              Entrar
+            </button>
+          </p>
         )}
         {google && step === FormStep.STEP_EMAIL_PASSWORD && (
           <div data-google-no-topo className="flex w-full flex-col gap-4">

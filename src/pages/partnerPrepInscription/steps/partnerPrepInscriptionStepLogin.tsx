@@ -3,6 +3,7 @@ import LoginForm from "@/components/organisms/loginForm";
 import { useCaminhoAtual } from "@/hooks/useCaminhoAtual";
 import { loginForm } from "@/pages/login/data";
 import { FORGOT_PASSWORD_PATH } from "@/routes/path";
+import { comVoltar } from "@/utils/caminhoDeVolta";
 import { Link } from "react-router-dom";
 import { ReactComponent as TriangleGreen } from "../../../assets/icons/triangle-green.svg";
 import { ReactComponent as TriangleYellow } from "../../../assets/icons/triangle-yellow.svg";
@@ -22,7 +23,7 @@ export function PartnerPrepInscriptionStepLogin({ setStepCurrently }: Props) {
       <LoginForm {...loginForm} onLogin={() => window.location.reload()} />
       <div className="flex mx-auto px-4 justify-between max-w-[500px] w-full">
         <Link
-          to={FORGOT_PASSWORD_PATH}
+          to={comVoltar(FORGOT_PASSWORD_PATH, voltar)}
           className="text-orange w-fit underline font-bold"
         >
           Esqueci minha senha

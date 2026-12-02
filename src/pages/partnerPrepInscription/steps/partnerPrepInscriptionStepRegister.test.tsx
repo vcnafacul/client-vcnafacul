@@ -13,7 +13,15 @@ vi.mock("@/services/prepCourse/student/registerUserFlowStudent", () => ({
   resultado — é o que decide entre o toast de erro e a tela de sucesso.
 */
 vi.mock("@/components/organisms/registerForm", () => ({
-  default: ({ onRegister }: { onRegister: (d: unknown) => Promise<void> }) => (
+  default: ({
+    onRegister,
+    aoEntrar,
+  }: {
+    onRegister: (d: unknown) => Promise<void>;
+    aoEntrar?: () => void;
+  }) => (
+    <>
+    <button onClick={aoEntrar}>entrar</button>
     <button
       onClick={(e) => {
         const botao = e.currentTarget;
@@ -25,13 +33,15 @@ vi.mock("@/components/organisms/registerForm", () => ({
     >
       cadastrar
     </button>
+    </>
   ),
 }));
 
+const aoEntrar = vi.fn();
 const montar = () =>
   render(
     <MemoryRouter initialEntries={["/cursinho/inscricao/abc"]}>
-      <PartnerPrepInscriptionStepRegister inscriptionId="abc" />
+      <PartnerPrepInscriptionStepRegister inscriptionId="abc" aoEntrar={aoEntrar} />
     </MemoryRouter>,
   );
 
@@ -51,5 +61,11 @@ describe("PartnerPrepInscriptionStepRegister", () => {
     fireEvent.click(screen.getByText("cadastrar"));
 
     await waitFor(() => expect(screen.getByText("erro")).toBeTruthy());
+  });
+
+  it("quem já tem cadastro vai para o passo de login (065-01)", () => {
+    montar();
+    fireEvent.click(screen.getByText("entrar"));
+    expect(aoEntrar).toHaveBeenCalledTimes(1);
   });
 });
