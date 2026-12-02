@@ -44,7 +44,7 @@ describe("botão do Google volta para onde a pessoa estava", () => {
     expect(
       voltarEm(
         "/cursinho/inscricao/abc123",
-        <PartnerPrepInscriptionStepRegister inscriptionId="abc123" />,
+        <PartnerPrepInscriptionStepRegister inscriptionId="abc123" aoEntrar={() => {}} />,
       ),
     ).toBe("/cursinho/inscricao/abc123");
   });

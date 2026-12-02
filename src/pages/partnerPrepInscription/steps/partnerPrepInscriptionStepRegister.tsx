@@ -9,9 +9,14 @@ import "../../../styles/graphism.css";
 
 interface Props {
   inscriptionId: string;
+  /** Quem já tem cadastro vai para o passo de login (065-01). */
+  aoEntrar: () => void;
 }
 
-export function PartnerPrepInscriptionStepRegister({ inscriptionId }: Props) {
+export function PartnerPrepInscriptionStepRegister({
+  inscriptionId,
+  aoEntrar,
+}: Props) {
   // Depois do 2º passo do Google, volta à inscrição já logada
   const voltar = useCaminhoAtual();
   /*
@@ -31,6 +36,7 @@ export function PartnerPrepInscriptionStepRegister({ inscriptionId }: Props) {
         titleSuccess={registerForm.titleSuccess}
         onRegister={onRegister}
         google={{ voltar }}
+        aoEntrar={aoEntrar}
       />
     </div>
   );

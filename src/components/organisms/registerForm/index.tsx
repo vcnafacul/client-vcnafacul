@@ -1,4 +1,5 @@
 import GoogleAuthButton from "@/components/atoms/googleAuthButton";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { UserRegister } from "../../../types/user/userRegister";
 import Step1 from "./setps/step1";
@@ -33,6 +34,12 @@ interface Props extends RegisterFormProps {
    * o botão ficava fora da vista. Sem a prop, sem botão.
    */
   google?: { voltar?: string; convite?: string };
+  /**
+   * "Já tem cadastro? Entrar" no topo do passo 1 (tickets/065-01): na inscrição,
+   * o cadastro é a primeira tela e quem já tinha conta não achava por onde
+   * entrar. No topo pelo mesmo motivo do Google. Sem a prop, sem o link.
+   */
+  aoEntrar?: () => void;
 }
 
 function RegisterForm({
@@ -41,6 +48,7 @@ function RegisterForm({
   onRegister,
   emailTravado,
   google,
+  aoEntrar,
 }: Props) {
   const [step, setStep] = useState<number>(FormStep.STEP_EMAIL_PASSWORD);
   const [dataUser, setDataUser] = useState<UserRegister>({} as UserRegister);
@@ -87,6 +95,14 @@ function RegisterForm({
           <h1 className="text-h1 text-foreground mb-6 text-center">{title}</h1>
         ) : (
           <h1 className="text-h1 text-foreground mb-6 text-center">{titleSuccess}</h1>
+        )}
+        {aoEntrar && step === FormStep.STEP_EMAIL_PASSWORD && (
+          <p className="flex items-center gap-1 text-body text-muted-foreground">
+            Já tem cadastro?
+            <Button type="button" variant="link" className="px-1" onClick={aoEntrar}>
+              Entrar
+            </Button>
+          </p>
         )}
         {google && step === FormStep.STEP_EMAIL_PASSWORD && (
           <div data-google-no-topo className="flex w-full flex-col gap-4">
