@@ -2,6 +2,7 @@ import BaseTemplate from "../../components/templates/baseTemplate";
 import "../../styles/graphism.css";
 
 import EntrarComGoogle from "@/components/molecules/entrarComGoogle";
+import { Button } from "@/components/ui/button";
 import { caminhoDeVolta, comVoltar } from "@/utils/caminhoDeVolta";
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -57,15 +58,16 @@ function Login() {
       />
       <div className="flex mx-auto px-4 justify-between max-w-[500px] w-full">
         {forgotRegister.map(({ label, link }) => (
-          <Link
-            key={link}
-            // Sem cadastro e vindo de um fluxo: o cadastro é o do próprio fluxo
-            // (o da inscrição já vincula a pessoa a ela), não o cadastro comum.
-            to={link === REGISTER_PATH ? (voltar ?? link) : comVoltar(link, voltar)}
-            className="text-primary w-fit underline font-bold"
-          >
-            {label}
-          </Link>
+          // Botão-link do design system; `px-0` alinha o texto às bordas do formulário.
+          <Button key={link} asChild variant="link" className="px-0">
+            <Link
+              // Sem cadastro e vindo de um fluxo: o cadastro é o do próprio fluxo
+              // (o da inscrição já vincula a pessoa a ela), não o cadastro comum.
+              to={link === REGISTER_PATH ? (voltar ?? link) : comVoltar(link, voltar)}
+            >
+              {label}
+            </Link>
+          </Button>
         ))}
       </div>
       <EntrarComGoogle label="Entrar com Google" voltar={voltar ?? undefined} />

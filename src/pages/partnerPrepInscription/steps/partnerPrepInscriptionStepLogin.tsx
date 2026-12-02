@@ -1,5 +1,5 @@
 import EntrarComGoogle from "@/components/molecules/entrarComGoogle";
-import { propsDeBotao } from "@/utils/propsDeBotao";
+import { Button } from "@/components/ui/button";
 import LoginForm from "@/components/organisms/loginForm";
 import { useCaminhoAtual } from "@/hooks/useCaminhoAtual";
 import { loginForm } from "@/pages/login/data";
@@ -23,18 +23,20 @@ export function PartnerPrepInscriptionStepLogin({ setStepCurrently }: Props) {
       <TriangleYellow className="graphism triangle-yellow" />
       <LoginForm {...loginForm} onLogin={() => window.location.reload()} />
       <div className="flex mx-auto px-4 justify-between max-w-[500px] w-full">
-        <Link
-          to={comVoltar(FORGOT_PASSWORD_PATH, voltar)}
-          className="text-primary w-fit underline font-bold"
-        >
-          Esqueci minha senha
-        </Link>
-        <div
-          {...propsDeBotao(setStepCurrently)}
-          className="text-primary w-fit underline font-bold cursor-pointer"
+        {/* Botões-link do design system; `px-0` alinha o texto às bordas do formulário. */}
+        <Button asChild variant="link" className="px-0">
+          <Link to={comVoltar(FORGOT_PASSWORD_PATH, voltar)}>
+            Esqueci minha senha
+          </Link>
+        </Button>
+        <Button
+          type="button"
+          variant="link"
+          className="px-0"
+          onClick={setStepCurrently}
         >
           Não possuo cadastro
-        </div>
+        </Button>
       </div>
       <EntrarComGoogle label="Entrar com Google" voltar={voltar} />
     </div>
