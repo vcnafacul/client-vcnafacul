@@ -12,7 +12,7 @@ export interface StudentInscriptionDTO {
   rg: string;
   uf: string;
   cpf: string;
-  urgencyPhone: string;
+  urgencyPhone?: string;
   street: string;
   number: number;
   postalCode: string;
