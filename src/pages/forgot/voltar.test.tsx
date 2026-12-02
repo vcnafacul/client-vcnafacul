@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { ForgotForm } from ".";
+import { ForgotForm } from "@/components/organisms/forgotForm";
 
 /* tickets/065-01: o "Esqueci minha senha" aberto a partir da inscrição devolve o voltar ao login. */
-vi.mock("../../../services/auth/forgot", () => ({ Forgot: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/services/auth/forgot", () => ({ Forgot: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/hooks/useToastAsync", () => ({
   useToastAsync:
     () =>
@@ -13,7 +13,7 @@ vi.mock("@/hooks/useToastAsync", () => ({
       onSuccess?.();
     },
 }));
-vi.mock("../formSubmit", () => ({
+vi.mock("@/components/organisms/formSubmit", () => ({
   default: ({ onSubmit }: { onSubmit: (d: { email: string }) => void }) => (
     <button onClick={() => onSubmit({ email: "A@x.com" })}>enviar</button>
   ),

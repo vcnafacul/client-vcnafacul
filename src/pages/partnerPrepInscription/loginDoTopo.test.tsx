@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import Header, { HeaderData } from ".";
-import { BaseTemplateContext } from "../../../context/baseTemplateContext";
+import Header, { HeaderData } from "@/components/organisms/header";
+import { BaseTemplateContext } from "@/context/baseTemplateContext";
 
 /*
   tickets/065-01: o "Login" do topo, na página de inscrição, leva o caminho da
@@ -11,7 +11,7 @@ import { BaseTemplateContext } from "../../../context/baseTemplateContext";
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({ data: { token: "", user: {}, profiles: [], permissao: {} } }),
 }));
-vi.mock("../centralNotificacoes", () => ({ SinoDaCentral: () => null }));
+vi.mock("@/components/organisms/centralNotificacoes", () => ({ SinoDaCentral: () => null }));
 
 const item = (id: number, name: string, link: string) => ({
   Home_Menu_Item_id: { id, name, link, target: "_self" },
