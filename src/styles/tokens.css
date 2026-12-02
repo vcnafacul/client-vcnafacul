@@ -180,8 +180,8 @@
   --border: var(--marine-700);
   --primary: 0 0% 100%;
   --primary-foreground: var(--marine-900);
-  --cta: var(--orange-500);                 /* bright #FF7600 on navy */
-  --cta-foreground: var(--marine-900);      /* 5.62:1 */
+  --cta: var(--pink-600);                   /* rosa da marca #DA005A, como na home antes do DS */
+  --cta-foreground: 0 0% 100%;              /* 5.09:1 */
   --highlight: var(--mint-400);
   --ring: var(--orange-500);
 }
