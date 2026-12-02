@@ -1,3 +1,4 @@
+import { caminhoDeVolta } from "@/utils/caminhoDeVolta";
 import { DASH, LOGIN_PATH } from "@/routes/path";
 import { refreshToken } from "@/services/auth/refresh";
 import { useAuthStore } from "@/store/auth";
@@ -23,13 +24,11 @@ function GoogleRetorno() {
   useEffect(() => {
     if (jaFoi.current) return;
     jaFoi.current = true;
-    const voltar = new URLSearchParams(location.search).get("voltar");
+    const voltar = caminhoDeVolta(location.search);
     refreshToken()
       .then(({ access_token }) => {
         doAuth(decoderUser(access_token));
-        navigate(voltar?.startsWith("/") && !voltar.startsWith("//") ? voltar : DASH, {
-          replace: true,
-        });
+        navigate(voltar ?? DASH, { replace: true });
       })
       .catch(() => navigate(`${LOGIN_PATH}?erro=google`, { replace: true }));
   }, [location.search, navigate, doAuth]);
