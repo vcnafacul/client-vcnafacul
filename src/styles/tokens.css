@@ -114,7 +114,7 @@
   --accent: var(--marine-100);              /* hover/highlight background in menus, rows */
   --accent-foreground: var(--marine-900);
 
-  --cta: var(--orange-700);                 /* #B35300 — at most one per screen */
+  --cta: var(--orange-500);                 /* #FF7600 — at most one per screen; branco 2.66:1, exceção (tickets/059 D24) */
   --cta-foreground: 0 0% 100%;
   --highlight: var(--orange-700);           /* eyebrows + highlighted words (home) */
 

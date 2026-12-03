@@ -121,6 +121,16 @@ const EXCECOES: [
   razao: number,
   motivo: string,
 ][] = [
+  ...["root", "neutral", "yellow"].map(
+    (t) =>
+      [
+        t,
+        "cta-foreground",
+        "cta",
+        2.66,
+        "botão no laranja da marca com texto branco, como antes do design system (tickets/059 D24)",
+      ] as [string, string, string, number, string],
+  ),
   [
     "marine",
     "foreground",
