@@ -18,6 +18,7 @@ import { dadosEditaveis, EditableFormData } from "./dadosEditaveis";
 import {
   AnswerCollectionType,
   AnswerType,
+  NumberFormat,
   QuestionForm,
 } from "@/types/partnerPrepForm/questionForm";
 import { Alert } from "@/components/ui/alert";
@@ -33,6 +34,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useId, useState } from "react";
 import { Edit3, Plus, Save, Settings, Trash2, X } from "lucide-react";
 import { ModalConditions } from "./modalConditions";
+import { SeletorDeFormato } from "./seletorDeFormato";
+import { rotuloDoTipoNumero } from "../formatoDoNumero";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -165,6 +168,11 @@ export function ModalShowQuestion({
         // "" apaga o texto de ajuda; `undefined` sumia do JSON e o antigo
         // ficava (card 22).
         helpText: editableData.helpText.trim(),
+        // Só pergunta de número tem formato (065-04b).
+        format:
+          question.answerType === AnswerType.Number
+            ? (editableData.format ?? NumberFormat.Integer)
+            : undefined,
         collection: editableData.collection,
         conditions: editableData.conditions,
         options:
@@ -225,7 +233,7 @@ export function ModalShowQuestion({
       case AnswerType.Text:
         return "Texto";
       case AnswerType.Number:
-        return "Número";
+        return rotuloDoTipoNumero(question.format);
       case AnswerType.Boolean:
         return "Sim/Não";
       case AnswerType.Options:
@@ -291,6 +299,16 @@ export function ModalShowQuestion({
                 disabled={!isEditMode}
               />
             </Field>
+
+            {question.answerType === AnswerType.Number && (
+              <SeletorDeFormato
+                value={editableData.format}
+                onChange={(format) =>
+                  setEditableData((prev) => ({ ...prev, format }))
+                }
+                disabled={!isEditMode}
+              />
+            )}
 
             {/* Collection Type - Só aparece para Options */}
             {isOptionsType && (

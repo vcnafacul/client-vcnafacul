@@ -1,6 +1,7 @@
 import { ComplexCondition } from "@/types/partnerPrepForm/condition";
 import {
   AnswerCollectionType,
+  NumberFormat,
   QuestionForm,
 } from "@/types/partnerPrepForm/questionForm";
 
@@ -8,6 +9,7 @@ import {
 export interface EditableFormData {
   text: string;
   helpText: string;
+  format?: NumberFormat;
   collection: AnswerCollectionType;
   conditions?: ComplexCondition;
   options: string[];
@@ -23,6 +25,7 @@ export function dadosEditaveis(question: QuestionForm): EditableFormData {
   return {
     text: question.text,
     helpText: question.helpText || "",
+    format: question.format,
     collection: question.collection,
     conditions: question.conditions || undefined,
     options: question.options || [],
