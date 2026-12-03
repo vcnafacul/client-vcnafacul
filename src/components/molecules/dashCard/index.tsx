@@ -10,7 +10,7 @@ const transition = "transition-all duration-300";
 
 // Card inteiro na cor de identidade de antes do design system (`bg`, um `bg-identity-<card>`), com
 // texto `identity-foreground`. Exceção à R26 decidida em 2026-11-23: várias dessas cores não chegam
-// a 4,5:1 com o branco, e o contrast.test registra as razões medidas.
+// a 4,45:1 com o branco, e o contrast.test registra as razões medidas.
 const dashCard = cva(
   `text-identity-foreground font-bold text-body py-3 px-2 flex items-center relative ${transition}`,
   {
