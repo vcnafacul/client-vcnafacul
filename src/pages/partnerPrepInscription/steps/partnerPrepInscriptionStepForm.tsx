@@ -27,7 +27,7 @@ import {
   formatarMoeda,
   moedaDigitada,
 } from "../numeroFormatado";
-import { TriangleAlert } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
 import {
   AnswerCollectionType,
@@ -248,34 +248,31 @@ const QuestionMoeda = ({
   // Aviso que não bloqueia: renda baixa demais costuma ser engano.
   const aviso = avisoDaMoeda(question.format, atual);
   return (
-    <Field
-      label={question.text}
-      description={textoDeAjuda(question.helpText) ?? undefined}
-      hint={
-        aviso ? (
-          <span role="status" className="flex items-center gap-1.5 text-foreground">
-            <TriangleAlert
-              aria-hidden="true"
-              className="size-3.5 shrink-0 text-warning"
-            />
-            {aviso}
-          </span>
-        ) : undefined
-      }
-      required
-      error={error}
-    >
-      <Input
-        id={question._id}
-        type="text"
-        inputMode="numeric"
-        placeholder="R$ 0,00"
-        value={atual === "" ? "" : formatarMoeda(atual)}
-        onChange={(e) =>
-          handleChange(question._id, moedaDigitada(e.target.value, atual))
-        }
-      />
-    </Field>
+    <div className="grid gap-2">
+      <Field
+        label={question.text}
+        description={textoDeAjuda(question.helpText) ?? undefined}
+        required
+        error={error}
+      >
+        <Input
+          id={question._id}
+          type="text"
+          inputMode="numeric"
+          placeholder="R$ 0,00"
+          value={atual === "" ? "" : formatarMoeda(atual)}
+          onChange={(e) =>
+            handleChange(question._id, moedaDigitada(e.target.value, atual))
+          }
+        />
+      </Field>
+      {/* `status`, não `alert`: o texto muda a cada tecla e não deve interromper. */}
+      {aviso && (
+        <Alert variant="warning" role="status" title="Confira o valor">
+          {aviso}
+        </Alert>
+      )}
+    </div>
   );
 };
 

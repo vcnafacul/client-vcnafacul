@@ -62,5 +62,5 @@ export function avisoDaMoeda(
 ): string | null {
   if (format !== NumberFormat.Currency || typeof valor !== "number") return null;
   if (valor <= 0 || valor >= MOEDA_VALOR_SUSPEITO) return null;
-  return `Confira o valor: você informou ${formatarMoeda(valor)}. A resposta é em reais.`;
+  return `Você informou ${formatarMoeda(valor)}. A resposta é em reais.`;
 }
