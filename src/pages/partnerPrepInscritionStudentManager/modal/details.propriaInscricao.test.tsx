@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { Details } from "./details";
@@ -62,5 +62,40 @@ describe("Details — própria inscrição (065-02)", () => {
     expect(screen.getByText("123.456.789-09")).toBeTruthy();
     expect(screen.queryByText("Documentos")).toBeNull();
     expect(screen.queryByText("Logs")).toBeNull();
+  });
+});
+
+describe("Details — resposta com formato (065-04c)", () => {
+  const abrirFormulario = (socioeconomic: unknown[]) => {
+    render(
+      <Details
+        student={{ ...propriaInscricao, socioeconomic } as unknown as XLSXStudentCourseFull}
+        handleClose={() => {}}
+        disableDocuments
+        disableLogs
+      />,
+    );
+    const aba = screen.getByRole("tab", { name: /Formulário/ });
+    // Tabs do Radix trocam no mouseDown
+    fireEvent.mouseDown(aba);
+    fireEvent.click(aba);
+  };
+
+  it("⚠️ renda em moeda aparece como R$ 1.234,56, e decimal com vírgula", () => {
+    abrirFormulario([
+      { question: "Renda da família", answer: 1234.56, format: "currency" },
+      { question: "Média", answer: 7.5, format: "decimal" },
+      { question: "Pessoas na casa", answer: 4 },
+    ]);
+
+    expect(screen.getByText("R$ 1.234,56")).toBeTruthy();
+    expect(screen.getByText("7,5")).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy();
+  });
+
+  it("resposta antiga, sem formato, continua como número cru", () => {
+    abrirFormulario([{ question: "Renda da família", answer: 1234.56 }]);
+
+    expect(screen.getByText("1234.56")).toBeTruthy();
   });
 });

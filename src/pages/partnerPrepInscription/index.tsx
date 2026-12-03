@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import BaseTemplate from "../../components/templates/baseTemplate";
 import "../../styles/graphism.css";
+import { respostasParaEnvio } from "./respostasParaEnvio";
 import { SocioeconomicAnswer, stepDescriptions, textoParceria } from "./data";
 import { PartnerPrepInscriptionStep0 } from "./steps/partnerPrepInscriptionStep0";
 import { PartnerPrepInscriptionStep1 } from "./steps/partnerPrepInscriptionStep1";
@@ -121,28 +122,6 @@ export function PartnerPrepInscription() {
     });
     setStepCurrently(stepCurrently + 1);
     setCurrentSectionIndex(0);
-  };
-
-  const buildSocioeconomicAnswers = (
-    finalAnswers: Record<string, unknown>,
-  ): SocioeconomicAnswer[] => {
-    const result: SocioeconomicAnswer[] = [];
-    sections.forEach((section) => {
-      section.questions.forEach((question) => {
-        if (finalAnswers[question._id] !== undefined) {
-          result.push({
-            questionId: question._id,
-            question: question.text,
-            answer: finalAnswers[question._id] as
-              | string
-              | string[]
-              | boolean
-              | number,
-          });
-        }
-      });
-    });
-    return result;
   };
 
   const completeInscription = async (data: SocioeconomicAnswer[]) => {
@@ -312,7 +291,7 @@ export function PartnerPrepInscription() {
               const merged = { ...allAnswers, ...sectionAnswers };
               setAllAnswers(merged);
               if (isLastSection) {
-                completeInscription(buildSocioeconomicAnswers(merged));
+                completeInscription(respostasParaEnvio(sections, merged));
               } else {
                 setCurrentSectionIndex((i) => i + 1);
               }

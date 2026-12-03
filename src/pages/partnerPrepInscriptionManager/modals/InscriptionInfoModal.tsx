@@ -7,7 +7,6 @@ import { extendInscription } from "@/services/prepCourse/inscription/extend";
 import { getSubscribers } from "@/services/prepCourse/inscription/getSubscribers";
 import { useAuthStore } from "@/store/auth";
 import { Inscription } from "@/types/partnerPrepCourse/inscription";
-import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { formatDate } from "@/utils/date";
 import { FileText, FileX, FlaskConical } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -24,7 +23,7 @@ import { ShadcnTooltip } from "@/components/atoms/shadnTooltip";
 import BLink from "@/components/molecules/bLink";
 import { StatusEnum } from "@/enums/generic/statusEnum";
 import { useToastAsync } from "@/hooks/useToastAsync";
-import { SocioeconomicAnswer } from "@/pages/partnerPrepInscription/data";
+import { planilhaDeInscritos } from "../planilhaDeInscritos";
 import { DASH, PARTNER_PREP_INSCRIPTION } from "@/routes/path";
 import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
@@ -147,48 +146,6 @@ export function InscriptionInfoModal({
     );
   };
 
-  const uniqueKeysFromArrays = (...arrays: SocioeconomicAnswer[][]) => [
-    ...new Set(arrays.flat().map((obj) => obj.question)),
-  ];
-
-  const flattenData = (data: XLSXStudentCourseFull[]) => {
-    const keys = uniqueKeysFromArrays(
-      ...data.map((student) => student.socioeconomic),
-    );
-    return data.map((student) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const flattenedItem: any = { ...student };
-      delete flattenedItem.logs;
-      delete flattenedItem.documents;
-
-      // Preenche as respostas socioeconômicas
-      keys.forEach((question) => {
-        // Encontra a resposta para a pergunta atual
-        const socioItem = student.socioeconomic.find(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (item: any) => item.question === question,
-        );
-
-        // Se a pergunta tiver uma resposta, coloca-a na coluna, senão deixa vazio
-        if (!socioItem) flattenedItem[question] = "";
-        else {
-          const answer =
-            typeof socioItem.answer === "object"
-              ? socioItem.answer.join(", ")
-              : socioItem.answer;
-          flattenedItem[question] = flattenedItem[question]
-            ? `${flattenedItem[question]}, ${answer}`
-            : answer;
-        }
-      });
-
-      // Remover o campo "socioeconomic" original se não quiser mantê-lo
-      delete flattenedItem.socioeconomic;
-
-      return flattenedItem;
-    });
-  };
-
   const exportToExcel = async () => {
     await executeAsync({
       action: () => getSubscribers(token, inscriptionSelected!.id!),
@@ -196,15 +153,7 @@ export function InscriptionInfoModal({
       successMessage: "Lista de alunos exportada com sucesso!",
       errorMessage: "Erro ao exportar lista de alunos",
       onSuccess: (data) => {
-        const flattenedData = flattenData(data);
-
-        flattenedData.sort((a, b) => {
-          if (a.cadastrado_em < b.cadastrado_em) return -1;
-          if (a.cadastrado_em > b.cadastrado_em) return 1;
-          return 0;
-        });
-
-        const worksheet = XLSX.utils.json_to_sheet(flattenedData);
+        const worksheet = planilhaDeInscritos(data);
 
         // Cria um novo workbook e adiciona a planilha
         const workbook = XLSX.utils.book_new();
