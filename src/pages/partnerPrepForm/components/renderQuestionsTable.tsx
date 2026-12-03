@@ -205,7 +205,7 @@ export function RenderQuestionsTable({
               )}
 
               <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}>
-                <AnswerTypeBadge answerType={question.answerType} />
+                <AnswerTypeBadge answerType={question.answerType} format={question.format} />
                 <CollectionBadge collection={question.collection} />
               </Box>
 

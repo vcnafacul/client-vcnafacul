@@ -119,3 +119,69 @@ describe("ModalShowQuestion — apagar ajuda e remover condições (tickets-docu
     expect(updateFn.mock.calls[0][2].conditions).toEqual(questao.conditions);
   });
 });
+
+describe("ModalShowQuestion — formato do número (tickets/065-04b)", () => {
+  const deNumero = {
+    ...questao,
+    answerType: AnswerType.Number,
+    conditions: undefined,
+  } as unknown as QuestionForm;
+
+  it("pergunta que não é de número não mostra nem envia formato", async () => {
+    const updateFn = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ModalShowQuestion
+        isOpen
+        handleClose={vi.fn()}
+        question={{ ...questao, conditions: undefined } as unknown as QuestionForm}
+        onEdit={vi.fn()}
+        updateFn={updateFn}
+      />,
+    );
+    expect(screen.queryByText("Formato do número")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Editar/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Salvar/ }));
+    await waitFor(() => expect(updateFn).toHaveBeenCalled());
+    expect(updateFn.mock.calls[0][2].format).toBeUndefined();
+  });
+
+  it("⚠️ pergunta antiga, sem formato, abre como Inteiro e troca para Moeda", async () => {
+    const updateFn = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ModalShowQuestion
+        isOpen
+        handleClose={vi.fn()}
+        question={deNumero}
+        onEdit={vi.fn()}
+        updateFn={updateFn}
+      />,
+    );
+    expect(screen.getByRole("radio", { name: /Inteiro/ })).toBeChecked();
+    // só no modo de edição
+    expect(screen.getByRole("radio", { name: /Moeda/ })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /Editar/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Moeda/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Salvar/ }));
+
+    await waitFor(() => expect(updateFn).toHaveBeenCalled());
+    expect(updateFn.mock.calls[0][2].format).toBe("currency");
+  });
+
+  it("Editar → Cancelar volta ao formato gravado", () => {
+    render(
+      <ModalShowQuestion
+        isOpen
+        handleClose={vi.fn()}
+        question={{ ...deNumero, format: "decimal" } as unknown as QuestionForm}
+        onEdit={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Editar/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Moeda/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Cancelar/ }));
+
+    expect(screen.getByRole("radio", { name: /Decimal/ })).toBeChecked();
+  });
+});

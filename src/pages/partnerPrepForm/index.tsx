@@ -9,7 +9,12 @@ import { getSection } from "@/services/partnerPrepForm/getSections";
 import { reorderQuestions } from "@/services/partnerPrepForm/reorderQuestions";
 import { setSectionActive } from "@/services/partnerPrepForm/setSectionActive";
  import { useAuthStore } from "@/store/auth";
-import { AnswerType, QuestionForm } from "@/types/partnerPrepForm/questionForm";
+import {
+  AnswerType,
+  NumberFormat,
+  QuestionForm,
+} from "@/types/partnerPrepForm/questionForm";
+import { rotuloDoTipoNumero } from "./formatoDoNumero";
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
 import { secoesVisiveis } from "./secoesVisiveis";
 import { questoesDeReferencia } from "./questoesDeReferencia";
@@ -61,7 +66,14 @@ export const StatusBadge = ({ active }: { active: boolean }) => (
 );
 
 // Componente para badge de tipo de resposta
-export const AnswerTypeBadge = ({ answerType }: { answerType: AnswerType }) => {
+export const AnswerTypeBadge = ({
+  answerType,
+  format,
+}: {
+  answerType: AnswerType;
+  /** Formato da pergunta de número (065-04b): muda o texto do tipo. */
+  format?: NumberFormat;
+}) => {
   const getColor = (type: AnswerType) => {
     switch (type) {
       case AnswerType.Text:
@@ -82,7 +94,7 @@ export const AnswerTypeBadge = ({ answerType }: { answerType: AnswerType }) => {
       case AnswerType.Text:
         return "Texto";
       case AnswerType.Number:
-        return "Número";
+        return rotuloDoTipoNumero(format);
       case AnswerType.Boolean:
         return "Sim/Não";
       case AnswerType.Options:
