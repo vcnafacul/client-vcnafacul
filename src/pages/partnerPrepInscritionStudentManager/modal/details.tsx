@@ -1,4 +1,5 @@
 import { ShadcnTable } from "@/components/atoms/shadcnTable";
+import { formatarResposta } from "@/pages/partnerPrepInscription/respostaFormatada";
 import Text from "@/components/atoms/text";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Mascaras, SEM_MASCARA } from "@/hooks/useDadosSensiveis";
@@ -26,15 +27,6 @@ export function Details({
   disableLogs = false,
   mascarar = SEM_MASCARA,
 }: Props) {
-  const formatAnswer = (
-    answer: string | number | boolean | string[] | number[]
-  ): string => {
-    if (typeof answer === "string") return answer;
-    if (typeof answer === "number") return answer.toString();
-    if (typeof answer === "boolean") return answer ? "Sim" : "Não";
-    if (Array.isArray(answer)) return answer.join(", ");
-    return "";
-  };
 
   const {
     data: { token },
@@ -163,7 +155,7 @@ export function Details({
                   <Field
                     key={question.question}
                     label={question.question}
-                    value={formatAnswer(question.answer)}
+                    value={formatarResposta(question.answer, question.format)}
                   />
                 ))}
               </ModalContent>
