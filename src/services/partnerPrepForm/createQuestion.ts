@@ -1,6 +1,7 @@
 import {
   AnswerCollectionType,
   AnswerType,
+  NumberFormat,
   QuestionForm,
 } from "@/types/partnerPrepForm/questionForm";
 import fetchWrapper from "../../utils/fetchWrapper";
@@ -11,6 +12,7 @@ export interface CreateQuestionDtoInput {
   text: string;
   helpText?: string;
   answerType: AnswerType;
+  format?: NumberFormat;
   collection: AnswerCollectionType;
   options?: string[];
   active: boolean;

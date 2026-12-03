@@ -14,6 +14,7 @@ import { ComplexCondition } from "@/types/partnerPrepForm/condition";
 import {
   AnswerCollectionType,
   AnswerType,
+  NumberFormat,
   QuestionForm,
 } from "@/types/partnerPrepForm/questionForm";
 import {
@@ -39,6 +40,7 @@ import { useState } from "react";
 import { FiPlus, FiSettings, FiTrash2 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { ModalConditions } from "./modalConditions";
+import { SeletorDeFormato } from "./seletorDeFormato";
 
 interface ModalCreateQuestionProps extends ModalProps {
   isOpen: boolean;
@@ -52,6 +54,7 @@ interface FormData {
   text: string;
   helpText: string;
   answerType: AnswerType;
+  format: NumberFormat;
   collection: AnswerCollectionType;
   conditions?: ComplexCondition;
   options: string[];
@@ -62,6 +65,7 @@ const initialFormData: FormData = {
   text: "",
   helpText: "",
   answerType: AnswerType.Text,
+  format: NumberFormat.Integer,
   collection: AnswerCollectionType.Single,
   conditions: undefined,
   options: [""],
@@ -100,6 +104,7 @@ export function ModalCreateQuestion({
     setFormData((prev) => ({
       ...prev,
       answerType: newAnswerType,
+      format: NumberFormat.Integer,
       // Reset collection e options quando mudar o tipo
       collection: AnswerCollectionType.Single,
       options: newAnswerType === AnswerType.Options ? [""] : [],
@@ -169,6 +174,9 @@ export function ModalCreateQuestion({
         text: formData.text.trim(),
         helpText: formData.helpText.trim() || undefined,
         answerType: formData.answerType,
+        // Só pergunta de número tem formato (065-04b); nas outras o ms recusa.
+        format:
+          formData.answerType === AnswerType.Number ? formData.format : undefined,
         collection: formData.collection,
         options: validOptions,
         conditions: formData.conditions,
@@ -271,6 +279,13 @@ export function ModalCreateQuestion({
             <MenuItem value={AnswerType.Options}>Opções (Dropdown)</MenuItem>
           </Select>
         </FormControl>
+
+        {formData.answerType === AnswerType.Number && (
+          <SeletorDeFormato
+            value={formData.format}
+            onChange={(format) => setFormData((prev) => ({ ...prev, format }))}
+          />
+        )}
 
         {/* Collection Type - Só aparece para Options */}
         {isOptionsType && (

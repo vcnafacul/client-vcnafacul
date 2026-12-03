@@ -5,10 +5,19 @@ import { ComplexCondition } from "@/types/partnerPrepForm/condition";
 import { avaliarCondicao } from "../avaliarCondicao";
 import { respostasIniciais } from "../respostasIniciais";
 import { textoDeAjuda } from "../textoDeAjuda";
+import {
+  avisoDaMoeda,
+  decimalDigitado,
+  decimalParaNumero,
+  formatarDecimal,
+  formatarMoeda,
+  moedaDigitada,
+} from "../numeroFormatado";
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
 import {
   AnswerCollectionType,
   AnswerType,
+  NumberFormat,
   QuestionForm,
 } from "@/types/partnerPrepForm/questionForm";
 import { AlertDialogTrigger } from "@radix-ui/react-alert-dialog";
@@ -52,19 +61,30 @@ const idDaAjuda = (question: QuestionForm): string | undefined =>
 const AjudaDaPergunta = ({
   question,
   comErro,
+  aviso,
 }: {
   question: QuestionForm;
   comErro: boolean;
+  /** Aviso que não bloqueia (ex.: renda suspeita de engano, 065-04b). */
+  aviso?: string | null;
 }) => {
   const texto = textoDeAjuda(question.helpText);
-  if (!texto) return null;
+  if (!texto && !aviso) return null;
   return (
-    <p
-      id={`${question._id}-ajuda`}
-      className={`${comErro ? "mt-1" : "-mt-2"} mb-4 px-2 text-sm text-grey whitespace-pre-line`}
+    <div
+      className={`${comErro ? "mt-1" : "-mt-2"} mb-4 px-2 flex flex-col gap-1 text-sm`}
     >
-      {texto}
-    </p>
+      {aviso && (
+        <p role="status" className="font-semibold text-orange">
+          {aviso}
+        </p>
+      )}
+      {texto && (
+        <p id={`${question._id}-ajuda`} className="text-grey whitespace-pre-line">
+          {texto}
+        </p>
+      )}
+    </div>
   );
 };
 
@@ -252,25 +272,85 @@ const QuestionOptionsMultiple = ({
   );
 };
 
-const QuestionNumber = ({
+interface QuestionNumberProps {
+  question: QuestionForm;
+  handleChange: (id: string, value: number | "") => void;
+  error?: string;
+  value?: number | "";
+}
+
+/** Moeda: `R$ 1.234,56`, digitada da direita para a esquerda (065-04b). */
+const QuestionMoeda = ({
   question,
   handleChange,
   error,
   value,
-}: {
-  question: QuestionForm;
-  handleChange: (id: string, value: number) => void;
-  error?: string;
-  value?: number;
-}) => {
+}: QuestionNumberProps) => {
+  const atual = typeof value === "number" ? value : "";
+  return (
+    <InputFactory
+      id={question._id}
+      label={question.text}
+      placeholder="R$ 0,00"
+      aria-describedby={idDaAjuda(question)}
+      type="text"
+      inputMode="numeric"
+      error={error ? { message: error } : undefined}
+      value={atual === "" ? "" : formatarMoeda(atual)}
+      className={getInputClassByTextLength(question.text.length)}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onChange={(e: any) =>
+        handleChange(question._id, moedaDigitada(e.target.value, atual))
+      }
+    />
+  );
+};
+
+/** Decimal: vírgula e até 2 casas (065-04b). */
+const QuestionDecimal = ({
+  question,
+  handleChange,
+  error,
+  value,
+}: QuestionNumberProps) => {
+  // O texto é do campo ("7," ainda não é número); a resposta é o número.
+  const [texto, setTexto] = useState(() =>
+    typeof value === "number" ? formatarDecimal(value) : "",
+  );
+  return (
+    <InputFactory
+      id={question._id}
+      label={question.text}
+      placeholder="Ex.: 7,5"
+      aria-describedby={idDaAjuda(question)}
+      type="text"
+      inputMode="decimal"
+      error={error ? { message: error } : undefined}
+      value={texto}
+      className={getInputClassByTextLength(question.text.length)}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onChange={(e: any) => {
+        const aceito = decimalDigitado(e.target.value);
+        if (aceito === null) return;
+        setTexto(aceito);
+        handleChange(question._id, decimalParaNumero(aceito));
+      }}
+    />
+  );
+};
+
+const QuestionNumber = (props: QuestionNumberProps) => {
+  const { question, handleChange, error, value } = props;
+  if (question.format === NumberFormat.Currency) return <QuestionMoeda {...props} />;
+  if (question.format === NumberFormat.Decimal) return <QuestionDecimal {...props} />;
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleNumberChange = (e: any) => {
     const inputValue = e.target.value;
 
     // Permitir campo vazio para que o usuário possa apagar
     if (inputValue === "") {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      handleChange(question._id, "" as any);
+      handleChange(question._id, "");
       return;
     }
 
@@ -489,12 +569,13 @@ export function PartnerPrepInscriptionStepForm({
                     question={question}
                     handleChange={handleChange}
                     error={errors[question._id]}
-                    value={answers[question._id] as number | undefined}
+                    value={answers[question._id] as number | "" | undefined}
                   />
                 )}
                 <AjudaDaPergunta
                   question={question}
                   comErro={!!errors[question._id]}
+                  aviso={avisoDaMoeda(question.format, answers[question._id])}
                 />
               </>
             )}
