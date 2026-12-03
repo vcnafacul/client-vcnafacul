@@ -83,7 +83,7 @@ export function SortableQuestionRow({
 
       {/* Coluna do Tipo */}
       <TableCell className="text-center">
-        <AnswerTypeBadge answerType={question.answerType} />
+        <AnswerTypeBadge answerType={question.answerType} format={question.format} />
       </TableCell>
 
       {/* Coluna da Coleção */}

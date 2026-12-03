@@ -19,10 +19,20 @@ import { ComplexCondition } from "@/types/partnerPrepForm/condition";
 import { avaliarCondicao } from "../avaliarCondicao";
 import { respostasIniciais } from "../respostasIniciais";
 import { textoDeAjuda } from "../textoDeAjuda";
+import {
+  avisoDaMoeda,
+  decimalDigitado,
+  decimalParaNumero,
+  formatarDecimal,
+  formatarMoeda,
+  moedaDigitada,
+} from "../numeroFormatado";
+import { Alert } from "@/components/ui/alert";
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
 import {
   AnswerCollectionType,
   AnswerType,
+  NumberFormat,
   QuestionForm,
 } from "@/types/partnerPrepForm/questionForm";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -220,25 +230,99 @@ const QuestionOptionsMultiple = ({
   );
 };
 
-const QuestionNumber = ({
+interface QuestionNumberProps {
+  question: QuestionForm;
+  handleChange: (id: string, value: number | "") => void;
+  error?: string;
+  value?: number | "";
+}
+
+/** Moeda: `R$ 1.234,56`, digitada da direita para a esquerda (065-04b). */
+const QuestionMoeda = ({
   question,
   handleChange,
   error,
   value,
-}: {
-  question: QuestionForm;
-  handleChange: (id: string, value: number) => void;
-  error?: string;
-  value?: number;
-}) => {
+}: QuestionNumberProps) => {
+  const atual = typeof value === "number" ? value : "";
+  // Aviso que não bloqueia: renda baixa demais costuma ser engano.
+  const aviso = avisoDaMoeda(question.format, atual);
+  return (
+    <div className="grid gap-2">
+      <Field
+        label={question.text}
+        description={textoDeAjuda(question.helpText) ?? undefined}
+        required
+        error={error}
+      >
+        <Input
+          id={question._id}
+          type="text"
+          inputMode="numeric"
+          placeholder="R$ 0,00"
+          value={atual === "" ? "" : formatarMoeda(atual)}
+          onChange={(e) =>
+            handleChange(question._id, moedaDigitada(e.target.value, atual))
+          }
+        />
+      </Field>
+      {/* `status`, não `alert`: o texto muda a cada tecla e não deve interromper. */}
+      {aviso && (
+        <Alert variant="warning" role="status" title="Confira o valor">
+          {aviso}
+        </Alert>
+      )}
+    </div>
+  );
+};
+
+/** Decimal: vírgula e até 2 casas (065-04b). */
+const QuestionDecimal = ({
+  question,
+  handleChange,
+  error,
+  value,
+}: QuestionNumberProps) => {
+  // O texto é do campo ("7," ainda não é número); a resposta é o número.
+  const [texto, setTexto] = useState(() =>
+    typeof value === "number" ? formatarDecimal(value) : "",
+  );
+  return (
+    <Field
+      label={question.text}
+      description={textoDeAjuda(question.helpText) ?? undefined}
+      required
+      error={error}
+    >
+      <Input
+        id={question._id}
+        type="text"
+        inputMode="decimal"
+        placeholder="Ex.: 7,5"
+        value={texto}
+        onChange={(e) => {
+          const aceito = decimalDigitado(e.target.value);
+          if (aceito === null) return;
+          setTexto(aceito);
+          handleChange(question._id, decimalParaNumero(aceito));
+        }}
+      />
+    </Field>
+  );
+};
+
+const QuestionNumber = (props: QuestionNumberProps) => {
+  const { question, handleChange, error, value } = props;
+  if (question.format === NumberFormat.Currency) return <QuestionMoeda {...props} />;
+  if (question.format === NumberFormat.Decimal) return <QuestionDecimal {...props} />;
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleNumberChange = (e: any) => {
     const inputValue = e.target.value;
 
     // Permitir campo vazio para que o usuário possa apagar
     if (inputValue === "") {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      handleChange(question._id, "" as any);
+      handleChange(question._id, "");
       return;
     }
 
@@ -465,7 +549,7 @@ export function PartnerPrepInscriptionStepForm({
                     question={question}
                     handleChange={handleChange}
                     error={errors[question._id]}
-                    value={answers[question._id] as number | undefined}
+                    value={answers[question._id] as number | "" | undefined}
                   />
                 )}
               </>

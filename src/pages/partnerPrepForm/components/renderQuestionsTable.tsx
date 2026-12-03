@@ -186,7 +186,7 @@ export function RenderQuestionsTable({
                 )}
 
                 <div className="mb-2 flex flex-wrap gap-2">
-                  <AnswerTypeBadge answerType={question.answerType} />
+                  <AnswerTypeBadge answerType={question.answerType} format={question.format} />
                   <CollectionBadge collection={question.collection} />
                 </div>
 

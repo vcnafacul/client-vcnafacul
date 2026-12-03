@@ -3,6 +3,7 @@ import { PartnerPrepInscriptionStepForm } from "@/pages/partnerPrepInscription/s
 import {
   AnswerCollectionType,
   AnswerType,
+  NumberFormat,
   QuestionForm,
 } from "@/types/partnerPrepForm/questionForm";
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
@@ -51,6 +52,27 @@ const secaoComAjuda = {
   ],
 } as unknown as SectionForm;
 
+const secaoComFormatos = {
+  _id: "s2",
+  name: "Renda",
+  questions: [
+    perguntaDaVitrine(
+      "renda",
+      "Qual é a soma da renda de todas as pessoas da família?",
+      AnswerType.Number,
+      "Some os salários, aposentadorias, pensões e benefícios de todos que moram com você.",
+      { format: NumberFormat.Currency },
+    ),
+    perguntaDaVitrine("aluguel", "Quanto a família paga de aluguel?", AnswerType.Number, undefined, {
+      format: NumberFormat.Currency,
+    }),
+    perguntaDaVitrine("media", "Qual foi a sua média no último ano?", AnswerType.Number, "Use vírgula. Ex.: 7,5", {
+      format: NumberFormat.Decimal,
+    }),
+    perguntaDaVitrine("pessoas", "Quantas pessoas moram na sua casa?", AnswerType.Number, "Conte você também."),
+  ],
+} as unknown as SectionForm;
+
 /** Entrada da inscrição sem login: cadastro com "Já tem cadastro? Entrar" (tickets/065, card 01). */
 export const vitrineInscricaoCadastro: Vitrine = {
   slug: "inscricao-cadastro",
@@ -85,6 +107,22 @@ export const vitrineInscricaoCadastro: Vitrine = {
           <PartnerPrepInscriptionStepForm
             section={secaoComAjuda}
             allAnswers={{}}
+            isFirstSection={false}
+            isLastSection={false}
+            onAdvance={() => {}}
+            onBack={() => {}}
+          />
+        </div>
+      ),
+    },
+    {
+      slug: "formulario-formato-do-numero",
+      titulo: "Formulário: moeda, decimal e inteiro, com aviso de valor baixo (tickets/065-04b)",
+      render: () => (
+        <div className="mx-auto w-11/12 sm:w-[500px]">
+          <PartnerPrepInscriptionStepForm
+            section={secaoComFormatos}
+            allAnswers={{ renda: 2, aluguel: 1234.56, media: 7.5 }}
             isFirstSection={false}
             isLastSection={false}
             onAdvance={() => {}}
