@@ -18,6 +18,7 @@ import { useModals } from "@/hooks/useModal";
 import { ComplexCondition } from "@/types/partnerPrepForm/condition";
 import { avaliarCondicao } from "../avaliarCondicao";
 import { respostasIniciais } from "../respostasIniciais";
+import { textoDeAjuda } from "../textoDeAjuda";
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
 import {
   AnswerCollectionType,
@@ -113,11 +114,16 @@ const QuestionText = ({
   value?: string;
 }) => {
   return (
-    <Field label={question.text} required error={error}>
+    <Field
+      label={question.text}
+      description={textoDeAjuda(question.helpText) ?? undefined}
+      required
+      error={error}
+    >
       <Input
         id={question._id}
         type="text"
-        placeholder={question.helpText ?? "Sua resposta..."}
+        placeholder="Sua resposta..."
         value={value}
         onChange={(e) => handleChange(question._id, e.target.value)}
       />
@@ -141,7 +147,12 @@ const QuestionBoolean = ({
     value === true ? "Sim" : value === false ? "Não" : undefined;
 
   return (
-    <Field label={question.text} required error={error}>
+    <Field
+      label={question.text}
+      description={textoDeAjuda(question.helpText) ?? undefined}
+      required
+      error={error}
+    >
       <OptionsSelect
         id={question._id}
         options={[
@@ -168,7 +179,12 @@ const QuestionOptions = ({
   value?: string;
 }) => {
   return (
-    <Field label={question.text} required error={error}>
+    <Field
+      label={question.text}
+      description={textoDeAjuda(question.helpText) ?? undefined}
+      required
+      error={error}
+    >
       <OptionsSelect
         id={question._id}
         options={(question.options ?? []).map((option) => ({
@@ -194,6 +210,7 @@ const QuestionOptionsMultiple = ({
   return (
     <GrupoDeCheckbox
       legenda={question.text}
+      descricao={textoDeAjuda(question.helpText) ?? undefined}
       required
       error={error}
       opcoes={question.options || []}
@@ -235,12 +252,17 @@ const QuestionNumber = ({
   };
 
   return (
-    <Field label={question.text} required error={error}>
+    <Field
+      label={question.text}
+      description={textoDeAjuda(question.helpText) ?? undefined}
+      required
+      error={error}
+    >
       <Input
         id={question._id}
         type="number"
         inputMode="numeric"
-        placeholder={question.helpText ?? "Digite um número..."}
+        placeholder="Digite um número..."
         min={0}
         step={1}
         value={value}

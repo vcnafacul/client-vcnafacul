@@ -9,6 +9,8 @@ export interface GrupoDeCheckboxProps {
   opcoes: string[];
   defaultValue?: string[];
   onValueChange: (valores: string[]) => void;
+  /** Explicação da pergunta, entre a legenda e as opções (como a `description` do `Field`). */
+  descricao?: React.ReactNode;
   required?: boolean;
   /** Mensagem sob o grupo, no mesmo desenho do erro do `Field`. */
   error?: string;
@@ -35,12 +37,14 @@ export function GrupoDeCheckbox({
   opcoes,
   defaultValue = [],
   onValueChange,
+  descricao,
   required = false,
   error,
   excludentes = false,
 }: GrupoDeCheckboxProps) {
   const [marcados, setMarcados] = React.useState<string[]>(defaultValue);
   const idErro = React.useId();
+  const idDescricao = React.useId();
   const excludenteMarcado = excludentes && marcados.some(eExcludente);
 
   const alternar = (valor: string, marcar: boolean) => {
@@ -57,7 +61,11 @@ export function GrupoDeCheckbox({
   return (
     <fieldset
       className="grid gap-1.5"
-      aria-describedby={error ? idErro : undefined}
+      aria-describedby={
+        [descricao ? idDescricao : null, error ? idErro : null]
+          .filter(Boolean)
+          .join(" ") || undefined
+      }
       aria-invalid={error ? true : undefined}
     >
       <legend className="mb-1.5 text-label">
@@ -69,6 +77,14 @@ export function GrupoDeCheckbox({
         ) : null}
         {required ? <span className="sr-only"> (obrigatório)</span> : null}
       </legend>
+      {descricao ? (
+        <p
+          id={idDescricao}
+          className="whitespace-pre-line text-body-sm text-muted-foreground"
+        >
+          {descricao}
+        </p>
+      ) : null}
       <div className="flex flex-col">
         {opcoes.map((valor) => (
           <Checkbox

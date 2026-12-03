@@ -38,6 +38,32 @@ describe("Field", () => {
     expect(input.getAttribute("aria-describedby")).toBe(screen.getByText("Aparece na lista.").id);
   });
 
+  it("com description, o texto fica entre o rótulo e o controle e descreve o controle", () => {
+    render(
+      <Field label="Renda" description="Some a renda de todos.">
+        <Input />
+      </Field>,
+    );
+    const campo = screen.getByLabelText("Renda");
+    const descricao = screen.getByText("Some a renda de todos.");
+    expect(campo.getAttribute("aria-describedby")).toBe(descricao.id);
+    expect(
+      descricao.compareDocumentPosition(campo) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("⚠️ a description continua com error, e o controle aponta para os dois", () => {
+    render(
+      <Field label="Renda" description="Some a renda de todos." error="Obrigatório">
+        <Input />
+      </Field>,
+    );
+    const campo = screen.getByLabelText("Renda");
+    const descricao = screen.getByText("Some a renda de todos.");
+    const erro = screen.getByText("Obrigatório");
+    expect(campo.getAttribute("aria-describedby")).toBe(`${descricao.id} ${erro.id}`);
+  });
+
   it("com required, há um * aria-hidden e o controle é obrigatório", () => {
     const { container } = render(
       <Field label="Nome" required>

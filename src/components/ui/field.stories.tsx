@@ -14,6 +14,7 @@ const meta = {
   },
   argTypes: {
     required: { control: "boolean" },
+    description: { control: "text" },
     hint: { control: "text" },
     error: { control: "text" },
     maxLength: { control: "number" },
@@ -27,6 +28,22 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 export const WithHint: Story = {
   args: { hint: "Aparece para os alunos na lista de simulados." },
+}
+/** Explicação entre o rótulo e o controle; continua visível com erro. */
+export const WithDescription: Story = {
+  args: {
+    label: "Qual é a renda da família, em reais?",
+    description:
+      "Some os salários, aposentadorias, pensões e benefícios de todos que moram com você. Informe o valor em reais, não em salários mínimos.",
+    children: <Input placeholder="Sua resposta..." />,
+  },
+}
+export const WithDescriptionAndError: Story = {
+  args: {
+    ...WithDescription.args,
+    required: true,
+    error: "Este campo é obrigatório",
+  },
 }
 export const Required: Story = {
   render: (args) => (
