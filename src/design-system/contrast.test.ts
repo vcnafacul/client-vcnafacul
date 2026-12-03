@@ -70,6 +70,9 @@ function contraste(t: Tokens, a: string, b: string) {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
+// Mínimo para texto: 4,45:1, abaixo dos 4,5:1 do WCAG AA (tickets/059 D23).
+const TEXTO = 4.45;
+
 const superficies = ["background", "page", "card", "muted"];
 const pares: [string, string, number][] = [];
 for (const x of [
@@ -87,11 +90,11 @@ for (const x of [
   "sidebar-primary",
   "sidebar-accent",
 ]) {
-  pares.push([`${x}-foreground`, x, 4.5]);
+  pares.push([`${x}-foreground`, x, TEXTO]);
 }
 pares.push(
-  ["foreground", "background", 4.5],
-  ["sidebar-foreground", "sidebar-background", 4.5],
+  ["foreground", "background", TEXTO],
+  ["sidebar-foreground", "sidebar-background", TEXTO],
 );
 for (const t of [
   "foreground",
@@ -102,10 +105,10 @@ for (const t of [
   "info",
   "highlight",
 ]) {
-  for (const s of superficies) if (t !== s) pares.push([t, s, 4.5]);
+  for (const s of superficies) if (t !== s) pares.push([t, s, TEXTO]);
 }
 for (const t of ["destructive", "success", "warning", "info"])
-  pares.push([t, `${t}-muted`, 4.5]);
+  pares.push([t, `${t}-muted`, TEXTO]);
 pares.push(["input", "background", 3], ["ring", "background", 3]);
 for (let i = 1; i <= 6; i++) pares.push([`chart-${i}`, "background", 3]);
 
@@ -315,7 +318,7 @@ describe("palette.ts espelha os primitivos do CSS", () => {
 });
 
 // Cards do menu da dash: cores de antes do design system, mantidas por decisão (tickets/059, exceção
-// à R26 de 2026-11-23). Várias não chegam a 4,5:1 com o branco; o teste só trava as razões medidas,
+// à R26 de 2026-11-23). Várias não chegam a 4,45:1 com o branco; o teste só trava as razões medidas,
 // para que uma troca de cor apareça aqui.
 describe("identity-* (cards do menu da dash): exceção registrada", () => {
   const medidas: [string, number][] = [

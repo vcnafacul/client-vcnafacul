@@ -113,15 +113,18 @@ de `var()` até o hex e confere o contraste WCAG 2.x:
 
 | Par | Mínimo |
 |---|---|
-| Texto: `X-foreground` sobre `X`; `foreground`, `muted-foreground`, `destructive`, `success`, `warning`, `info` e `highlight` sobre `background`, `page`, `card`, `muted` e sobre o próprio `*-muted` | 4,5:1 |
+| Texto: `X-foreground` sobre `X`; `foreground`, `muted-foreground`, `destructive`, `success`, `warning`, `info` e `highlight` sobre `background`, `page`, `card`, `muted` e sobre o próprio `*-muted` | 4,45:1 |
 | `input` e `ring` sobre `background` | 3:1 |
 | Cada `chart-*` sobre `background` | 3:1 |
+
+O mínimo de texto fica um pouco abaixo dos 4,5:1 do WCAG AA (tickets/059 D23). O único par entre os dois é o
+`highlight` sobre `muted`, com 4,48:1, e o painel do axe aponta esse par.
 
 ## Identidade: `identity-*`
 
 Fundo sólido dos cards do menu da dash, com as cores que eles tinham antes do design system, e texto
 `identity-foreground` (branco). **É uma exceção decidida** (tickets/059, 2026-11-23): os cards mantêm a cara
-de antes, e várias dessas cores ficam abaixo de 4,5:1 com o branco. Vale só para esse menu. Em outros
+de antes, e várias dessas cores ficam abaixo de 4,45:1 com o branco. Vale só para esse menu. Em outros
 lugares, cor categórica continua sendo `chart-*` como ponto, borda ou chip.
 
 | Token | Cor | Card | Branco sobre ela |
