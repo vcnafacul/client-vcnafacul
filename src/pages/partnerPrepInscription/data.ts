@@ -1,7 +1,11 @@
+import { NumberFormat } from "@/types/partnerPrepForm/questionForm";
+
 export interface SocioeconomicAnswer {
   questionId: string;
   question: string;
   answer: string | string[] | number | number[] | boolean;
+  /** Formato da pergunta de número, gravado com a resposta para exibir depois (065-04c). */
+  format?: NumberFormat;
 }
 
 export const stepDescriptions = {
