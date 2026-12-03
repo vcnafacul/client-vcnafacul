@@ -46,7 +46,11 @@ function SubDashCard({ subCardInfo, blank }: SubDashCardPros){
             {({ isActive }) => (
                 <>
                     <div className="flex gap-2 justify-center items-center">
-                        <Icon className={`w-6 h-6 ${isActive && !blank ? "fill-primary" : "fill-muted-foreground"}`}/>
+                        {/* tickets/059/04: os desenhos das matérias são preenchidos com a cor
+                            do texto; os ícones do lucide (classe `lucide`) ficam só no traço, mais fino. */}
+                        <Icon
+                            className={`w-6 h-6 ${isActive && !blank ? "text-primary" : "text-muted-foreground"} [&:not(.lucide)]:fill-current [&.lucide]:stroke-[1.5]`}
+                        />
                         {subCardInfo.text}
                     </div>
                     <CirclePlus className="h-4 w-4" color="green" />
