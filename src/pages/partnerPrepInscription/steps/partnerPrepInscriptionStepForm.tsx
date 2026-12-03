@@ -4,6 +4,7 @@ import { useModals } from "@/hooks/useModal";
 import { ComplexCondition } from "@/types/partnerPrepForm/condition";
 import { avaliarCondicao } from "../avaliarCondicao";
 import { respostasIniciais } from "../respostasIniciais";
+import { textoDeAjuda } from "../textoDeAjuda";
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
 import {
   AnswerCollectionType,
@@ -37,6 +38,34 @@ const getInputClassByTextLength = (textLength: number): string => {
   } else {
     return "h-[130px] pt-[96px]"; // Texto extra longo
   }
+};
+
+/** O id do texto de ajuda da pergunta, para o `aria-describedby` do campo. */
+const idDaAjuda = (question: QuestionForm): string | undefined =>
+  textoDeAjuda(question.helpText) ? `${question._id}-ajuda` : undefined;
+
+/**
+ * O texto de ajuda, logo abaixo do campo (tickets/065-04a). Antes só existia
+ * como placeholder: sumia ao digitar e não aparecia em opções nem em sim/não.
+ * ⚠️ `-mt-2`/`mt-1`: o campo reserva 16px embaixo, onde o erro (absoluto) aparece.
+ */
+const AjudaDaPergunta = ({
+  question,
+  comErro,
+}: {
+  question: QuestionForm;
+  comErro: boolean;
+}) => {
+  const texto = textoDeAjuda(question.helpText);
+  if (!texto) return null;
+  return (
+    <p
+      id={`${question._id}-ajuda`}
+      className={`${comErro ? "mt-1" : "-mt-2"} mb-4 px-2 text-sm text-grey whitespace-pre-line`}
+    >
+      {texto}
+    </p>
+  );
 };
 
 // Componente de Skeleton Loader
@@ -119,7 +148,8 @@ const QuestionText = ({
     <InputFactory
       id={question._id}
       label={question.text}
-      placeholder={question.helpText ?? "Sua resposta..."}
+      placeholder="Sua resposta..."
+      aria-describedby={idDaAjuda(question)}
       type="text"
       error={error ? { message: error } : undefined}
       value={value}
@@ -257,7 +287,8 @@ const QuestionNumber = ({
     <InputFactory
       id={question._id}
       label={question.text}
-      placeholder={question.helpText ?? "Digite um número..."}
+      placeholder="Digite um número..."
+      aria-describedby={idDaAjuda(question)}
       type="number"
       min={0}
       step={1}
@@ -461,6 +492,10 @@ export function PartnerPrepInscriptionStepForm({
                     value={answers[question._id] as number | undefined}
                   />
                 )}
+                <AjudaDaPergunta
+                  question={question}
+                  comErro={!!errors[question._id]}
+                />
               </>
             )}
           </div>
