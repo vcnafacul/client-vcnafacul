@@ -19,7 +19,7 @@
   --orange-400: 21 100% 69%;        /* #FF9A62 */
   --orange-500: 28 100% 50%;        /* #FF7600 */
   --orange-600: 27 100% 39%;        /* #C55A00 */
-  --orange-700: 28 100% 34%;        /* #AD5100 */
+  --orange-700: 28 100% 35%;        /* #B35300 */
   --orange-800: 25 100% 20%;        /* #662B00 */
   --orange-900: 22 100% 12%;        /* #3E1700 */
   --orange-950: 15 100% 6%;         /* #1F0800 */
@@ -114,7 +114,7 @@
   --accent: var(--marine-100);              /* hover/highlight background in menus, rows */
   --accent-foreground: var(--marine-900);
 
-  --cta: var(--orange-700);                 /* #AD5100 — at most one per screen */
+  --cta: var(--orange-500);                 /* #FF7600 — at most one per screen; branco 2.66:1, exceção (tickets/059 D24) */
   --cta-foreground: 0 0% 100%;
   --highlight: var(--orange-700);           /* eyebrows + highlighted words (home) */
 
@@ -143,7 +143,7 @@
   --chart-6: var(--blue-500);
 
   /* identity: the dash menu cards keep the colors they had before tickets/059 (exception to R26,
-     decided 2026-11-23). Not palette primitives; several fail 4.5:1 with white (see contrast.test). */
+     decided 2026-11-23). Not palette primitives; several fail 4.45:1 with white (see contrast.test). */
   --identity-foreground: 0 0% 100%;
   --identity-cursinho: 20 79.2% 49%;        /* #E05C1A Cursinho */
   --identity-projeto: 257.7 43% 43.3%;        /* #5B3F9E Projeto */
