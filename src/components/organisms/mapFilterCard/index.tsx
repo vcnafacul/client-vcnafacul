@@ -1,4 +1,4 @@
-import { CheckMapFilter } from "@/components/atoms/checkMapFilter";
+import { FiltroDoMapa } from "@/components/mapa/FiltroDoMapa";
 import { checkMapFilter } from "@/pages/homeLegacy/data";
 import { TypeMarker } from "@/types/map/marker";
 
@@ -19,10 +19,10 @@ export function MapFilterCard({
   return (
     <div
       className={`
-        absolute z-30 ${className} max-w-[260px]
+        absolute z-header ${className} max-w-[260px]
         bg-white/70 backdrop-blur-xl backdrop-saturate-150 border border-white/40
-        rounded-2xl shadow-lg p-3 md:p-4 text-marine
-        [&_label]:!text-[#0b2747]
+        rounded-xl shadow-lg p-3 md:p-4 text-foreground
+        [&_label]:!text-foreground
       `}
     >
       <MapFilterOptions filterMarkers={filterMarkers} onToggle={onToggle} />
@@ -43,17 +43,17 @@ export function MapFilterOptions({
 }) {
   return (
     <>
-      <p className="text-[10px] uppercase tracking-wider opacity-70 mb-2">
+      <p className="text-caption uppercase tracking-wider opacity-70 mb-2">
         Filtros
       </p>
       <div className="flex flex-col gap-2">
         {checkMapFilter.map((f) => (
-          <CheckMapFilter
+          <FiltroDoMapa
             key={f.id}
             label={f.name}
             type={f.type}
             checked={filterMarkers.includes(f.type)}
-            onClick={() => onToggle(f.type)}
+            onChange={() => onToggle(f.type)}
           />
         ))}
       </div>

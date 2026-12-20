@@ -18,8 +18,8 @@ export function SubjectPill({
       style={{ background: group.themeColor, color: group.textColor }}
       className={[
         "rounded-full inline-flex items-center gap-2 transition-transform shadow-md",
-        "hover:scale-110 focus-visible:outline outline-2 outline-offset-2 outline-white",
-        size === "lg" ? "px-4 py-2 text-base" : "px-3 py-1.5 text-sm",
+        "hover:scale-110 focus-visible:outline outline-2 outline-offset-2 outline-ring",
+        size === "lg" ? "px-4 py-2 text-body" : "px-3 py-1.5 text-body-sm",
       ].join(" ")}
     >
       <Icon className="w-4 h-4" />

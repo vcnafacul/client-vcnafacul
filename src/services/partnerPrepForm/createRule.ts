@@ -8,8 +8,10 @@ export interface CreateRuleDtoInput {
   type: string;
   strategy?: string;
   questionId?: string;
-  config: any;
+  config: Record<string, unknown>;
   weight?: number;
+  /** Regra inativa não entra no cálculo do ranking (tickets/064, card 01). */
+  active?: boolean;
 }
 
 export async function createRule(

@@ -1,16 +1,11 @@
-import { Box, Typography } from "@mui/material";
 import { LineChart } from "@mui/x-charts";
+import { chartSeries, palette } from "@/lib/palette";
 
 const DEFAULT_COLORS = [
-  "#02B2AF",
-  "#2E96FF",
-  "#B800D8",
-  "#60009B",
-  "#2731C8",
-  "#03008D",
-  "#F43535",
-  "#FF7600",
-  "#0F9B2C",
+  ...chartSeries,
+  palette.red[600],
+  palette.neutral[500],
+  palette.yellow[700],
 ];
 
 interface LineSeries {
@@ -45,13 +40,9 @@ export default function LineChartMui({
   compacto = false,
 }: LineChartMuiProps) {
   return (
-    <Box sx={{ width, display: "flex", flexDirection: "column" }}>
-      {title && (
-        <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          {title}
-        </Typography>
-      )}
-      <Box sx={{ height, minHeight: 0 }}>
+    <div className="flex flex-col" style={{ width }}>
+      {title && <h3 className="text-h4 text-foreground mb-2">{title}</h3>}
+      <div className="min-h-0" style={{ height }}>
         <LineChart
           xAxis={[
             {
@@ -68,7 +59,7 @@ export default function LineChartMui({
           }
           yAxis={[
             {
-              label: compacto ? undefined : yAxisLabel ?? "Quantidade",
+              label: compacto ? undefined : (yAxisLabel ?? "Quantidade"),
               ...(yAxisMax !== undefined && { max: yAxisMax }),
               labelStyle: {
                 translate: -15,
@@ -87,7 +78,7 @@ export default function LineChartMui({
             legend: { hidden: true },
           }}
         />
-      </Box>
+      </div>
       {/* Custom legend outside the SVG */}
       {series.length > 0 && (
         <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-1">
@@ -100,11 +91,13 @@ export default function LineChartMui({
                     s.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length],
                 }}
               />
-              <span className="text-xs text-grey">{s.label}</span>
+              <span className="text-caption text-muted-foreground">
+                {s.label}
+              </span>
             </div>
           ))}
         </div>
       )}
-    </Box>
+    </div>
   );
 }

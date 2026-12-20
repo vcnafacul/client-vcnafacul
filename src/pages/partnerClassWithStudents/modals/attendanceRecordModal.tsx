@@ -1,4 +1,10 @@
-import ModalTemplate from "@/components/templates/modalTemplate";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Roles } from "@/enums/roles/roles";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { getAttendanceRecordById } from "@/services/prepCourse/attendanceRecord/getAttendanceRecordbyId";
@@ -13,15 +19,27 @@ import {
 } from "@/types/partnerPrepCourse/attendancePeriod";
 import { SimpleStudentAttendance } from "@/types/partnerPrepCourse/attendanceRecord";
 import { formatDateTime } from "@/utils/date";
-import { IconButton } from "@mui/material";
-import Paper from "@mui/material/Paper";
-import Tooltip from "@mui/material/Tooltip";
-import { DataGrid, GridColDef } from "@mui/x-data-grid";
-import { useEffect, useState } from "react";
-import { MdModeEditOutline } from "react-icons/md";
-import { toast } from "react-toastify";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableSort,
+} from "@/components/ui/data-table";
+import { ordenarLinhas } from "@/lib/ordenarLinhas";
+import { useEffect, useMemo, useState } from "react";
+import { Pencil } from "lucide-react";
+import { toast } from "@/lib/toast";
 import { EditStudentRecordModal } from "./editStudentRecordModal";
 import { useModals } from "@/hooks/useModal";
+
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 interface AttendanceRecordProps {
   isOpen: boolean;
@@ -105,81 +123,94 @@ export function AttendanceRecordModal({
     }
   };
 
-  const columns: GridColDef[] = [
+  const [sort, setSort] = useState<DataTableSort | undefined>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
+  const linhas = useMemo(
+    () =>
+      ordenarLinhas(students, sort, {
+        studentName: (s) => s.studentName,
+        cod_enrolled: (s) => s.cod_enrolled,
+        present: (s) => (s.present ? "Presente" : "Ausente"),
+        justification: (s) => s.justification,
+      }),
+    [students, sort],
+  );
+
+  const acaoEditar = (s: SimpleStudentAttendance) => (
+    <TooltipProvider><Tooltip><TooltipTrigger asChild>
+      <Button
+        size="icon"
+        variant="ghost"
+        aria-label="Editar Presença"
+        onClick={() => handleActionUpdate(s)}
+      >
+        <Pencil className="h-6 w-6 text-primary opacity-70 hover:opacity-100" />
+      </Button>
+    </TooltipTrigger><TooltipContent>Editar Presença</TooltipContent></Tooltip></TooltipProvider>
+  );
+
+  const observacao = (s: SimpleStudentAttendance) => {
+    // Por que a presença foi editada (card 05) — não entra no cálculo.
+    const o = s.observation;
+    if (!o) return null;
+    const quem = [o.by, formatDateTime(String(o.at))]
+      .filter(Boolean)
+      .join(" em ");
+    if (!quem) return <span className="truncate">{o.text}</span>;
+    return (
+      <TooltipProvider><Tooltip><TooltipTrigger asChild>
+        <span className="truncate">{o.text}</span>
+      </TooltipTrigger><TooltipContent>{`Alterado por ${quem}`}</TooltipContent></Tooltip></TooltipProvider>
+    );
+  };
+
+  const columns: DataTableColumn<SimpleStudentAttendance>[] = [
     {
-      field: "Action",
-      headerName: "Ações",
-      disableColumnMenu: true,
-      sortable: false,
+      id: "Action",
+      header: "Ações",
       align: "center",
-      headerAlign: "center",
-      renderCell: (params) => (
-        <div>
-          <Tooltip title="Editar Presença">
-            <IconButton onClick={() => handleActionUpdate(params.row)}>
-              <MdModeEditOutline className="h-6 w-6 fill-marine opacity-70 hover:opacity-100" />
-            </IconButton>
-          </Tooltip>
-        </div>
-      ),
+      width: "90px",
+      mobile: "hidden",
+      cell: (s) => acaoEditar(s),
     },
     {
-      field: "studentName",
-      headerName: "Nome",
+      id: "studentName",
+      header: "Nome",
       align: "center",
-      headerAlign: "center",
-      flex: 1,
-      minWidth: 200,
+      sortable: true,
+      mobile: "title",
+      cell: (s) => s.studentName,
     },
     {
-      field: "cod_enrolled",
-      headerName: "Código de Matrícula",
+      id: "cod_enrolled",
+      header: "Código de Matrícula",
       align: "center",
-      headerAlign: "center",
-      flex: 1,
-      minWidth: 200,
+      sortable: true,
+      cell: (s) => s.cod_enrolled,
     },
     {
-      field: "present",
-      headerName: "Presença",
+      id: "present",
+      header: "Presença",
       align: "center",
-      headerAlign: "center",
-      flex: 1,
-      minWidth: 200,
-      valueGetter: (params) => ((params as boolean) ? "Presente" : "Ausente"),
+      sortable: true,
+      cell: (s) => (s.present ? "Presente" : "Ausente"),
     },
     {
-      field: "justification",
-      headerName: "Justificativa",
+      id: "justification",
+      header: "Justificativa",
       align: "center",
-      headerAlign: "center",
-      flex: 1,
-      minWidth: 200,
+      sortable: true,
+      cell: (s) => s.justification,
     },
     {
-      // Por que a presença foi editada (card 05) — não entra no cálculo.
-      field: "observation",
-      headerName: "Observação",
+      id: "observation",
+      header: "Observação",
       align: "center",
-      headerAlign: "center",
-      flex: 1,
-      minWidth: 220,
-      sortable: false,
-      renderCell: (params) => {
-        const o = (params.row as SimpleStudentAttendance).observation;
-        if (!o) return null;
-        const quem = [o.by, formatDateTime(String(o.at))]
-          .filter(Boolean)
-          .join(" em ");
-        return (
-          <Tooltip title={quem ? `Alterado por ${quem}` : ""}>
-            <span className="truncate">{o.text}</span>
-          </Tooltip>
-        );
-      },
+      width: "220px",
+      cell: (s) => observacao(s),
     },
   ];
-  const paginationModel = { page: 0, pageSize: 10 };
 
   useEffect(() => {
     getAttendanceRecordById(token, attendanceId).then((res) => {
@@ -197,41 +228,75 @@ export function AttendanceRecordModal({
   }, []);
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="bg-white p-4 rounded-md w-[90vw] h-[90vh] sm:h-[600px] flex flex-col"
-    >
-      {(recordInfo.registeredAt || recordInfo.period) && (
-        <div className="mb-2 text-sm text-gray-700 shrink-0">
-          {recordInfo.registeredAt && (
-            <span className="font-semibold">
-              {new Date(recordInfo.registeredAt).toLocaleDateString("pt-BR")}
-            </span>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent size="full" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Registro de chamada</DialogTitle>
+          {(recordInfo.registeredAt || recordInfo.period) && (
+            <div className="text-body text-foreground">
+              {recordInfo.registeredAt && (
+                <span className="font-semibold">
+                  {new Date(recordInfo.registeredAt).toLocaleDateString(
+                    "pt-BR",
+                  )}
+                </span>
+              )}
+              {recordInfo.period && (
+                <span className="ml-2">
+                  — Período:{" "}
+                  <span className="font-semibold">
+                    {attendancePeriodLabel[recordInfo.period]}
+                  </span>
+                </span>
+              )}
+            </div>
           )}
-          {recordInfo.period && (
-            <span className="ml-2">
-              — Período:{" "}
-              <span className="font-semibold">
-                {attendancePeriodLabel[recordInfo.period]}
-              </span>
-            </span>
-          )}
-        </div>
-      )}
-      {/* flex-1 em vez de 95%: somado à linha da data passava da caixa. */}
-      <Paper sx={{ flex: 1, minHeight: 0, width: "100%" }}>
-        <DataGrid
-          rows={students}
-          columns={columns}
-          rowCount={students.length}
-          initialState={{ pagination: { paginationModel } }}
-          rowHeight={43}
-          disableRowSelectionOnClick
-          sx={{ border: 0 }}
-        />
-      </Paper>
-      {ModalEditRegister()}
-    </ModalTemplate>
+        </DialogHeader>
+        {/* flex-1 em vez de 95%: somado à linha da data passava da caixa. */}
+        <DialogBody className="flex flex-col overflow-hidden">
+          <Card className="min-h-0 w-full flex-1 overflow-auto">
+            <DataTable
+              aria-label="Registro de chamada"
+              columns={columns}
+              rows={linhas}
+              getRowId={(s) => s.id}
+              sort={sort}
+              onSortChange={setSort}
+              density="compact"
+              className="rounded-none border-0"
+              pagination={{
+                page,
+                pageSize,
+                total: linhas.length,
+                onPageChange: setPage,
+                pageSizeOptions: PAGE_SIZE_OPTIONS,
+                onPageSizeChange: (n) => {
+                  setPageSize(n);
+                  setPage(1);
+                },
+              }}
+              renderMobileCard={(s) => (
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 break-words font-semibold">
+                      {s.studentName}
+                    </p>
+                    {acaoEditar(s)}
+                  </div>
+                  <p className="text-body-sm text-muted-foreground">
+                    {s.cod_enrolled} · {s.present ? "Presente" : "Ausente"}
+                  </p>
+                  {s.justification && (
+                    <p className="text-body-sm">{s.justification}</p>
+                  )}
+                  {observacao(s)}
+                </div>
+              )}
+            />
+          </Card>
+          {ModalEditRegister()}
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -2,7 +2,6 @@ import {
   DashFilterBar,
   DashListFooter,
   DashTable,
-  dashV2,
   intervaloDaPagina,
   sortRows,
   type DashColumn,
@@ -46,10 +45,10 @@ function VazioDeQuestoes() {
       data-testid="questoes-vazio"
       className="flex flex-col items-center gap-2 px-4 py-10 text-center"
     >
-      <p className={cn("text-sm font-medium", dashV2.text.primary)}>
+      <p className={cn("text-body font-medium", "text-foreground")}>
         {TEXTO_SEM_QUESTOES}
       </p>
-      <p className={cn("text-xs", dashV2.text.secondary)}>
+      <p className={cn("text-caption", "text-muted-foreground")}>
         As questões aparecem aqui conforme os cartões forem lidos.
       </p>
     </div>
@@ -62,7 +61,7 @@ function VazioDeQuestoes() {
  * O `<th>` do `DashTable` envolve o título num `<span class="truncate">` e põe
  * o ícone de ordenação ao lado. Com `6rem` sobram ~54px úteis depois do
  * `px-3` (24px), do ícone (14px) e do `gap` (4px) — e "Questão" ocupa ~58px em
- * `text-sm`. O título saía com reticências, que foi o defeito relatado.
+ * corpo de 14px. O título saía com reticências, que foi o defeito relatado.
  *
  * Medida aqui, na tela, e **não** mexendo no `DashTable`: o truncamento é
  * correto como comportamento geral (protege coluna estreita de quebrar o
@@ -139,7 +138,7 @@ function colunasDeQuestoes(
       return (
         <span
           data-anulada
-          className="inline-flex items-center gap-1 text-rose-700"
+          className="inline-flex items-center gap-1 text-destructive"
           aria-label={`Questão ${q.numero}, anulada`}
         >
           <XCircle className="h-4 w-4 shrink-0" aria-hidden />
@@ -308,14 +307,14 @@ function colunasDeQuestoes(
         <span
           data-anulada-motivo
           title={q.justificativaAnulacao}
-          className="block text-xs text-rose-800"
+          className="block text-caption text-destructive"
         >
           <span className="font-semibold">
             Anulada: {rotuloDoMotivo(q.motivoAnulacao)}
           </span>{" "}
           · fora da análise
           {q.justificativaAnulacao && (
-            <span className="block line-clamp-2 text-rose-900">
+            <span className="block line-clamp-2 text-destructive">
               {q.justificativaAnulacao}
             </span>
           )}
@@ -498,11 +497,16 @@ export function TabelaDeQuestoes({
         <DashFilterBar
           activeCount={soComSinal ? 1 : 0}
           onClear={() => setSoComSinal(false)}
+          actions={
+            nomeArquivo !== undefined ? (
+              <BotaoExportar planilha={planilha} nomeArquivo={nomeArquivo} />
+            ) : undefined
+          }
         >
           <label
             className={cn(
-              "flex cursor-pointer select-none items-center gap-2 text-sm",
-              dashV2.text.secondary,
+              "flex cursor-pointer select-none items-center gap-2 text-body",
+              "text-muted-foreground",
             )}
           >
             <input
@@ -520,11 +524,6 @@ export function TabelaDeQuestoes({
             Só questões com sinal
             {comSinal > 0 && ` (${comSinal})`}
           </label>
-          {nomeArquivo !== undefined && (
-            <span className="ml-auto">
-              <BotaoExportar planilha={planilha} nomeArquivo={nomeArquivo} />
-            </span>
-          )}
         </DashFilterBar>
       </div>
       {/*

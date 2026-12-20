@@ -4,11 +4,10 @@ import { RankingCalculadoEm } from "./RankingCalculadoEm";
 import { textoCalculadoEm } from "./textoCalculadoEm";
 
 describe("RankingCalculadoEm", () => {
-  it("mostra data e hora local do cálculo", () => {
-    // 15:42 no fuso local, independente do fuso da máquina do teste
-    const calculadoEm = new Date(2026, 10, 29, 15, 42).toISOString();
-    render(<RankingCalculadoEm calculadoEm={calculadoEm} />);
-    expect(screen.getByText("Ranking calculado em 29/11/2026 15:42")).toBeInTheDocument();
+  it("mostra data e hora no fuso de São Paulo, qualquer que seja o fuso do aparelho", () => {
+    // 18:42 UTC = 15:42 em São Paulo
+    render(<RankingCalculadoEm calculadoEm="2026-11-29T18:42:00Z" />);
+    expect(screen.getByText("Ranking calculado em 29/11/2026 às 15:42")).toBeInTheDocument();
   });
 
   it("não mostra nada sem ranking calculado", () => {

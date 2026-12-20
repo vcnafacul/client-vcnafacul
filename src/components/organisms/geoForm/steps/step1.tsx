@@ -4,8 +4,7 @@ import { useForm } from "react-hook-form";
 import * as yup from "yup";
 import { EachStepProps } from "..";
 import { CreateGeolocation } from "../../../../types/geolocation/geolocation";
-import Text from "../../../atoms/text";
-import Button from "../../../molecules/button";
+import { Button } from "@/components/ui/button";
 import Form from "../../form";
 import { regex } from "../data";
 
@@ -27,14 +26,16 @@ function Step1Geo({
         .matches(regex, { message: "Email Inválido" })
         .required("Email Obrigatório"),
       userPhone: yup.string().required("Por favor, insira um telefone válido"),
+      userConnection: yup
+        .string()
+        .required("Por favor, informe sua relação com o cursinho"),
     })
     .required();
 
   const {
-    register,
+    control,
     handleSubmit,
     getValues,
-    formState: { errors },
   } = useForm({
     resolver: yupResolver(schema),
   });
@@ -44,12 +45,13 @@ function Step1Geo({
   }
 
   return (
-    <div className="my-10 z-20">
-      <Text size="secondary">{title}</Text>
-      <Text className="text-wrap mx-10" size="tertiary">
+    <div className="my-10 z-sticky">
+      <h1 className="text-h1 text-foreground mb-6 text-center">{title}</h1>
+      <p className="text-body text-foreground mb-6 text-center text-wrap mx-10">
         {subtitle}
-      </Text>
+      </p>
       <form
+        noValidate
         className="w-full max-w-lg mx-auto"
         onSubmit={handleSubmit(handleForm)}
       >
@@ -59,14 +61,13 @@ function Step1Geo({
             f.defaultValue = dataGeo![f.id as keyof CreateGeolocation] || "";
             return f;
           })}
-          register={register}
-          errors={errors}
+          control={control}
         />
         <div className="flex gap-4">
-          <Button type="button" onClick={() => handleBack!(getValues())}>
+          <Button className="w-full" variant="primary" size="lg" type="button" onClick={() => handleBack!(getValues())}>
             Voltar
           </Button>
-          <Button type="submit">Enviar Cadastro</Button>
+          <Button className="w-full" variant="cta" size="lg" type="submit">Enviar Cadastro</Button>
         </div>
       </form>
     </div>

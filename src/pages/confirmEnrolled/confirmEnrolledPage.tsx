@@ -1,6 +1,6 @@
+import { Spinner } from "@/components/ui/spinner";
 import { JSX, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { MoonLoader } from "react-spinners";
 
 import BaseTemplate from "@/components/templates/baseTemplate";
 import ConfirmEnrolledExpiredMessage from "./confirmEnrolledMessage";
@@ -35,7 +35,7 @@ export function ConfirmEnrolledPage() {
   } else if (!declaredInterest) {
     componentToRender = (
       <div className="w-full h-full flex justify-center pt-40">
-        <MoonLoader color="#FF7600" size={50} speedMultiplier={0.2} />
+        <Spinner size="page" className="text-primary" />
       </div>
     );
   } else {
@@ -76,7 +76,7 @@ export function ConfirmEnrolledPage() {
     } else {
       // convocated = true && declared = false && !expired
       componentToRender = (
-        <div className="flex flex-col items-center min-h-[calc(100vh-76px)] w-full">
+        <div className="flex flex-col items-center min-h-[calc(100vh-theme(spacing.header))] w-full">
           <DeclareInterest
             isFree={isFree}
             studentId={studentId}

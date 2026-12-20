@@ -64,7 +64,56 @@ const regra = {
   createdAt: "2026-11-01T12:00:00Z",
 };
 
+// Desligada pela chave "Ativa" (tickets/064, card 01): aparece esmaecida, com o selo "Inativa"
+const regraInativa = {
+  ...regra,
+  _id: "regra-2",
+  name: "Escola pública",
+  description: "Quem estudou em escola pública ganha pontos",
+  question: { _id: "q2", text: "Você estudou em escola pública?" },
+  config: { points: { Sim: 10, Não: 0 } },
+  active: false,
+};
+
+// Faixas com o limite de fora numa delas (tickets/064, card 02): "0 a 1500 (sem o 1500)"
+const regraPorFaixa = {
+  ...regra,
+  _id: "regra-3",
+  name: "Renda per capita",
+  description: "Faixas de renda por pessoa",
+  strategy: "NumericRange",
+  question: { _id: "q3", text: "Qual a renda por pessoa da sua família?" },
+  config: {
+    ranges: [
+      { min: 0, max: 1500, points: 10, includeMax: false },
+      { min: 1500, max: null, points: 2 },
+    ],
+  },
+};
+
+// Pergunta numérica para o "Nova Regra" abrir as faixas
+const secaoDoFormulario = {
+  _id: "s1",
+  name: "Socioeconômico",
+  active: true,
+  createdAt: "2026-11-01T00:00:00Z",
+  updatedAt: "2026-11-01T00:00:00Z",
+  questions: [
+    {
+      _id: "q3",
+      text: "Qual a renda por pessoa da sua família?",
+      answerType: "Number",
+      collection: "single",
+      active: true,
+      order: 1,
+      createdAt: "2026-11-01T00:00:00Z",
+      updatedAt: "2026-11-01T00:00:00Z",
+    },
+  ],
+};
+
 const rotas = (calculado: boolean): RotaFalsa[] => [
+  { metodo: "PUT", caminho: /\/rule-form\/[^/]+$/, resposta: { atraso: 300, corpo: {} } },
   {
     metodo: "POST",
     caminho: /\/rule-set-form\/ranking$/,
@@ -96,8 +145,8 @@ const rotas = (calculado: boolean): RotaFalsa[] => [
       corpo: {
         _id: "rs1",
         name: "RuleSet",
-        form: { _id: "f1", name: "Form", inscriptionId: "insc-1", sections: [] },
-        scoringRules: [regra],
+        form: { _id: "f1", name: "Form", inscriptionId: "insc-1", sections: [secaoDoFormulario] },
+        scoringRules: [regra, regraInativa, regraPorFaixa],
         tieBreakerRules: [],
         lastRanking: calculado ? ranking : null,
         lastRankingAt: calculado ? "2026-11-29T18:42:00Z" : null,

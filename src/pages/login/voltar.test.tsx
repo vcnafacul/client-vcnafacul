@@ -8,7 +8,7 @@ import Login from ".";
   depois de entrar, em vez de cair no dashboard.
 */
 const sessao = vi.hoisted(() => ({ token: "" }));
-vi.mock("react-toastify", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({ data: { token: sessao.token } }),
 }));

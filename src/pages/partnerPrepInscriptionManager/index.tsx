@@ -1,11 +1,17 @@
-import { SelectProps } from "@/components/atoms/select";
-import {
-  DashDateRangeFilter,
-  DashListTemplate,
-  type DashAction,
-} from "@/components/dashV2";
+import type { FiltroSelectProps } from "@/components/dashV2/FiltroSelect";
+import { DashListTemplate, type DashAction } from "@/components/dashV2";
+import { DateRangeFields } from "@/components/ui/date-range-picker";
 import { FilterProps } from "@/components/atoms/filter";
-import Button from "@/components/molecules/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { CardDash } from "@/components/molecules/cardDash";
 import { DashCardContext } from "@/context/dashCardContext";
 import { StatusEnum } from "@/enums/generic/statusEnum";
@@ -20,7 +26,7 @@ import { Inscription } from "@/types/partnerPrepCourse/inscription";
 import { formatDate } from "@/utils/date";
 import { Paginate } from "@/utils/paginate";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { colunasDeProcesso, ORDENACAO_PADRAO } from "./columns";
 import { dataInscription } from "./data";
 import {
@@ -128,7 +134,7 @@ export function PartnerPrepInscriptionManager() {
     defaultValue: filtros.nome,
   };
 
-  const selectFiltes: SelectProps[] = [
+  const selectFiltes: FiltroSelectProps[] = [
     {
       "aria-label": "Status",
       options: dataInscription.statusOptions,
@@ -148,12 +154,12 @@ export function PartnerPrepInscriptionManager() {
 
   const filtrosDeData = (
     <>
-      <DashDateRangeFilter
+      <DateRangeFields
         label="Inicia em"
         value={filtros.iniciaEm}
         onChange={(iniciaEm) => filtrar({ iniciaEm })}
       />
-      <DashDateRangeFilter
+      <DateRangeFields
         label="Criado em"
         value={filtros.criadoEm}
         onChange={(criadoEm) => filtrar({ criadoEm })}
@@ -284,17 +290,19 @@ export function PartnerPrepInscriptionManager() {
 
   const ModalConfirmTest = () => {
     return modals.modalConfirmTest.isOpen ? (
-      <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50 p-4">
-        <div className="bg-white p-6 rounded-xl w-full max-w-[400px]">
-          <h2 className="text-2xl font-bold mb-4 text-yellow-600">
-            Atenção
-          </h2>
-
-          <p className="mb-6 text-sm leading-relaxed">
-            Você está criando um <strong>Processo Seletivo de Teste</strong>.
-            Leia com atenção antes de confirmar:
-          </p>
-          <ul className="mb-6 text-sm leading-relaxed list-disc list-inside space-y-2">
+      <AlertDialog
+        open
+        onOpenChange={(aberto) => !aberto && cancelTestCreation()}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Atenção</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você está criando um <strong>Processo Seletivo de Teste</strong>.
+              Leia com atenção antes de confirmar:
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <ul className="list-disc list-inside space-y-2 text-body">
             <li>
               Uma vez criado como teste, <strong>não é possível alterar para um Processo Seletivo normal</strong>.
             </li>
@@ -302,36 +310,32 @@ export function PartnerPrepInscriptionManager() {
               <strong>Nenhum estudante</strong> inscrito neste processo poderá ser matriculado.
             </li>
           </ul>
-          <label className="flex items-center gap-3 mb-6 cursor-pointer select-none">
+          <label className="flex items-center gap-3 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={testConfirmed}
               onChange={(e) => setTestConfirmed(e.target.checked)}
-              className="w-4 h-4 accent-orange-500 cursor-pointer"
+              className="w-4 h-4 accent-primary cursor-pointer"
             />
-            <span className="text-sm font-medium">
+            <span className="text-body font-medium">
               Entendi e quero continuar
             </span>
           </label>
-          <div className="flex justify-end gap-4 sm:col-span-2 mt-2">
-            <Button
-              typeStyle="secondary"
-              className="w-24 h-9"
-              onClick={cancelTestCreation}
-            >
-              Cancelar
-            </Button>
-            <Button
-              typeStyle="primary"
-              className="w-24 h-9"
-              onClick={confirmTestCreation}
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            {/* Não fecha sozinho: a criação é assíncrona e fecha o modal ao terminar. */}
+            <AlertDialogAction
               disabled={!testConfirmed}
+              onClick={(e) => {
+                e.preventDefault();
+                confirmTestCreation();
+              }}
             >
               Salvar
-            </Button>
-          </div>
-        </div>
-      </div>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     ) : null;
   };
 

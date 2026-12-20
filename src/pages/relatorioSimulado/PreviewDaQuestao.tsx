@@ -1,6 +1,11 @@
-import { dashV2 } from "@/components/dashV2";
 import { RichTextRenderer } from "@/components/atoms/richTextRenderer/RichTextRenderer";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { Question } from "@/dtos/question/questionDTO";
 import type { QuestaoDoRelatorio } from "@/dtos/relatorioSimulado/relatorioSimulado";
 import { cn } from "@/lib/utils";
@@ -133,41 +138,41 @@ export function PreviewDaQuestao({
     gabaritoDoBanco !== questao.alternativaCorreta;
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={onClose}
-      className="w-full max-w-3xl rounded-lg bg-white p-4 shadow-xl"
-    >
-      <div className="flex flex-col gap-4" data-testid="preview-da-questao">
-        <header className="flex flex-col gap-1">
-          <h2 className={cn("text-lg font-semibold", dashV2.text.primary)}>
+    <Dialog open={isOpen} onOpenChange={(aberto) => !aberto && onClose()}>
+      {/* tickets/059 D21: era max-w-3xl (768px), então `lg`. Só leitura: clicar fora fecha. */}
+      <DialogContent size="lg" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle className={cn("font-semibold", "text-foreground")}>
             {questao.numero === null
               ? "Questão sem número"
               : `Questão ${questao.numero}`}
-          </h2>
-          <p className={cn("text-xs", dashV2.text.secondary)}>
+          </DialogTitle>
+          <p className={cn("text-caption", "text-muted-foreground")}>
             {questao.respondentes} respondente(s) neste recorte
           </p>
-        </header>
-
+        </DialogHeader>
+        <DialogBody
+          className="flex flex-col gap-4"
+          data-testid="preview-da-questao"
+        >
         {estado === "loading" && (
           <div
             data-testid="preview-carregando"
-            className="h-40 animate-pulse rounded-md bg-gray-100"
+            className="h-40 animate-pulse rounded-md bg-muted"
           />
         )}
 
         {estado === "error" && (
           <div className="flex flex-col items-start gap-2">
-            <p className={cn("text-sm", dashV2.text.primary)}>{TEXTO_ERRO}</p>
+            <p className={cn("text-body", "text-foreground")}>{TEXTO_ERRO}</p>
             <button
               type="button"
               onClick={carregar}
               className={cn(
-                "rounded-md border px-3 py-1.5 text-sm",
-                dashV2.border,
-                dashV2.text.secondary,
-                dashV2.focus,
+                "rounded-md border px-3 py-1.5 text-body",
+                "border-border",
+                "text-muted-foreground",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               )}
             >
               Tentar de novo
@@ -189,7 +194,7 @@ export function PreviewDaQuestao({
             )}
 
             {semAlternativasEmTexto ? (
-              <p className={cn("text-sm", dashV2.text.secondary)}>
+              <p className={cn("text-body", "text-muted-foreground")}>
                 {TEXTO_SEM_ALTERNATIVAS}
               </p>
             ) : (
@@ -204,14 +209,14 @@ export function PreviewDaQuestao({
                       className={cn(
                         "flex items-start gap-3 rounded-md border px-3 py-2",
                         correta
-                          ? "border-green-500 bg-green-50"
-                          : cn(dashV2.border, dashV2.surface),
+                          ? "border-success bg-success-muted"
+                          : cn("border-border", "bg-card"),
                       )}
                     >
                       <span
                         className={cn(
                           "font-semibold",
-                          correta ? "text-green-700" : dashV2.text.primary,
+                          correta ? "text-success" : "text-foreground",
                         )}
                       >
                         {letra}
@@ -231,8 +236,8 @@ export function PreviewDaQuestao({
                       <span
                         data-testid={`preview-pct-${letra}`}
                         className={cn(
-                          "shrink-0 text-sm tabular-nums",
-                          dashV2.text.secondary,
+                          "shrink-0 text-body tabular-nums",
+                          "text-muted-foreground",
                         )}
                       >
                         {formatarPercentual(
@@ -248,7 +253,7 @@ export function PreviewDaQuestao({
             {divergeOGabarito && (
               <p
                 data-testid="preview-gabarito-divergente"
-                className="rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                className="rounded-md border border-warning bg-warning-muted px-3 py-2 text-body text-foreground"
               >
                 O gabarito desta questão no banco hoje é {gabaritoDoBanco}, e os
                 cartões deste simulado foram corrigidos por{" "}
@@ -264,7 +269,7 @@ export function PreviewDaQuestao({
               exatamente assim que o texto anterior acabou desmentindo o
               destaque verde que este componente desenha.
             */}
-            <div className={cn("flex flex-col gap-1 text-xs", dashV2.text.muted)}>
+            <div className={cn("flex flex-col gap-1 text-caption", "text-muted-foreground")}>
               <p data-aviso-gabarito>{TEXTO_GABARITO_DA_CORRECAO}</p>
               <p data-aviso-enunciado>
                 {dados.congelada
@@ -274,8 +279,9 @@ export function PreviewDaQuestao({
             </div>
           </>
         )}
-      </div>
-    </ModalTemplate>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }
 

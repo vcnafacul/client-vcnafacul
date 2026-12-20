@@ -10,16 +10,16 @@ export function NewsSideCard({ item, index }: { item: NewsItem; index: number })
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-10%" }}
       transition={{ duration: 0.4, delay: 0.07 * index }}
-      className="rounded-xl p-4 flex-1 block bg-white text-[#da005a] shadow-md hover:shadow-lg transition-shadow"
+      className="rounded-xl p-4 flex-1 block bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow"
     >
-      <span className="text-[10px] tracking-widest font-bold uppercase opacity-70">
+      <span className="text-overline text-highlight">
         {item.category}
       </span>
-      <h4 className="mt-1 text-lg md:text-xl font-bold leading-snug line-clamp-2">
+      <h4 className="mt-1 text-h3 font-bold line-clamp-2">
         {item.title}
       </h4>
       {item.publishedAt && (
-        <p className="text-xs opacity-60 mt-1">{item.publishedAt}</p>
+        <p className="text-caption text-muted-foreground mt-1">{item.publishedAt}</p>
       )}
     </motion.a>
   );

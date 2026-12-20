@@ -1,10 +1,10 @@
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
+import { propsDeBotao } from "@/utils/propsDeBotao";
 import { lazy, ReactNode, Suspense, useState } from "react";
-import { FiChevronDown } from "react-icons/fi";
+import { ChevronDown } from "lucide-react";
 import { getIconByTitle } from "../../../pages/mainSimulate/data";
 import IconArea from "../../atoms/iconArea";
-import Text from "../../atoms/text";
-import Button from "../../molecules/button";
+import { Button } from "@/components/ui/button";
 import Legends, { Legend } from "../../molecules/legends";
 import QuestionList, { QuestionProps } from "../../molecules/questionList";
 
@@ -101,7 +101,7 @@ function SimulateTemplate({
 
   return (
     <div className="flex flex-col pb-20">
-      <div className="my-8 bg-marine">
+      <div className="my-8 bg-primary">
         <div className="container mx-auto">{header}</div>
       </div>
       <div className="container flex flex-col items-center max-w-6xl mx-auto px-4">
@@ -110,14 +110,14 @@ function SimulateTemplate({
             type="button"
             onClick={() => setGradeAberta(!gradeAberta)}
             aria-expanded={gradeAberta}
-            className="flex w-full items-center justify-between rounded-md border border-gray-300 bg-white px-3 h-11 text-sm font-medium text-marine"
+            className="flex w-full items-center justify-between rounded-md border border-border bg-white px-3 h-11 text-body font-medium text-foreground"
           >
             <span>
               Questões
               {respondidas !== undefined &&
                 ` · ${respondidas}/${totalConsiderado ?? questions.length} respondidas`}
             </span>
-            <FiChevronDown
+            <ChevronDown
               className={`h-5 w-5 transition-transform ${gradeAberta ? "rotate-180" : ""}`}
             />
           </button>
@@ -141,15 +141,13 @@ function SimulateTemplate({
             }
             className={`${getColorEnemArea(questionSelected.enemArea)}`}
           />
-          <Text
-            className={`${getTextColorEnemArea(
+          <p className={`text-body font-bold ${getTextColorEnemArea(
               questionSelected.enemArea
-            )} mx-4 mb-0 sm:whitespace-nowrap w-fit`}
-          >
+            )} mx-4 mb-0 sm:whitespace-nowrap w-fit`}>
             {questionSelected.enemArea}
-          </Text>
+          </p>
           {setReportProblem ? (
-            <Button onClick={setReportProblem} typeStyle="none">
+            <Button className="w-full" onClick={setReportProblem} variant="ghost" size="lg">
               <Report className="w-12 h-12" />
             </Button>
           ) : (
@@ -157,16 +155,16 @@ function SimulateTemplate({
           )}
         </div>
         <div className="flex w-full py-4 items-center justify-between">
-          <Text size="secondary" className="m-0 text-orange">
+          <h2 className="text-h1 text-foreground m-0 text-center">
             Questao{" "}
             {questions.find((q) => q.id === questionSelected._id)!.number + 1}
-          </Text>
+          </h2>
           {hasTextContent && (
             <button
               onClick={() =>
                 setDisplayMode(modo === "image" ? "text" : "image")
               }
-              className="text-sm px-3 py-1 rounded border border-gray-300 hover:bg-gray-100 transition-colors"
+              className="text-body px-3 py-1 rounded-sm border border-border hover:bg-muted transition-colors"
             >
               {modo === "image" ? "Ver texto" : "Ver imagem"}
             </button>
@@ -175,7 +173,7 @@ function SimulateTemplate({
 
         {modo === "image" ? (
           <div
-            onClick={expandedPhoto}
+            {...propsDeBotao(expandedPhoto)}
             className="flex justify-center p-2 sm:p-8 my-4 bg-white rounded-lg cursor-pointer w-full"
           >
             <img
@@ -185,9 +183,9 @@ function SimulateTemplate({
             />
           </div>
         ) : (
-          <div className="w-full p-3 sm:p-6 my-4 bg-white rounded-lg border border-gray-200">
+          <div className="w-full p-3 sm:p-6 my-4 bg-white rounded-lg border border-border">
             <Suspense
-              fallback={<div className="h-20 bg-gray-100 animate-pulse rounded" />}
+              fallback={<div className="h-20 bg-muted animate-pulse rounded-sm" />}
             >
               <RichTextRenderer
                 content={questionSelected.textoQuestao || ""}

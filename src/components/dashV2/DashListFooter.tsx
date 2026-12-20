@@ -1,7 +1,6 @@
-import { PaginationWrapper } from "@/components/organisms/paginationWrapper";
+import { PaginationControls } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { intervaloDaPagina, totalDePaginas } from "./paginacao";
-import { dashV2 } from "./tokens";
 
 export interface DashListFooterProps {
   /** 1-based. */
@@ -28,13 +27,9 @@ export interface DashListFooterProps {
  * estado vazio, "Mostrando 0–0 de 0" é ruído sobre uma informação que a
  * mensagem de vazio já deu.
  *
- * ⚠️ **Reusa o `PaginationWrapper`**, que já embrulha o `components/ui/
- * pagination` com elipse e prev/next — reimplementar aqui seria uma terceira
- * cópia da mesma lógica no projeto. Ele devolve `null` sozinho com uma página
- * só, então uma lista curta fica só com a contagem. Os `[&_nav]:` são
- * seletores de descendente (especificidade maior que a da classe do próprio
- * `nav`) e é assim que o `my-6`/`w-full` de lá são neutralizados **sem** tocar
- * num arquivo compartilhado por outras duas telas.
+ * ⚠️ A paginação é o `PaginationControls` do `components/ui/pagination` (a mesma
+ * de todas as telas: "Anterior" e "Próxima" são `disabled` de verdade nas pontas).
+ * Com uma página só, a lista curta fica só com a contagem.
  */
 export function DashListFooter({
   pagina,
@@ -51,9 +46,7 @@ export function DashListFooter({
       data-testid="dash-list-footer"
       className={cn(
         "flex flex-wrap items-center justify-between gap-3 border-t px-4 py-2",
-        "[&_nav]:mx-0 [&_nav]:my-0 [&_nav]:w-auto",
-        dashV2.surface,
-        dashV2.border,
+        "border-border bg-card",
       )}
     >
       {/*
@@ -63,13 +56,13 @@ export function DashListFooter({
       */}
       <p
         aria-live="polite"
-        className={cn("text-sm", dashV2.text.secondary)}
+        className="text-body text-muted-foreground"
       >
         Mostrando {inicio}–{fim} de {total}
       </p>
 
-      <PaginationWrapper
-        currentPage={pagina}
+      <PaginationControls
+        page={pagina}
         totalPages={totalDePaginas(total, pageSize)}
         onPageChange={onPageChange}
       />

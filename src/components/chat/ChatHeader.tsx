@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, ExternalLink, Monitor, Smartphone, Globe } from "lucide-react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -73,7 +73,7 @@ export function ChatHeader({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 border-b bg-marine text-white px-3 py-2">
+      <div className="flex items-center justify-between gap-3 border-b bg-primary text-primary-foreground px-3 py-2">
         <div className="flex items-center gap-3 min-w-0">
           {onBack && (
             <button
@@ -88,7 +88,7 @@ export function ChatHeader({
           {showAvatar && (
             <div
               className={cn(
-                "h-8 w-8 rounded-full flex items-center justify-center text-white text-[11px] font-semibold shrink-0 ring-2 ring-white/30",
+                "h-8 w-8 rounded-full flex items-center justify-center text-white text-caption font-semibold shrink-0 ring-2 ring-white/30",
                 avatarBg,
               )}
               aria-hidden
@@ -97,11 +97,11 @@ export function ChatHeader({
             </div>
           )}
           <div className="min-w-0 flex flex-col">
-            <span className="font-semibold text-sm truncate">{title}</span>
+            <span className="font-semibold text-body truncate">{title}</span>
             {cursinhoLine && (
               <span
                 className={cn(
-                  "text-xs truncate",
+                  "text-caption truncate",
                   cursinhoMissing
                     ? "italic text-white/60"
                     : "font-medium text-white",
@@ -111,7 +111,7 @@ export function ChatHeader({
                 {cursinhoLine}
               </span>
             )}
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5 text-caption">
               {subtitle &&
                 subtitle.split(" · ").map((part, i) =>
                   i === 0 && originPage ? (
@@ -140,7 +140,7 @@ export function ChatHeader({
                   className={cn(
                     "px-1.5 py-0.5 rounded-full font-semibold",
                     isOpen
-                      ? "bg-green/20 text-green"
+                      ? "bg-success-muted text-success"
                       : "bg-white/20 text-white/80",
                   )}
                 >
@@ -177,7 +177,7 @@ export function ChatHeader({
             variant="destructive"
             size="sm"
             onClick={() => setConfirmOpen(true)}
-            className="bg-pink hover:bg-pink/90 text-white shrink-0"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
           >
             Encerrar
           </Button>
@@ -203,7 +203,7 @@ export function ChatHeader({
             <Button
               onClick={handleEnd}
               disabled={loading}
-              className="bg-pink hover:bg-pink/90 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               {loading ? "Encerrando..." : "Sim, encerrar"}
             </Button>

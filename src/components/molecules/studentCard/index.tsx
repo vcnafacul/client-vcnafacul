@@ -28,7 +28,7 @@ export function StudentCard({
 }: StudentCardProps) {
   return (
     <>
-      <div className="bg-white pt-2 pr-2 rounded-md border-2 border-marine student-card">
+      <div className="bg-white pt-2 pr-2 rounded-md border-2 border-primary student-card">
         <div
           className={`flex flex-col sm:flex-wrap ${larguraClassName}
     h-[calc(100vh-100px)] sm:h-[462px] gap-4 relative px-4 
@@ -46,7 +46,7 @@ export function StudentCard({
           {/* Informações do Estudante */}
           <div className="flex flex-col gap-4 w-full sm:w-[470px]">
             <div className="flex justify-center mb-4">
-              <span className="text-2xl text-center sm:text-left">
+              <span className="text-h1 text-center sm:text-left">
                 Estudante Pré-Vestibular
               </span>
             </div>
@@ -69,8 +69,8 @@ export function StudentCard({
               },
             ].map((item, index) => (
               <div key={index}>
-                <p className="font-bold text-xl">{item.label}</p>
-                <p className="text-lg">{item.value}</p>
+                <p className="font-bold text-h2">{item.label}</p>
+                <p className="text-h3">{item.value}</p>
               </div>
             ))}
           </div>

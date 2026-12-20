@@ -1,6 +1,11 @@
-import Text from "@/components/atoms/text";
-import Button from "@/components/molecules/button";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useState } from "react";
 import {
   DndContext,
@@ -54,14 +59,14 @@ function SortableRow({ row, position }: { row: Student; position: number }) {
     <tr
       ref={setNodeRef}
       style={style}
-      className={`even:bg-gray-200 ${isDragging ? "bg-blue-50" : ""}`}
+      className={`even:bg-muted ${isDragging ? "bg-info-muted" : ""}`}
       {...attributes}
       {...listeners}
     >
       <td className="text-center cursor-grab active:cursor-grabbing">
         {position}
       </td>
-      <td className="sm:whitespace-nowrap break-words text-sm font-medium p-2 text-center">
+      <td className="sm:whitespace-nowrap break-words text-body font-medium p-2 text-center">
         {row.name}
       </td>
     </tr>
@@ -94,15 +99,21 @@ function WaitingListEdit(props: Props) {
   };
 
   return (
-    <ModalTemplate {...props} className="bg-white p-4 rounded-md">
-      <div className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4">
-        <Text size="secondary">Lista de Espera</Text>
+    <Dialog open={props.isOpen} onOpenChange={(o) => !o && props.handleClose()}>
+      <DialogContent
+        size="md"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>Lista de Espera</DialogTitle>
+        </DialogHeader>
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
         >
-          <table className="min-w-full divide-y divide-gray-300">
+          <table className="min-w-full divide-y divide-border">
             <thead>
               <tr>
                 <th>Posição</th>
@@ -125,20 +136,19 @@ function WaitingListEdit(props: Props) {
             </tbody>
           </table>
         </DndContext>
-        <div className="flex w-full justify-center gap-4 p-4 flex-wrap">
-          <Button size="small" className="w-32" onClick={props.handleClose}>
+        <DialogFooter>
+          <Button variant="outline" onClick={props.handleClose}>
             Cancelar
           </Button>
           <Button
-            size="small"
-            className="w-32"
+            variant="primary"
             onClick={() => props.updateOder(data.map((s) => s.id))}
           >
             Salvar
           </Button>
-        </div>
-      </div>
-    </ModalTemplate>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

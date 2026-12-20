@@ -1,4 +1,5 @@
 import { ReactComponent as Arrow } from "../../../assets/icons/arrow.svg";
+import { propsDeBotao } from "@/utils/propsDeBotao";
 import { News } from "../../../dtos/news/news";
 
 interface NewsSelectorProps {
@@ -36,7 +37,7 @@ function NewsSelector({ news, selectedIndex, onSelect }: NewsSelectorProps) {
         }`}
         aria-label="Anterior"
       >
-        <Arrow className="w-6 h-6 -rotate-90 fill-grey" />
+        <Arrow className="w-6 h-6 -rotate-90 fill-muted-foreground" />
       </button>
 
       {/* Items */}
@@ -50,28 +51,28 @@ function NewsSelector({ news, selectedIndex, onSelect }: NewsSelectorProps) {
             return (
               <div
                 key={item.id}
-                onClick={() => onSelect(index)}
+                {...propsDeBotao(() => onSelect(index))}
                 className={`
                   w-full px-5 py-3 rounded-lg cursor-pointer
                   transition-all duration-300 ease-in-out
                   flex items-center gap-3
                   ${
                     isSelected
-                      ? "bg-green2 text-white shadow-lg scale-100"
-                      : "bg-grey bg-opacity-30 text-grey hover:bg-opacity-50"
+                      ? "bg-success text-success-foreground shadow-lg scale-100"
+                      : "bg-muted-foreground bg-opacity-30 text-muted-foreground hover:bg-opacity-50"
                   }
                   ${isEdge ? "opacity-50 scale-95" : "opacity-100"}
                 `}
               >
                 <span
-                  className={`text-xs font-mono shrink-0 ${
-                    isSelected ? "text-white/70" : "text-grey/50"
+                  className={`text-caption font-mono shrink-0 ${
+                    isSelected ? "text-white/70" : "text-muted-foreground/50"
                   }`}
                 >
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span
-                  className={`truncate text-sm ${
+                  className={`truncate text-body ${
                     isSelected ? "font-semibold" : "font-normal"
                   }`}
                 >
@@ -92,7 +93,7 @@ function NewsSelector({ news, selectedIndex, onSelect }: NewsSelectorProps) {
         }`}
         aria-label="Próximo"
       >
-        <Arrow className="w-6 h-6 rotate-90 fill-grey" />
+        <Arrow className="w-6 h-6 rotate-90 fill-muted-foreground" />
       </button>
     </div>
   );

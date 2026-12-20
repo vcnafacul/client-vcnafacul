@@ -49,7 +49,7 @@ export function RichTextRenderer({
   maxImageWidth,
 }: RichTextRendererProps) {
   if (!content) {
-    return <span className="text-gray-400">Sem texto</span>;
+    return <span className="text-muted-foreground">Sem texto</span>;
   }
 
   if (contentFormat === "plain") {
@@ -92,7 +92,7 @@ export function RichTextRenderer({
           <AssetImage
             assetId={assetId}
             alt={alt || ""}
-            className="max-w-full rounded"
+            className="max-w-full rounded-sm"
             style={sizeStyle}
             fetchAsset={fetchAsset}
           />
@@ -103,7 +103,7 @@ export function RichTextRenderer({
           src={src}
           alt={alt}
           title={title}
-          className="max-w-full rounded"
+          className="max-w-full rounded-sm"
           style={sizeStyle}
         />
       );

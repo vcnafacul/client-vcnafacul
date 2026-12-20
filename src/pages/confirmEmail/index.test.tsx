@@ -12,7 +12,7 @@ const confirmEmail = vi.hoisted(() => vi.fn());
 vi.mock("@/services/auth/confirmEmail", () => ({ confirmEmail }));
 const tokenLido = vi.hoisted(() => ({ user: {} as Record<string, unknown> }));
 vi.mock("@/utils/jwt", () => ({ jwtDecoded: () => tokenLido }));
-vi.mock("react-toastify", () => ({ toast: { success: vi.fn() } }));
+vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn() } }));
 vi.mock("../../store/auth", () => ({ useAuthStore: () => ({ doAuth: vi.fn() }) }));
 vi.mock("@/hooks/useToastAsync", () => ({
   useToastAsync:

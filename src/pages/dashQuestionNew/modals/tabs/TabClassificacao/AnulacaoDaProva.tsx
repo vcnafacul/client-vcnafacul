@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { AnulacaoInput, AnulacaoNaProva } from "@/dtos/question/anulacao";
 import { anularQuestao, desanularQuestao, ErroDaAnulacao } from "@/services/anulacao/anularQuestao";
 import { useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 
 export const TEXTO_PROVA_APLICADA =
   "Esta prova já tem resultados. A anulação em prova aplicada chega com o recálculo do relatório.";
@@ -75,7 +75,7 @@ export function AnulacaoDaProva({
   // (motivo, justificativa) mora no aviso do topo — `AnuladaEm`.
   if (!podeAnular) return null;
 
-  const pequeno = "h-6 px-2 text-xs";
+  const pequeno = "h-6 px-2 text-caption";
   return (
     <div data-testid="anulacao-da-prova" className="flex flex-wrap justify-end gap-1">
       {anulacao ? (
@@ -91,7 +91,7 @@ export function AnulacaoDaProva({
         <Button
           size="sm"
           variant="outline"
-          className={`${pequeno} text-rose-700 border-rose-300 hover:bg-rose-50 hover:text-rose-800`}
+          className={`${pequeno} text-destructive border-destructive/40 hover:bg-destructive-muted hover:text-destructive`}
           disabled={ocupado}
           onClick={() => setAberto(true)}
         >

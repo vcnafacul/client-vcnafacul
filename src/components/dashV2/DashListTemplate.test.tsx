@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SelectProps } from "@/components/atoms/select";
-import type { ButtonProps } from "@/components/molecules/button";
+import type { FiltroSelectProps } from "@/components/dashV2/FiltroSelect";
+import { escolherOpcao } from "@/test/radix";
+import type { ButtonProps } from "@/components/ui/button";
 import type { CardDash } from "@/components/molecules/cardDash";
 import {
   DashCardContext,
@@ -17,7 +18,6 @@ import {
   type DashListTemplateProps,
 } from "./DashListTemplate";
 import { LINHAS_SKELETON, TEXTO_TENTAR_DE_NOVO } from "./DashTableEmpty";
-import { dashV2 } from "./tokens";
 import type { DashColumn } from "./types";
 
 /**
@@ -169,6 +169,15 @@ describe("DashListTemplate — entities é LEITURA", () => {
 /* -------------------------------------------------------------------------- *
  * Clique na linha.
  * -------------------------------------------------------------------------- */
+
+describe("DashListTemplate — título da página", () => {
+  it("o título da lista é o único h1 da página (tickets/059 §6)", () => {
+    montar(criarContexto({ entities: provas(3) }));
+    const titulos = screen.getAllByRole("heading", { level: 1 });
+    expect(titulos).toHaveLength(1);
+    expect(titulos[0]).toHaveTextContent("Banco de Provas");
+  });
+});
 
 describe("DashListTemplate — clique", () => {
   it("chama onClickCard com cardTransformation(row).id, não com o id cru da entidade", () => {
@@ -418,7 +427,7 @@ describe("DashListTemplate — trocar filtro volta para a página 1", () => {
 
   it("⚠️ mudar um select reposiciona na página 1 e repassa o valor à tela", () => {
     const setState = vi.fn();
-    const selectFiltes: SelectProps[] = [
+    const selectFiltes: FiltroSelectProps[] = [
       {
         options: [
           { id: "", name: "Todos os anos" },
@@ -431,9 +440,7 @@ describe("DashListTemplate — trocar filtro volta para a página 1", () => {
     montar(criarContexto({ entities: provas(40), selectFiltes }), { pageSize: 10 });
 
     irPara("4");
-    fireEvent.change(screen.getByLabelText("Todos os anos"), {
-      target: { value: "2019" },
-    });
+    escolherOpcao(screen.getByRole("combobox", { name: "Todos os anos" }), "2019");
 
     expect(setState).toHaveBeenCalledWith("2019");
     expect(intervalo()).toBe("Mostrando 1–10 de 40");
@@ -492,7 +499,7 @@ describe("DashListTemplate — limpar filtros", () => {
     });
     const { remontar } = montar(contexto);
 
-    expect(screen.getByLabelText("Todos os anos")).toHaveValue("2019");
+    expect(screen.getByRole("combobox", { name: "Todos os anos" })).toHaveTextContent(/^2019$/);
 
     remontar(
       criarContexto({
@@ -501,7 +508,7 @@ describe("DashListTemplate — limpar filtros", () => {
       }),
     );
 
-    expect(screen.getByLabelText("Todos os anos")).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: "Todos os anos" })).toHaveTextContent(/^Todos os anos$/);
   });
 });
 
@@ -571,7 +578,7 @@ describe("DashListTemplate — estados", () => {
   it("loading mostra skeleton, não tela em branco nem rodapé do estado anterior", () => {
     montar(criarContexto({ entities: [] }), { state: "loading" });
 
-    expect(screen.getAllByTestId("dash-table-skeleton-row")).toHaveLength(
+    expect(screen.getAllByTestId("table-skeleton-row")).toHaveLength(
       LINHAS_SKELETON,
     );
     expect(screen.queryByTestId("dash-list-vazio")).toBeNull();
@@ -612,29 +619,27 @@ describe("DashListTemplate — drop-in sobre o contexto do V1", () => {
   it("sem actions, os buttons do contexto viram a barra de ações", () => {
     const sincronizar = vi.fn();
     const buttons: ButtonProps[] = [
-      { children: "Relatorio Sync", typeStyle: "secondary", onClick: vi.fn() },
-      { children: "Sincronizar", typeStyle: "primary", onClick: sincronizar },
-      { children: "Limpar filtros", typeStyle: "refused", onClick: vi.fn() },
+      { children: "Relatorio Sync", variant: "outline", onClick: vi.fn() },
+      { children: "Sincronizar", variant: "primary", onClick: sincronizar },
+      { children: "Excluir selecionadas", variant: "destructive", onClick: vi.fn() },
     ];
     montar(criarContexto({ entities: provas(3), buttons }));
 
     const barra = screen.getByTestId("dash-toolbar");
     const primaria = within(barra).getByRole("button", { name: "Sincronizar" });
-    expect(primaria.className).toContain(dashV2.action.primary);
+    expect(primaria.className).toContain("bg-cta text-cta-foreground");
     fireEvent.click(primaria);
     expect(sincronizar).toHaveBeenCalledTimes(1);
 
-    // ⚠️ "Limpar filtros" como ação destrutiva é o retrato fiel do V1 — o
-    // fallback traduz o `typeStyle`, ele não conserta a classificação. É o
-    // ticket `06` que reclassifica à mão.
+    // O fallback traduz o `variant` do botão: `destructive` vira ação destrutiva.
     expect(
-      within(barra).getByRole("button", { name: "Limpar filtros" }).className,
-    ).toContain(dashV2.action.destructive);
+      within(barra).getByRole("button", { name: "Excluir selecionadas" }).className,
+    ).toContain("bg-destructive text-destructive-foreground");
   });
 
   it("actions explícitas desligam o fallback por inteiro", () => {
     const buttons: ButtonProps[] = [
-      { children: "Do contexto", typeStyle: "primary", onClick: vi.fn() },
+      { children: "Do contexto", variant: "primary", onClick: vi.fn() },
     ];
     montar(criarContexto({ entities: provas(3), buttons }), {
       actions: { primary: { id: "nova", label: "Nova prova", onClick: vi.fn() } },
@@ -697,7 +702,7 @@ describe("DashListTemplate — drop-in sobre o contexto do V1", () => {
 
   it("os filtros próprios da tela entram na faixa, ao lado dos selects", () => {
     montar(criarContexto({ entities: provas(3) }), {
-      filters: <label data-testid="so-com-gabarito">Só com gabarito</label>,
+      filters: <span data-testid="so-com-gabarito">Só com gabarito</span>,
     });
     expect(
       within(screen.getByTestId("dash-filter-bar")).getByTestId("so-com-gabarito"),

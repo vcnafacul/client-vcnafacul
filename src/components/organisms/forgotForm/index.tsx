@@ -4,8 +4,7 @@ import { caminhoDeVolta, comVoltar } from "@/utils/caminhoDeVolta";
 import { useLocation, useNavigate } from "react-router-dom";
 import { LOGIN_PATH } from "../../../routes/path";
 import { Forgot } from "../../../services/auth/forgot";
-import Text from "../../atoms/text";
-import { FormFieldInput } from "../../molecules/formField";
+import type { FormFieldInput } from "@/components/formulario/tipos";
 import FormSubmit from "../formSubmit";
 
 export interface ForgotFormProps {
@@ -48,12 +47,12 @@ export function ForgotForm({
   };
 
   return (
-    <div className="w-full h-[calc(100vh-88px)] flex justify-start items-center flex-col mx-auto">
+    <div className="w-full h-[calc(100vh-theme(spacing.header))] flex justify-start items-center flex-col mx-auto">
       <div className="mt-20 max-w-[500px] flex flex-col items-center">
-        <Text size="secondary">{title}</Text>
-        <Text size="quaternary" className="text-orange my-5">
+        <h1 className="text-h1 text-foreground mb-6 text-center">{title}</h1>
+        <p className="text-body text-foreground text-center my-5">
           {subtitle}
-        </Text>
+        </p>
         <FormSubmit
           className="w-full my-4 flex flex-col gap-4"
           formFields={formData}

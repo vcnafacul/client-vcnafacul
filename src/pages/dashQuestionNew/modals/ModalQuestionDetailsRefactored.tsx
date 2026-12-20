@@ -1,8 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import type { InfosDaQuestao } from "@/pages/dashQuestionNew/modals/tabs/TabClassificacao/types";
 import { podeEditarQuestao } from "../permissoesDoBanco";
 import { Question } from "@/dtos/question/questionDTO";
 import { useToastAsync } from "@/hooks/useToastAsync";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { getQuestionById } from "@/services/question/getQuestionById";
 
 import { useAuthStore } from "@/store/auth";
@@ -13,7 +14,16 @@ import { AcoesDaQuestao } from "../components/AcoesDaQuestao";
 import { AbaLinhagem } from "../components/AbaLinhagem";
 import { NavegacaoDaLista } from "../components/NavegacaoDaLista";
 import { TrilhaDaLinhagem } from "../components/TrilhaDaLinhagem";
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { TabClassificacao } from "./tabs/TabClassificacao";
 import { TabConteudo } from "./tabs/TabConteudo";
 import { TabAlternativas } from "./tabs/TabAlternativas";
@@ -28,7 +38,7 @@ interface ModalQuestionDetailsRefactoredProps {
   isOpen: boolean;
   onClose: () => void;
   questionId: string | null;
-  infos: any;
+  infos: InfosDaQuestao | null;
   /**
    * Abre outra questão no mesmo modal (card 25).
    *
@@ -168,16 +178,16 @@ export function ModalQuestionDetailsRefactored({
             id: "error",
             children: (
               <div className="flex flex-col items-center justify-center p-12 text-center h-full">
-                <div className="text-6xl mb-4">⚠️</div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                <div className="text-h1 mb-4">⚠️</div>
+                <h3 className="text-h2 font-bold text-foreground mb-2">
                   Erro ao carregar questão
                 </h3>
-                <p className="text-gray-600 mb-6">
+                <p className="text-muted-foreground mb-6">
                   {error || "Não foi possível carregar os dados da questão"}
                 </p>
                 <button
                   onClick={onClose}
-                  className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition"
                 >
                   Fechar
                 </button>
@@ -235,7 +245,7 @@ function ModalContent({
   onClose: () => void;
   question: Question;
   canEdit: boolean;
-  infos: any;
+  infos: InfosDaQuestao | null;
   token: string;
   refreshQuestion: () => void;
   /** Abre outra questão no mesmo modal — "ver original" e "ver cópias". */
@@ -298,9 +308,9 @@ function ModalContent({
       const bloco = document.getElementById(ancoraDoCampo(pendencia.campo));
       if (!bloco) return;
       bloco.scrollIntoView({ behavior: "smooth", block: "center" });
-      bloco.classList.add("ring-2", "ring-rose-400", "rounded-md");
+      bloco.classList.add("ring-2", "ring-destructive", "rounded-md");
       setTimeout(
-        () => bloco.classList.remove("ring-2", "ring-rose-400", "rounded-md"),
+        () => bloco.classList.remove("ring-2", "ring-destructive", "rounded-md"),
         2000,
       );
       bloco
@@ -460,21 +470,37 @@ function ModalContent({
       em "Classificação" sem ter decidido.
     */}
     {navegacaoPendente && (
-      <ModalConfirmCancel
-        isOpen
-        text="Descartar as alterações?"
-        handleClose={() => setNavegacaoPendente(null)}
-        handleConfirm={() => {
-          const acao = navegacaoPendente;
-          setNavegacaoPendente(null);
-          acao();
+      <AlertDialog
+        open={true}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            setNavegacaoPendente(null);
+          }
         }}
       >
-        <p className="text-sm text-gray-700">
-          Você está editando esta questão. Sair agora descarta o que não foi
-          salvo.
-        </p>
-      </ModalConfirmCancel>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Descartar as alterações?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você está editando esta questão. Sair agora descarta o que não foi
+              salvo.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                const acao = navegacaoPendente;
+                setNavegacaoPendente(null);
+                acao();
+              }}
+            >
+              Descartar alterações
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     )}
 
     {conteudoForm.escolhaPendente && (

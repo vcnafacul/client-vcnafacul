@@ -1,9 +1,16 @@
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import { Box, IconButton, Tooltip } from "@mui/material";
-import { FiEye, FiEdit3 } from "react-icons/fi";
+import { toast } from "@/lib/toast";
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Eye, Edit3 } from "lucide-react";
 import { useAuthStore } from "@/store/auth";
 import { EssayListItem, EssayTheme } from "@/dtos/essay";
 import { getAllEssays, getMyCursinhoEssays, getThemes } from "@/services/essay";
@@ -80,21 +87,21 @@ export default function EssayReviewList({ mode }: Props) {
       : "Redações do Cursinho";
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto">
-      <h1 className="text-2xl font-bold text-marine mb-6">{title}</h1>
+    <PageShell className="max-w-6xl">
+      <PageHeader title={title} />
 
       {/* Filters */}
       <div className="flex gap-2 sm:gap-4 mb-4 flex-wrap">
         <input
           type="text"
           placeholder="Buscar por nome ou email..."
-          className="border rounded-lg px-3 py-2 text-sm flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[200px]"
+          className="border rounded-lg px-3 py-2 text-body flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[200px]"
           onChange={(e) =>
             setFilters((f) => ({ ...f, search: e.target.value || undefined }))
           }
         />
         <select
-          className="border rounded-lg px-3 py-2 text-sm w-full sm:w-auto max-w-full"
+          className="border rounded-lg px-3 py-2 text-body w-full sm:w-auto max-w-full"
           onChange={(e) =>
             setFilters((f) => ({ ...f, themeId: e.target.value || undefined }))
           }
@@ -107,7 +114,7 @@ export default function EssayReviewList({ mode }: Props) {
           ))}
         </select>
         <select
-          className="border rounded-lg px-3 py-2 text-sm w-full sm:w-auto"
+          className="border rounded-lg px-3 py-2 text-body w-full sm:w-auto"
           onChange={(e) =>
             setFilters((f) => ({ ...f, status: e.target.value || undefined }))
           }
@@ -121,7 +128,7 @@ export default function EssayReviewList({ mode }: Props) {
       {loading ? (
         <div className="text-center py-6">Carregando...</div>
       ) : essays.length === 0 ? (
-        <div className="text-center py-6 text-grey">
+        <div className="text-center py-6 text-muted-foreground">
           Nenhuma redação encontrada.
         </div>
       ) : (
@@ -137,9 +144,9 @@ export default function EssayReviewList({ mode }: Props) {
                   <p className="font-semibold break-words">
                     {e.user.firstName} {e.user.lastName}
                   </p>
-                  <p className="text-xs text-grey break-all">{e.user.email}</p>
-                  <p className="text-sm break-words">{e.theme.title}</p>
-                  <p className="text-xs text-grey">
+                  <p className="text-caption text-muted-foreground break-all">{e.user.email}</p>
+                  <p className="text-body break-words">{e.theme.title}</p>
+                  <p className="text-caption text-muted-foreground">
                     {STATUS_LABELS[e.status] ?? e.status}
                     {e.submittedAt &&
                       ` · enviada em ${new Date(e.submittedAt).toLocaleDateString("pt-BR")}`}
@@ -148,14 +155,14 @@ export default function EssayReviewList({ mode }: Props) {
                   <div className="flex gap-2 pt-2 mt-1 border-t">
                     <button
                       onClick={() => navigate(`${detailBasePath}/${e.id}/ver`)}
-                      className="flex-1 h-10 border border-marine text-marine rounded-lg text-sm font-medium"
+                      className="flex-1 h-10 border border-primary text-foreground rounded-lg text-body font-medium"
                     >
                       Ver
                     </button>
                     {podeRevisar(e) && (
                       <button
                         onClick={() => navigate(`${detailBasePath}/${e.id}`)}
-                        className="flex-1 h-10 bg-marine text-white rounded-lg text-sm font-medium"
+                        className="flex-1 h-10 bg-primary text-primary-foreground rounded-lg text-body font-medium"
                       >
                         Revisar
                       </button>
@@ -167,59 +174,63 @@ export default function EssayReviewList({ mode }: Props) {
           ) : (
           <div className="border rounded-lg overflow-hidden">
             <table className="w-full">
-              <thead className="bg-gray-50">
+              <thead className="bg-page">
                 <tr>
-                  <th className="text-left p-3 text-sm font-semibold text-grey">Estudante</th>
-                  <th className="text-left p-3 text-sm font-semibold text-grey">Email</th>
-                  <th className="text-left p-3 text-sm font-semibold text-grey">Tema</th>
-                  <th className="text-left p-3 text-sm font-semibold text-grey">Data envio</th>
-                  <th className="text-left p-3 text-sm font-semibold text-grey">Status</th>
-                  <th className="text-left p-3 text-sm font-semibold text-grey">Reviews</th>
-                  <th className="text-left p-3 text-sm font-semibold text-grey">Ações</th>
+                  <th className="text-left p-3 text-body font-semibold text-muted-foreground">Estudante</th>
+                  <th className="text-left p-3 text-body font-semibold text-muted-foreground">Email</th>
+                  <th className="text-left p-3 text-body font-semibold text-muted-foreground">Tema</th>
+                  <th className="text-left p-3 text-body font-semibold text-muted-foreground">Data envio</th>
+                  <th className="text-left p-3 text-body font-semibold text-muted-foreground">Status</th>
+                  <th className="text-left p-3 text-body font-semibold text-muted-foreground">Reviews</th>
+                  <th className="text-left p-3 text-body font-semibold text-muted-foreground">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {essays.map((e) => (
-                  <tr key={e.id} className="border-t hover:bg-gray-50">
-                    <td className="p-3 text-sm">
+                  <tr key={e.id} className="border-t hover:bg-page">
+                    <td className="p-3 text-body">
                       {e.user.firstName} {e.user.lastName}
                     </td>
-                    <td className="p-3 text-sm text-grey">{e.user.email}</td>
-                    <td className="p-3 text-sm">{e.theme.title}</td>
-                    <td className="p-3 text-sm text-grey">
+                    <td className="p-3 text-body text-muted-foreground">{e.user.email}</td>
+                    <td className="p-3 text-body">{e.theme.title}</td>
+                    <td className="p-3 text-body text-muted-foreground">
                       {e.submittedAt
                         ? new Date(e.submittedAt).toLocaleDateString("pt-BR")
                         : "-"}
                     </td>
-                    <td className="p-3 text-sm">
+                    <td className="p-3 text-body">
                       {STATUS_LABELS[e.status] ?? e.status}
                     </td>
-                    <td className="p-3 text-sm font-bold text-marine">
+                    <td className="p-3 text-body font-bold text-foreground">
                       {e.reviews?.length ?? 0}
                     </td>
                     <td className="p-3">
-                      <Box className="flex gap-1">
-                        <Tooltip title="Ver redação" arrow>
-                          <IconButton
-                            size="small"
+                      <div className="flex gap-1">
+                        <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label="Ver redação"
                             onClick={() => navigate(`${detailBasePath}/${e.id}/ver`)}
-                            sx={{ color: "primary.main" }}
+                            className="text-primary"
                           >
-                            <FiEye className="h-4 w-4" />
-                          </IconButton>
-                        </Tooltip>
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger><TooltipContent>Ver redação</TooltipContent></Tooltip></TooltipProvider>
                         {podeRevisar(e) && (
-                          <Tooltip title="Revisar" arrow>
-                            <IconButton
-                              size="small"
+                          <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              aria-label="Revisar"
                               onClick={() => navigate(`${detailBasePath}/${e.id}`)}
-                              sx={{ color: "warning.main" }}
+                              className="text-warning"
                             >
-                              <FiEdit3 className="h-4 w-4" />
-                            </IconButton>
-                          </Tooltip>
+                              <Edit3 className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger><TooltipContent>Revisar</TooltipContent></Tooltip></TooltipProvider>
                         )}
-                      </Box>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -234,17 +245,17 @@ export default function EssayReviewList({ mode }: Props) {
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="px-3 py-1 h-10 sm:h-auto border rounded disabled:opacity-50"
+                className="px-3 py-1 h-10 sm:h-auto border rounded-sm disabled:opacity-50"
               >
                 Anterior
               </button>
-              <span className="px-3 py-1 text-sm">
+              <span className="px-3 py-1 text-body">
                 {page} / {totalPages}
               </span>
               <button
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
-                className="px-3 py-1 h-10 sm:h-auto border rounded disabled:opacity-50"
+                className="px-3 py-1 h-10 sm:h-auto border rounded-sm disabled:opacity-50"
               >
                 Próximo
               </button>
@@ -252,6 +263,6 @@ export default function EssayReviewList({ mode }: Props) {
           )}
         </>
       )}
-    </div>
+    </PageShell>
   );
 }

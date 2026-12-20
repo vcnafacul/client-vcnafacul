@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useHomeContext } from "../../../context/homeContext";
-import Text from "../../atoms/text";
 import Selector from "../../molecules/selector";
 import FeatureSkeleton from "../featuresSkeleton";
 import "./styles.css";
@@ -40,11 +39,11 @@ function Features() {
     features.items[activeTab]?.Home_Features_Item_id;
   return (
     <div className=" text-center  overflow-hidden flex items-center flex-col">
-      <Text size="secondary" className="mt-2">
+      <h2 className="text-h1 text-foreground mb-6 text-center mt-2">
         {features!.title}
-      </Text>
+      </h2>
       {features.description && (
-        <p className="text-marine mb-6 text-center text-base md:text-xl leading-6 md:leading-9">
+        <p className="text-foreground mb-6 text-center text-prose leading-6 md:leading-9">
           {features.description}
         </p>
       )}
@@ -58,12 +57,13 @@ function Features() {
           activeTab={activeTab}
         />
         <img
-          className="object-cover object-center w-full max-w-[653px] aspect-video rounded
+          className="object-cover object-center w-full max-w-[653px] aspect-video rounded-sm
           md:text-center md:my-0 mx-10 transition duration-500 ease-linear"
           src={feature?.image as string}
+          alt={feature?.title ?? ""}
         />
         {feature?.description && (
-          <p className="description text-sm text-gray-500 mt-3 mx-10 md:max-w-[623px] md:text-center">
+          <p className="description text-body text-muted-foreground mt-3 mx-10 md:max-w-[623px] md:text-center">
             {feature.description}
           </p>
         )}

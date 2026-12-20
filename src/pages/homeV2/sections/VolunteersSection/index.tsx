@@ -1,4 +1,5 @@
 // client-vcnafacul/src/pages/homeV2/sections/VolunteersSection/index.tsx
+import { palette } from "@/lib/palette";
 import { SectionComponent } from "../../../../components/templates/homeSection/Section.types";
 import { Volunteer } from "../../adapters/volunteersAdapter";
 import { useIsMobile } from "../../../../lib/motion/motionPreference";
@@ -25,7 +26,8 @@ export const VolunteersSection: React.FC<
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-2xl bg-[#da005a22] aspect-square animate-pulse"
+            className="rounded-2xl aspect-square animate-pulse"
+            style={{ background: palette.pink[50] }}
           />
         ))}
       </div>
@@ -34,8 +36,8 @@ export const VolunteersSection: React.FC<
   return (
     <>
       <div className="container mx-auto px-4 mb-10 text-center">
-        <p className="home-section__eyebrow mb-3">{eyebrow}</p>
-        <h2 className="text-3xl md:text-5xl font-extrabold leading-tight [text-wrap:balance]">
+        <p className="text-overline text-highlight mb-3">{eyebrow}</p>
+        <h2 className="text-display [text-wrap:balance]">
           {title}
         </h2>
       </div>

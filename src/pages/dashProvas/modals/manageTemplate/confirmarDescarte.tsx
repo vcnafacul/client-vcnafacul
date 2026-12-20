@@ -1,5 +1,6 @@
 import { useState } from "react";
-import Button from "../../../../components/molecules/button";
+import { Button } from "@/components/ui/button";
+import { DialogTitle } from "@/components/ui/dialog";
 import { useToastAsync } from "../../../../hooks/useToastAsync";
 import { descartarRascunho } from "../../../../services/caderno/template/descartarRascunho";
 
@@ -33,27 +34,29 @@ function ConfirmarDescarte({
   };
 
   return (
-    <div className="p-6">
-      <h2 className="mb-4 text-xl font-semibold text-gray-900">
-        Descartar rascunho
-      </h2>
-      <p className="text-sm text-gray-700">
+    <div>
+      <DialogTitle asChild>
+        <h2 className="pr-0 mb-4 text-h2 font-semibold text-foreground">
+          Descartar rascunho
+        </h2>
+      </DialogTitle>
+      <p className="text-body text-foreground">
         O zip enviado se perde e não dá para trazer de volta — só subindo o
         projeto do Overleaf outra vez.
       </p>
-      <p className="mt-1 text-sm text-gray-500">
+      <p className="mt-1 text-body text-muted-foreground">
         {versaoNoAr === null
           ? "A versão publicada não muda: continua não havendo nenhuma."
           : `A versão publicada não muda: as provas seguem saindo com a v${versaoNoAr}.`}
       </p>
 
       <div className="mt-6 flex justify-end gap-3">
-        <Button typeStyle="refused" size="small" onClick={onCancel}>
+        <Button variant="outline" size="sm" onClick={onCancel}>
           Cancelar
         </Button>
         <Button
-          typeStyle="primary"
-          size="small"
+          variant="destructive"
+          size="sm"
           disabled={descartando}
           onClick={handleDescartar}
         >

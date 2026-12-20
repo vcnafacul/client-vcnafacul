@@ -1,5 +1,12 @@
-import ModalTemplate from "@/components/templates/modalTemplate";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   cancelarConvite,
   criarConvite,
@@ -9,23 +16,22 @@ import {
   type ConviteDoCursinho,
 } from "@/services/prepCourse/conviteColaborador";
 import { useAuthStore } from "@/store/auth";
-import { IconButton } from "@mui/material";
-import Tooltip from "@mui/material/Tooltip";
-import { useCallback, useEffect, useState } from "react";
 import {
-  IoArrowUndoOutline,
-  IoCheckmarkSharp,
-  IoCloseCircleOutline,
-  IoPaperPlaneOutline,
-} from "react-icons/io5";
-import { toast } from "react-toastify";
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useCallback, useEffect, useState } from "react";
+import { Check, CircleX, Send, Undo2 } from "lucide-react";
+import { toast } from "@/lib/toast";
 import { AVISO_REENVIAR, dataCurta, textoDaSituacao } from "./textosDosConvites";
 
 const COR_DA_SITUACAO: Record<ConviteDoCursinho["situacao"], string> = {
-  pendente: "bg-amber-100 text-amber-800",
-  aceito: "bg-green-100 text-green-800",
-  expirado: "bg-gray-100 text-gray-600",
-  cancelado: "bg-red-100 text-red-700",
+  pendente: "bg-warning-muted text-foreground",
+  aceito: "bg-success-muted text-foreground",
+  expirado: "bg-muted text-muted-foreground",
+  cancelado: "bg-destructive-muted text-destructive",
 };
 
 interface Funcao {
@@ -107,25 +113,22 @@ export function ModalConvites({
   };
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="bg-white p-4 sm:p-6 rounded-md w-full max-w-[59rem]"
-    >
-      <div data-modal-convites className="flex w-full flex-col gap-5">
-        <header className="text-center">
-          <h2 className="text-lg font-bold text-marine">Convites de colaborador</h2>
-          <p className="text-sm text-gray-500">
+    <Dialog open={isOpen} onOpenChange={(aberto) => !aberto && handleClose()}>
+      {/* tickets/059 D21: era max-w-[59rem] (944px), então `full`. R32: tem formulário, clicar fora não fecha. */}
+      <DialogContent size="full" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>Convites de colaborador</DialogTitle>
+          <DialogDescription>
             Convide por email já escolhendo a função. O convite vale 7 dias.
-          </p>
-        </header>
-
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody data-modal-convites className="flex flex-col gap-5">
         <form
           data-novo-convite
           onSubmit={convidar}
-          className="grid gap-3 rounded-md border bg-gray-50 p-4 sm:grid-cols-[1fr_14rem_auto] sm:items-end"
+          className="grid gap-3 rounded-md border bg-page p-4 sm:grid-cols-[1fr_14rem_auto] sm:items-end"
         >
-          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+          <label className="flex flex-col gap-1 text-caption font-medium text-muted-foreground">
             Email
             <input
               data-email
@@ -134,17 +137,17 @@ export function ModalConvites({
               placeholder="nome@exemplo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-10 rounded-md border bg-white px-3 text-sm"
+              className="h-10 rounded-md border bg-white px-3 text-body"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+          <label className="flex flex-col gap-1 text-caption font-medium text-muted-foreground">
             Função
             <select
               data-funcao
               required
               value={roleId}
               onChange={(e) => setRoleId(e.target.value)}
-              className="h-10 rounded-md border bg-white px-2 text-sm"
+              className="h-10 rounded-md border bg-white px-2 text-body"
             >
               <option value="">Escolha a função</option>
               {funcoes.map((f) => (
@@ -164,15 +167,15 @@ export function ModalConvites({
         </form>
 
         {carregando ? (
-          <p className="text-sm text-gray-500">Carregando…</p>
+          <p className="text-body text-muted-foreground">Carregando…</p>
         ) : convites.length === 0 ? (
-          <p data-sem-convites className="py-6 text-center text-sm text-gray-600">
+          <p data-sem-convites className="py-6 text-center text-body text-muted-foreground">
             Nenhum convite enviado ainda.
           </p>
         ) : (
           <div className="max-h-[50vh] overflow-auto">
-            <table data-lista-convites className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-white text-xs uppercase tracking-wide text-gray-500">
+            <table data-lista-convites className="w-full text-left text-body">
+              <thead className="sticky top-0 bg-white text-caption uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Convidado</th>
                   <th className="px-3 py-2 font-semibold">Função</th>
@@ -184,10 +187,10 @@ export function ModalConvites({
                 {convites.map((c) => (
                   <tr key={c.id} data-convite={c.id} className="border-t align-middle">
                     <td className="max-w-[18rem] px-3 py-3">
-                      <p className="truncate font-medium text-gray-900" title={c.email}>
+                      <p className="truncate font-medium text-foreground" title={c.email}>
                         {c.email}
                       </p>
-                      <p className="truncate text-xs text-gray-500">
+                      <p className="truncate text-caption text-muted-foreground">
                         por {c.convidadoPor} · em {dataCurta(c.createdAt)}
                       </p>
                     </td>
@@ -203,7 +206,7 @@ export function ModalConvites({
                               "Função do convite alterada.",
                             )
                           }
-                          className="h-9 w-full min-w-[9rem] rounded-md border bg-white px-2 text-sm"
+                          className="h-9 w-full min-w-[9rem] rounded-md border bg-white px-2 text-body"
                         >
                           {funcoes.map((f) => (
                             <option key={f.id} value={f.id}>
@@ -218,7 +221,7 @@ export function ModalConvites({
                     <td className="px-3 py-3">
                       <span
                         data-situacao
-                        className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${COR_DA_SITUACAO[c.situacao]}`}
+                        className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-caption font-medium ${COR_DA_SITUACAO[c.situacao]}`}
                       >
                         {textoDaSituacao(c)}
                       </span>
@@ -227,10 +230,12 @@ export function ModalConvites({
                       {c.situacao === "pendente" &&
                         (confirmarCancelar === c.id ? (
                           <>
-                            <Tooltip title="Confirmar cancelamento">
-                              <IconButton
-                                size="small"
-                                color="error"
+                            <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label="Confirmar cancelamento"
+                                className="text-destructive"
                                 data-confirmar-cancelar={c.id}
                                 onClick={async () => {
                                   setConfirmarCancelar(null);
@@ -240,23 +245,27 @@ export function ModalConvites({
                                   );
                                 }}
                               >
-                                <IoCheckmarkSharp />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Manter convite">
-                              <IconButton
-                                size="small"
+                                <Check size="1em" />
+                              </Button>
+                            </TooltipTrigger><TooltipContent>Confirmar cancelamento</TooltipContent></Tooltip></TooltipProvider>
+                            <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label="Manter convite"
                                 onClick={() => setConfirmarCancelar(null)}
                               >
-                                <IoArrowUndoOutline />
-                              </IconButton>
-                            </Tooltip>
+                                <Undo2 size="1em" />
+                              </Button>
+                            </TooltipTrigger><TooltipContent>Manter convite</TooltipContent></Tooltip></TooltipProvider>
                           </>
                         ) : (
                           <>
-                            <Tooltip title={AVISO_REENVIAR}>
-                              <IconButton
-                                size="small"
+                            <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label={AVISO_REENVIAR}
                                 data-reenviar={c.id}
                                 onClick={() =>
                                   agir(
@@ -265,18 +274,20 @@ export function ModalConvites({
                                   )
                                 }
                               >
-                                <IoPaperPlaneOutline />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Cancelar convite">
-                              <IconButton
-                                size="small"
+                                <Send size="1em" />
+                              </Button>
+                            </TooltipTrigger><TooltipContent>{AVISO_REENVIAR}</TooltipContent></Tooltip></TooltipProvider>
+                            <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label="Cancelar convite"
                                 data-cancelar={c.id}
                                 onClick={() => setConfirmarCancelar(c.id)}
                               >
-                                <IoCloseCircleOutline />
-                              </IconButton>
-                            </Tooltip>
+                                <CircleX size="1em" />
+                              </Button>
+                            </TooltipTrigger><TooltipContent>Cancelar convite</TooltipContent></Tooltip></TooltipProvider>
                           </>
                         ))}
                     </td>
@@ -286,7 +297,8 @@ export function ModalConvites({
             </table>
           </div>
         )}
-      </div>
-    </ModalTemplate>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,13 +1,12 @@
 import HeaderSimulate from "../../components/molecules/headerSimulate";
 import { QuestionBoxStatus } from "../../enums/simulado/questionBoxStatus";
 
-import Text from "../../components/atoms/text";
-import Button from "../../components/molecules/button";
+import { Button } from "@/components/ui/button";
 
 import { useModals } from "@/hooks/useModal";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { ReactComponent as Report } from "../../assets/icons/warning.svg";
 import Alternative from "../../components/atoms/alternative";
 import ModalImage from "../../components/atoms/modalImage";
@@ -112,7 +111,7 @@ function Simulate() {
         buttons: [
           {
             onClick: () => setTryFinish(false),
-            type: "secondary",
+            variant: "outline",
             children: "Nao",
           },
           {
@@ -133,7 +132,7 @@ function Simulate() {
           },
           {
             onClick: () => setReportModal(true),
-            type: "secondary",
+            variant: "outline",
             children: (
               <div className="flex items-center gap-2">
                 <span>Reportar problema</span>
@@ -151,7 +150,7 @@ function Simulate() {
         buttons: [
           {
             onClick: () => setTryFinish(false),
-            type: "secondary",
+            variant: "outline",
             children: (
               <div className="flex items-center gap-2 justify-center">
                 <span>Reportar problema</span>
@@ -164,7 +163,7 @@ function Simulate() {
               setQuestionProblem(false);
               modals.modalReportProblem.open();
             },
-            type: "secondary",
+            variant: "outline",
             children: (
               <div className="flex items-center gap-2 justify-center">
                 <span>Reportar questão</span>
@@ -209,7 +208,6 @@ function Simulate() {
       />
     );
   }, [
-    modals.modalReportProblem.isOpen,
     questionProblem,
     questionSelected._id,
     questionSelected.numero,
@@ -224,7 +222,7 @@ function Simulate() {
         image={questionImageUrl}
       />
     );
-  }, [modals.modalImage.isOpen, questionImageUrl, modals.modalImage]);
+  }, [questionImageUrl, modals.modalImage]);
 
   useEffect(() => {
     if (data.questions.length === 0) {
@@ -293,12 +291,9 @@ function Simulate() {
           expandedPhoto={() => modals.modalImage.open()}
           alternative={
             <div className="flex flex-wrap items-center justify-center gap-4">
-              <Text
-                size="secondary"
-                className="m-0 text-orange w-60 text-start"
-              >
+              <p className="text-prose text-foreground font-semibold w-60 text-start m-0">
                 {simulateData.alternativeText}
-              </Text>
+              </p>
               <div className="flex gap-4">
                 {Alternatives.map((alt, index) => (
                   <Alternative
@@ -316,19 +311,18 @@ function Simulate() {
             // No celular: Confirmar em cima, largura toda; Voltar | Pular embaixo.
             <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:items-center sm:justify-center sm:gap-4">
               <Button
-                onClick={priorQuestion}
-                typeStyle="secondary"
+                onClick={priorQuestion} variant="outline" size="lg"
                 className="w-full sm:w-44"
               >
                 Voltar
               </Button>
-              <Button onClick={nextQuestion} className="w-full sm:w-44">
+              <Button variant="primary" size="lg" onClick={nextQuestion} className="w-full sm:w-44">
                 Pular
               </Button>
-              <Button
+              <Button variant="cta" size="lg"
                 onClick={confirmQuestion}
                 disabled={questionSelected.answered === undefined}
-                className="col-span-2 order-first sm:order-none transition-all duration-300 bg-lightGreen border-lightGreen w-full sm:w-44 hover:border-green2 hover:bg-green2"
+                className="col-span-2 order-first sm:order-none transition-all duration-300 w-full sm:w-44"
               >
                 Confirmar
               </Button>

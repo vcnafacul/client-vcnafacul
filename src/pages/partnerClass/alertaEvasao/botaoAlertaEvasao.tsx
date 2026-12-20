@@ -1,6 +1,6 @@
-import { Button } from "@mui/material";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { MdWarningAmber } from "react-icons/md";
+import { TriangleAlert } from "lucide-react";
 import { AlertaEvasaoModal } from "./alertaEvasaoModal";
 
 /** Botão + modal do alerta de risco de evasão (tickets/054, card 03). */
@@ -9,12 +9,12 @@ export function BotaoAlertaEvasao({ fullWidth }: { fullWidth?: boolean }) {
   return (
     <>
       <Button
-        variant="outlined"
-        color="primary"
-        startIcon={<MdWarningAmber />}
+        type="button"
+        variant="outline"
         onClick={() => setAberto(true)}
-        fullWidth={fullWidth}
+        className={fullWidth ? "w-full" : undefined}
       >
+        <TriangleAlert aria-hidden="true" />
         Alerta de evasão
       </Button>
       {aberto && (

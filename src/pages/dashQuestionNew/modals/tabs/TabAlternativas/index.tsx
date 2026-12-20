@@ -25,7 +25,10 @@ interface TabAlternativasProps {
   token?: string;
 }
 
-const alternativas: { letra: AlternativaLetra; campo: string }[] = [
+const alternativas: {
+  letra: AlternativaLetra;
+  campo: `textoAlternativa${AlternativaLetra}`;
+}[] = [
   { letra: "A", campo: "textoAlternativaA" },
   { letra: "B", campo: "textoAlternativaB" },
   { letra: "C", campo: "textoAlternativaC" },
@@ -48,11 +51,11 @@ export function TabAlternativas({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Alternativas</CardTitle>
+          <CardTitle className="text-h3">Alternativas</CardTitle>
         </CardHeader>
         <CardContent id={ancoraDoCampo("alternativa")} className="space-y-3 scroll-mt-28">
           {alternativas.map((alt) => {
-            const textoAlternativa = form.watch(alt.campo as any);
+            const textoAlternativa = form.watch(alt.campo);
             const isCorreta = respostaCorreta === alt.letra;
 
             return (
@@ -61,16 +64,16 @@ export function TabAlternativas({
                 id={ancoraDoCampo(alt.campo)}
                 className={`scroll-mt-28 p-4 rounded-lg border-2 transition-all ${
                   isCorreta
-                    ? "bg-green-50 border-green-400 shadow-sm"
-                    : "bg-gray-50 border-gray-200"
+                    ? "bg-success-muted border-success shadow-sm"
+                    : "bg-page border-border"
                 }`}
               >
                 {!isEditing ? (
                   <div className="flex gap-3">
                     <div className="flex items-start gap-3 flex-1">
                       <span
-                        className={`font-bold text-lg min-w-[32px] ${
-                          isCorreta ? "text-green-600" : "text-gray-600"
+                        className={`font-bold text-h3 min-w-[32px] ${
+                          isCorreta ? "text-success" : "text-muted-foreground"
                         }`}
                       >
                         {alt.letra})
@@ -86,7 +89,7 @@ export function TabAlternativas({
                     {isCorreta && (
                       <Badge
                         variant="default"
-                        className="bg-green-600 hover:bg-green-700"
+                        className="bg-success hover:bg-success/90"
                       >
                         Correta
                       </Badge>
@@ -95,7 +98,7 @@ export function TabAlternativas({
                 ) : (
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-lg text-gray-700 min-w-[24px]">
+                      <span className="font-bold text-h3 text-foreground min-w-[24px]">
                         {alt.letra})
                       </span>
                       <div className="flex items-center gap-2">
@@ -109,13 +112,13 @@ export function TabAlternativas({
                               id={`radio-${alt.letra}`}
                               checked={field.value === alt.letra}
                               onChange={(e) => field.onChange(e.target.value)}
-                              className="w-4 h-4 text-primary focus:ring-primary cursor-pointer"
+                              className="w-4 h-4 text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
                             />
                           )}
                         />
                         <Label
                           htmlFor={`radio-${alt.letra}`}
-                          className="text-sm text-gray-600 cursor-pointer"
+                          className="text-body text-muted-foreground cursor-pointer"
                         >
                           Correta
                         </Label>
@@ -123,11 +126,11 @@ export function TabAlternativas({
                     </div>
                     <Suspense
                       fallback={
-                        <div className="h-[60px] bg-gray-100 animate-pulse rounded-md" />
+                        <div className="h-[60px] bg-muted animate-pulse rounded-md" />
                       }
                     >
                       <Controller
-                        name={alt.campo as any}
+                        name={alt.campo}
                         control={control}
                         render={({ field }) => (
                           <RichTextEditor
@@ -146,7 +149,7 @@ export function TabAlternativas({
                       />
                     </Suspense>
                     {errors[alt.campo as keyof typeof errors] && (
-                      <p className="text-sm text-rose-700 flex items-center gap-1">
+                      <p className="text-body text-destructive flex items-center gap-1">
                         <AlertCircle className="h-3 w-3" />
                         {errors[alt.campo as keyof typeof errors]?.message}
                       </p>
@@ -158,8 +161,8 @@ export function TabAlternativas({
           })}
 
           {errors.alternativa && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-md">
-              <p className="text-sm text-rose-700 flex items-center gap-2">
+            <div className="p-3 bg-destructive-muted border border-destructive/30 rounded-md">
+              <p className="text-body text-destructive flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
                 {errors.alternativa.message}
               </p>
@@ -170,22 +173,22 @@ export function TabAlternativas({
 
       {/* Resposta Correta */}
       {!isEditing && respostaCorreta && (
-        <Card className="bg-green-50 border-green-200">
+        <Card className="bg-success-muted border-success">
           <CardHeader>
-            <CardTitle className="text-lg text-green-800">
+            <CardTitle className="text-h3 text-success">
               Resposta Correta
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-green-600 flex items-center justify-center">
-                <span className="text-white text-2xl font-bold">
+              <div className="w-12 h-12 rounded-full bg-success flex items-center justify-center">
+                <span className="text-success-foreground text-h1 font-bold">
                   {respostaCorreta}
                 </span>
               </div>
               <div>
-                <p className="text-sm text-gray-600">Alternativa correta</p>
-                <p className="text-lg font-semibold text-green-800">
+                <p className="text-body text-muted-foreground">Alternativa correta</p>
+                <p className="text-h3 font-semibold text-success">
                   Opção {respostaCorreta}
                 </p>
               </div>

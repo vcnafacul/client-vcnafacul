@@ -87,8 +87,7 @@ describe("PartnerPrepInscriptionStepForm — texto de ajuda (065-04a)", () => {
 
     const campo = document.getElementById("texto") as HTMLInputElement;
     expect(campo.placeholder).toBe("Sua resposta...");
-    expect(campo.getAttribute("aria-describedby")).toBe("texto-ajuda");
-    expect(document.getElementById("texto-ajuda")?.textContent).toBe("Ajuda do texto");
+    expect(campo.getAttribute("aria-describedby")).toBe(screen.getByText("Ajuda do texto").id);
   });
 
   it("continua na tela com o erro de campo obrigatório", async () => {
@@ -106,8 +105,8 @@ describe("PartnerPrepInscriptionStepForm — texto de ajuda (065-04a)", () => {
       pergunta("copia", AnswerType.Text, "undefined"),
     ]);
 
-    expect(document.getElementById("sem-ajuda")).toBeNull();
-    expect(document.getElementById("copia-ajuda")).toBeNull();
+    expect(document.getElementById("sem")?.getAttribute("aria-describedby")).toBeNull();
+    expect(document.getElementById("copia")?.getAttribute("aria-describedby")).toBeNull();
     expect(screen.queryByText("undefined")).toBeNull();
     expect((document.getElementById("copia") as HTMLInputElement).placeholder).toBe(
       "Sua resposta...",

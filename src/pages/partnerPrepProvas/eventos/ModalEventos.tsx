@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import { toast } from "@/lib/toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { getProvasCursinho } from "@/services/prova/getProvasCursinho";
 import { statusDaProva, STATUS_COMPLETA } from "@/pages/dashProvas/status";
 import { ProvaOpcao } from "./FormDoEvento";
@@ -17,9 +23,9 @@ import { PainelDoEvento } from "./PainelDoEvento";
 import { textoDaExclusao } from "./textoDaExclusao";
 
 const ROTULO: Record<StatusDoEvento, { texto: string; cor: string }> = {
-  agendado: { texto: "Agendado", cor: "bg-blue-100 text-blue-800" },
-  aberto: { texto: "Inscrições abertas", cor: "bg-green-100 text-green-800" },
-  encerrado: { texto: "Encerrado", cor: "bg-gray-200 text-gray-700" },
+  agendado: { texto: "Agendado", cor: "bg-info-muted text-info" },
+  aberto: { texto: "Inscrições abertas", cor: "bg-success-muted text-success" },
+  encerrado: { texto: "Encerrado", cor: "bg-muted text-foreground" },
 };
 
 type Tela =
@@ -109,56 +115,60 @@ export function ModalEventos({ isOpen, handleClose, token, podeEditar }: Props) 
   };
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="w-full max-w-2xl rounded-lg bg-white shadow-xl p-2"
-    >
-      <div className="p-4 sm:p-6 max-h-[85vh] overflow-y-auto">
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent
+        size="lg"
+        onInteractOutside={(e) => e.preventDefault()}
+        {...(tela.tipo === "lista" ? {} : { "aria-describedby": undefined })}
+      >
+        <DialogHeader>
+          <DialogTitle>Eventos de simulado</DialogTitle>
+          {tela.tipo === "lista" && (
+            <DialogDescription>
+              Os alunos matriculados se inscrevem escolhendo a prova. Use o número de
+              inscritos de cada prova para saber quanto imprimir.
+            </DialogDescription>
+          )}
+        </DialogHeader>
         {tela.tipo === "lista" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold text-marine">Eventos de simulado</h2>
-              {podeEditar && (
+            {podeEditar && (
+              <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={() => setTela({ tipo: "form", evento: null })}
-                  className="px-4 py-2 bg-marine text-white rounded-lg text-sm"
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-body"
                 >
                   Novo evento
                 </button>
-              )}
-            </div>
-            <p className="text-xs text-grey">
-              Os alunos matriculados se inscrevem escolhendo a prova. Use o número de
-              inscritos de cada prova para saber quanto imprimir.
-            </p>
-            {eventos === null && <p className="text-sm">Carregando...</p>}
+              </div>
+            )}
+            {eventos === null && <p className="text-body">Carregando...</p>}
             {eventos?.length === 0 && (
-              <p className="text-sm text-grey">Nenhum evento ainda.</p>
+              <p className="text-body text-muted-foreground">Nenhum evento ainda.</p>
             )}
             <ul className="space-y-2">
               {eventos?.map((e) => (
                 <li key={e.id} className="border rounded-lg p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold break-words min-w-0">{e.nome}</h3>
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${ROTULO[e.status].cor}`}>
+                    <span className={`text-caption px-2 py-0.5 rounded-full ${ROTULO[e.status].cor}`}>
                       {ROTULO[e.status].texto}
                     </span>
                   </div>
-                  <p className="text-xs text-grey mt-1">
+                  <p className="text-caption text-muted-foreground mt-1">
                     Inscrições: {formatarDataHora(e.inscricoesDe)} até{" "}
                     {formatarDataHora(e.inscricoesAte)}
                   </p>
-                  <p className="text-sm mt-1">
+                  <p className="text-body mt-1">
                     {e.provas.map(inscritosDaProva).join(" · ")} —{" "}
                     <strong>{e.totalInscritos}</strong> inscritos
                   </p>
-                  <div className="flex flex-wrap gap-3 mt-2 text-sm">
+                  <div className="flex flex-wrap gap-3 mt-2 text-body">
                     <button
                       type="button"
                       onClick={() => setTela({ tipo: "painel", evento: e })}
-                      className="text-marine hover:underline"
+                      className="text-foreground hover:underline"
                     >
                       Ver inscritos e engajamento
                     </button>
@@ -167,14 +177,14 @@ export function ModalEventos({ isOpen, handleClose, token, podeEditar }: Props) 
                         <button
                           type="button"
                           onClick={() => setTela({ tipo: "form", evento: e })}
-                          className="text-marine hover:underline"
+                          className="text-foreground hover:underline"
                         >
                           Editar
                         </button>
                         <button
                           type="button"
                           onClick={() => excluir(e)}
-                          className="text-red-600 hover:underline"
+                          className="text-destructive hover:underline"
                         >
                           Excluir
                         </button>
@@ -205,7 +215,7 @@ export function ModalEventos({ isOpen, handleClose, token, podeEditar }: Props) 
             onVoltar={() => setTela({ tipo: "lista" })}
           />
         )}
-      </div>
-    </ModalTemplate>
+      </DialogContent>
+    </Dialog>
   );
 }

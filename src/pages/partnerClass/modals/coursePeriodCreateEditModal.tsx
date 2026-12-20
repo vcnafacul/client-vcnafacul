@@ -1,12 +1,20 @@
-import { InputFactory } from "@/components/organisms/inputFactory";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import { Field, FormLegend } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   CoursePeriodEntity,
   CoursePeriodOutput,
 } from "@/services/prepCourse/coursePeriod/createCoursePeriod";
 import { yupResolver } from "@hookform/resolvers/yup";
-import Button from "@mui/material/Button";
-import { Calendar } from "primereact/calendar";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { paraDataValida } from "@/lib/datasBr";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -121,114 +129,84 @@ export function CoursePeriodCreateEditModal({
   }, [register, reset, isOpen, entity]);
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="bg-white p-4 rounded-md shadow-md"
-    >
-      <div className="w-[85vw] sm:w-[600px] flex flex-col gap-4">
-        <h1 className="text-left text-marine text-3xl font-black">
-          {isEdit ? "Editar Período Letivo" : "Novo Período Letivo"}
-        </h1>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{isEdit ? "Editar Período Letivo" : "Novo Período Letivo"}</DialogTitle>
+        </DialogHeader>
 
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
+        <form
+          id="form-periodo-letivo"
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={handleSubmit(onSubmit)}
+        >
+          <FormLegend />
           {/* Nome do Período */}
-          <InputFactory
-            id="name"
-            label="Nome do Período"
-            type="text"
-            placeholder="Ex: 1º Semestre 2024"
-            defaultValue={entity?.name}
-            error={errors.name}
-            onChange={(e: { target: { value: string } }) =>
-              setValue("name", e.target.value)
-            }
-          />
+          <Field label="Nome do Período" required error={errors.name?.message}>
+            <Input
+              id="name"
+              type="text"
+              placeholder="Ex: 1º Semestre 2024"
+              defaultValue={entity?.name}
+              onChange={(e) => setValue("name", e.target.value)}
+            />
+          </Field>
 
           {/* Datas */}
-          <div className="flex flex-col sm:grid grid-cols-2 gap-x-4">
+          <div className="flex flex-col gap-4 sm:grid grid-cols-2">
             {/* Data de Início */}
-            <div className="flex flex-col justify-content-center h-16 border pt-7 pl-4 rounded-md relative">
-              <label
-                className="absolute top-1 left-3 text-xs text-grey font-semibold"
-                htmlFor="startDate"
-              >
-                Data de Início *
-              </label>
-              <Controller
-                name="startDate"
-                control={control}
-                render={({ field }) => (
-                  <Calendar
-                    id="startDate"
-                    dateFormat="dd/mm/yy"
-                    value={field.value}
-                    onChange={(e) => field.onChange(e.value)}
-                    className="focus-visible:ring-orange rounded-md"
-                    readOnlyInput
+            <Controller
+              name="startDate"
+              control={control}
+              render={({ field }) => (
+                <Field
+                  label="Data de Início"
+                  required
+                  error={errors.startDate?.message}
+                >
+                  <DatePicker
+                    value={paraDataValida(field.value)}
+                    onChange={(d) => d && field.onChange(d)}
                     placeholder="Selecione a data"
                   />
-                )}
-              />
-              {errors.startDate && (
-                <p className="text-red text-xs mt-1">
-                  {errors.startDate.message}
-                </p>
+                </Field>
               )}
-            </div>
+            />
 
             {/* Data de Fim */}
-            <div className="flex flex-col justify-content-center h-16 border pt-7 pl-4 rounded-md relative">
-              <label
-                className="absolute top-1 left-3 text-xs text-grey font-semibold"
-                htmlFor="endDate"
-              >
-                Data de Fim *
-              </label>
-              <Controller
-                name="endDate"
-                control={control}
-                render={({ field }) => (
-                  <Calendar
-                    id="endDate"
-                    dateFormat="dd/mm/yy"
-                    value={field.value}
-                    onChange={(e) => field.onChange(e.value)}
-                    className="focus-visible:ring-orange rounded-md"
-                    readOnlyInput
+            <Controller
+              name="endDate"
+              control={control}
+              render={({ field }) => (
+                <Field
+                  label="Data de Fim"
+                  required
+                  error={errors.endDate?.message}
+                >
+                  <DatePicker
+                    value={paraDataValida(field.value)}
+                    onChange={(d) => d && field.onChange(d)}
                     placeholder="Selecione a data"
                   />
-                )}
-              />
-              {errors.endDate && (
-                <p className="text-red text-xs mt-1">
-                  {errors.endDate.message}
-                </p>
+                </Field>
               )}
-            </div>
-          </div>
-
-          {/* Botões */}
-          <div className="flex flex-col-reverse items-center gap-4 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              onClick={handleClose}
-              variant="outlined"
-              className="w-full"
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              variant="contained"
-              color="primary"
-              className="w-full"
-            >
-              {isEdit ? "Salvar Alterações" : "Criar Período Letivo"}
-            </Button>
+            />
           </div>
         </form>
-      </div>
-    </ModalTemplate>
+
+        <DialogFooter>
+          <Button type="button" onClick={handleClose} variant="outline">
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            form="form-periodo-letivo"
+          >
+            {isEdit ? "Salvar Alterações" : "Criar Período Letivo"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -263,7 +263,7 @@ function GeoSearch() {
 
   return (
     <BaseTemplate solid hideFooter className="bg-white">
-      <div className="grid grid-cols-1 md:h-[calc(100vh-76px)] md:grid-cols-2">
+      <div className="grid grid-cols-1 md:h-[calc(100vh-theme(spacing.header))] md:grid-cols-2">
         <section
           aria-labelledby="localiza-titulo"
           className="relative order-2 overflow-hidden md:order-1 md:overflow-y-auto"
@@ -278,15 +278,15 @@ function GeoSearch() {
             aria-hidden
             className="pointer-events-none absolute -left-10 -top-6 h-24 w-24 rotate-180"
           />
-          <div className="relative z-10 flex flex-col gap-6 px-4 pb-8 pt-14 sm:px-8 md:min-h-full md:gap-4 md:px-12 md:pb-6">
+          <div className="relative z-raised flex flex-col gap-6 px-4 pb-8 pt-14 sm:px-8 md:min-h-full md:gap-4 md:px-12 md:pb-6">
             <header className="space-y-2">
               <h1
                 id="localiza-titulo"
-                className="text-3xl font-black text-marine md:text-4xl"
+                className="text-h1 font-extrabold text-foreground"
               >
                 Localize um Cursinho
               </h1>
-              <p className="text-slate-600">
+              <p className="text-muted-foreground">
                 Antes de cadastrar um novo cursinho, verifique se este não se
                 encontra em nossa plataforma.
               </p>
@@ -317,18 +317,18 @@ function GeoSearch() {
               data-destaque={semResultado || undefined}
               className={`space-y-2 border-t pt-6 transition md:flex md:items-center md:justify-between md:gap-4 md:space-y-0 md:pt-4 ${
                 semResultado
-                  ? "-mx-4 rounded-2xl border-t-0 bg-orange/10 p-4 ring-2 ring-orange/50"
+                  ? "-mx-4 rounded-xl border-t-0 bg-cta/10 p-4 ring-2 ring-primary"
                   : ""
               }`}
             >
-              <p className="text-sm text-slate-600">
+              <p className="text-body text-muted-foreground">
                 Não encontrou um cursinho que conhece?
               </p>
               {/* 08: confirma que não achou antes de ir ao formulário. */}
               <button
                 type="button"
                 onClick={() => setConfirmandoCadastro(true)}
-                className="inline-flex shrink-0 rounded-full bg-orange px-6 py-3 font-bold text-white hover:opacity-90 md:py-2.5"
+                className="inline-flex shrink-0 rounded-full bg-cta px-6 py-3 font-bold text-cta-foreground hover:opacity-90 md:py-2.5"
               >
                 Cadastre um novo cursinho
               </button>
@@ -341,12 +341,12 @@ function GeoSearch() {
           // ⚠️ `isolate`: os z-index daqui (busca, cartão, controles do
           // Leaflet) ficam contidos na coluna do mapa — sem isso a busca
           // aparecia por cima do fundo dos modais (card 08).
-          className="relative isolate order-1 h-[45vh] bg-slate-100 md:order-2 md:h-full"
+          className="relative isolate order-1 h-[45vh] bg-muted md:order-2 md:h-full"
         >
           {/* 07: card do cursinho */}
           <div
             data-slot="busca"
-            className="absolute left-14 right-3 top-3 z-[500] md:left-1/2 md:right-auto md:top-6 md:w-[min(28rem,80%)] md:-translate-x-1/2"
+            className="absolute left-14 right-3 top-3 z-raised md:left-1/2 md:right-auto md:top-6 md:w-[min(28rem,80%)] md:-translate-x-1/2"
           >
             <BuscaCursinhos valor={texto} onMudar={setTexto} />
           </div>
@@ -388,7 +388,7 @@ function GeoSearch() {
               // link levaria para esta mesma página.
               // Altura relativa ao mapa (no celular ele tem só 45vh), sem
               // cobrir a busca no topo.
-              className="left-3 right-3 bottom-3 z-[600] max-h-[calc(100%-5.5rem)] md:left-auto md:right-6 md:bottom-6 md:w-[420px] md:max-h-[calc(100%-8rem)]"
+              className="left-3 right-3 bottom-3 z-raised max-h-[calc(100%-5.5rem)] md:left-auto md:right-6 md:bottom-6 md:w-[420px] md:max-h-[calc(100%-8rem)]"
               acoes={
                 <div data-slot="confirmacao-mapa" className="flex items-center">
                   {escolhido?.type === TypeMarker.geo &&
@@ -408,7 +408,7 @@ function GeoSearch() {
           />
         </section>
       </div>
-      {/* Fora da coluna do mapa (que é `isolate`): o modal não usa portal. */}
+      {/* Fora da coluna do mapa (que é `isolate`); o Dialog também vai para um portal no body, acima do mapa. */}
       {reportando && escolhido && (
         <ReportLC
           entityId={escolhido.id}

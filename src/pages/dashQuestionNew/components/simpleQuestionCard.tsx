@@ -21,13 +21,13 @@ interface SimpleQuestionCardProps {
 // Função para escolher cor baseada na área
 const getAreaColor = (area: string): string => {
   const colors: Record<string, string> = {
-    Linguagens: "from-purple-500/10 to-pink-500/10",
-    Matemática: "from-blue-500/10 to-cyan-500/10",
-    "Ciências da Natureza": "from-green-500/10 to-emerald-500/10",
-    "Ciências Humanas": "from-amber-500/10 to-orange-500/10",
+    Linguagens: "from-primary/10 to-cta/10",
+    Matemática: "from-info/10 to-primary/10",
+    "Ciências da Natureza": "from-success/10 to-info/10",
+    "Ciências Humanas": "from-warning/10 to-cta/10",
   };
 
-  return colors[area] || "from-gray-500/10 to-slate-500/10";
+  return colors[area] || "from-muted-foreground/10 to-primary/10";
 };
 
 // Função para ícone da área
@@ -85,7 +85,7 @@ export function SimpleQuestionCard({
     <Card
       className={`group relative cursor-pointer transition-all duration-300 border-0
         bg-gradient-to-br ${areaColor}
-        shadow-md hover:shadow-2xl hover:shadow-primary/20 hover:-translate-y-2 hover:scale-[1.02]
+        shadow-md hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-2 hover:scale-[1.02]
         overflow-hidden w-full sm:w-[350px]`}
       onClick={() => onClick?.(question._id)}
     >
@@ -99,10 +99,10 @@ export function SimpleQuestionCard({
 
       {/* Badge de número — só quando há prova em foco com número atribuído */}
       {provaEmFoco && provaEmFoco.numero != null && (
-        <div className="absolute -top-2 -right-2 rotate-12 group-hover:rotate-0 transition-transform duration-300 z-10">
+        <div className="absolute -top-2 -right-2 rotate-12 group-hover:rotate-0 transition-transform duration-300 z-raised">
           <Badge
             variant="default"
-            className="text-base font-bold px-3 py-1 shadow-lg bg-gradient-to-r from-primary to-primary/80"
+            className="text-body font-bold px-3 py-1 shadow-lg bg-gradient-to-r from-primary to-primary/80"
           >
             {`#${provaEmFoco.numero}`}
           </Badge>
@@ -113,7 +113,7 @@ export function SimpleQuestionCard({
         <div className="flex items-start gap-3">
           {/* Ícone animado da área */}
           <div
-            className="text-3xl group-hover:scale-125 transition-transform duration-300 
+            className="text-h1 group-hover:scale-125 transition-transform duration-300 
             group-hover:rotate-12 flex-shrink-0"
           >
             {areaIcon}
@@ -121,8 +121,8 @@ export function SimpleQuestionCard({
 
           <div className="flex-1 min-w-0">
             <CardTitle
-              className="text-lg font-bold text-primary group-hover:text-primary/80
-              transition-colors line-clamp-2 leading-tight"
+              className="text-h3 font-bold text-primary group-hover:text-primary/80
+              transition-colors line-clamp-2"
             >
               {cardTitle}
             </CardTitle>
@@ -135,7 +135,7 @@ export function SimpleQuestionCard({
         {!!question.qtdAnulacoes && (
           <span
             data-testid="selo-anulada"
-            className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800"
+            className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-destructive-muted px-2 py-0.5 text-caption font-semibold text-destructive"
           >
             <XCircle className="h-3.5 w-3.5" aria-hidden />
             {seloDoBanco(question.qtdAnulacoes)}
@@ -150,10 +150,10 @@ export function SimpleQuestionCard({
             <GraduationCapIcon className="h-4 w-4 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground font-medium">
+            <p className="text-caption text-muted-foreground font-medium">
               Área ENEM
             </p>
-            <p className="font-semibold text-sm truncate text-foreground">
+            <p className="font-semibold text-body truncate text-foreground">
               {question.enemArea || "Não definida"}
             </p>
           </div>
@@ -165,12 +165,12 @@ export function SimpleQuestionCard({
             className="flex items-center gap-2 p-2 rounded-lg bg-white/50 backdrop-blur-sm
             group-hover:bg-white/70 transition-all duration-300"
           >
-            <div className="p-1.5 rounded-full bg-gradient-to-br from-blue-500/20 to-blue-500/10">
-              <BookOpenIcon className="h-4 w-4 text-blue-600" />
+            <div className="p-1.5 rounded-full bg-gradient-to-br from-info/20 to-info/10">
+              <BookOpenIcon className="h-4 w-4 text-info" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs text-muted-foreground font-medium">Matéria</p>
-              <p className="font-semibold text-sm truncate text-foreground">
+              <p className="text-caption text-muted-foreground font-medium">Matéria</p>
+              <p className="font-semibold text-body truncate text-foreground">
                 {question.materia || "Não definida"}
               </p>
             </div>
@@ -180,7 +180,7 @@ export function SimpleQuestionCard({
         {/* Data de Atualização e Status - Footer */}
         <div
           className="flex items-center justify-between pt-2 border-t border-border/50
-          text-xs text-muted-foreground"
+          text-caption text-muted-foreground"
         >
           <div className="flex items-center gap-1.5">
             <CalendarIcon className="h-3.5 w-3.5" />
@@ -193,7 +193,7 @@ export function SimpleQuestionCard({
           {question.status !== undefined && (
             <div className="flex items-center gap-1.5">
               <StatusIndicator status={question.status} />
-              <span className="text-base">
+              <span className="text-body">
                 {getStatusEmoji(question.status)}
               </span>
             </div>

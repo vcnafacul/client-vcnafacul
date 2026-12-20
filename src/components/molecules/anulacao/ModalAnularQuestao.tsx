@@ -1,11 +1,20 @@
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
   AnulacaoInput,
@@ -15,7 +24,6 @@ import {
   MotivoAnulacao,
   ROTULO_DO_MOTIVO,
 } from "@/dtos/question/anulacao";
-import { Loader2 } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { textoDoEfeito, TITULO_ANULAR } from "./textos";
 
@@ -24,8 +32,8 @@ import { textoDoEfeito, TITULO_ANULAR } from "./textos";
  * Motivo + justificativa obrigatória (tickets/042, D3). Usado para anular,
  * editar a justificativa e "adicionar como anulada" (card 08).
  *
- * ⚠️ Altura: `max-h-[calc(100dvh-2rem)]`, só o meio rola e o rodapé é
- * `shrink-0` — com o teclado aberto na justificativa, o botão continua na tela
+ * ⚠️ Altura: o Dialog limita a altura, só o corpo rola e o rodapé fica fixo —
+ * com o teclado aberto na justificativa, o botão continua na tela
  * (regra do vcnafacul-3/CLAUDE.md, client #919).
  */
 export function ModalAnularQuestao({
@@ -62,37 +70,50 @@ export function ModalAnularQuestao({
   const ok = !!motivo && justificativaValida(justificativa);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={titulo}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 h-dvh"
-    >
-      <div className="w-full max-w-lg max-h-[calc(100dvh-2rem)] rounded-lg bg-white shadow-xl flex flex-col">
-        <div className="shrink-0 px-4 pt-4">
-          <h2 className="text-lg font-semibold">{titulo}</h2>
+    <Dialog open onOpenChange={(o) => !o && !ocupado && onCancelar()}>
+      <DialogContent
+        size="md"
+        {...(provaNome ? {} : { "aria-describedby": undefined })}
+        onInteractOutside={(e) => e.preventDefault()}
+        banner={
+          erro ? (
+            <p
+              role="alert"
+              className="rounded-sm border border-destructive bg-destructive-muted p-2 text-body text-destructive"
+            >
+              {erro}
+            </p>
+          ) : undefined
+        }
+      >
+        <DialogHeader>
+          <DialogTitle>{titulo}</DialogTitle>
           {provaNome && (
-            <p className="text-sm text-gray-600">
+            <DialogDescription>
               {provaNome}
               {numero != null && ` · questão ${numero}`}
-            </p>
+            </DialogDescription>
           )}
-        </div>
+        </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col gap-3">
+        <div className="flex flex-col gap-3">
           {acima}
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-semibold text-gray-700" id="motivo-anulacao">
+            <label
+              htmlFor="motivo-anulacao-select"
+              className="text-body font-semibold text-foreground"
+              id="motivo-anulacao"
+            >
               Motivo
             </label>
             <Select
               value={motivo}
               onValueChange={(v) => setMotivo(v as MotivoAnulacao)}
             >
-              <SelectTrigger aria-labelledby="motivo-anulacao">
+              <SelectTrigger id="motivo-anulacao-select" aria-labelledby="motivo-anulacao">
                 <SelectValue placeholder="Selecione o motivo" />
               </SelectTrigger>
-              <SelectContent className="z-[60]">
+              <SelectContent>
                 {Object.values(MotivoAnulacao).map((m) => (
                   <SelectItem key={m} value={m}>
                     {ROTULO_DO_MOTIVO[m]}
@@ -103,7 +124,7 @@ export function ModalAnularQuestao({
           </div>
           <div className="flex flex-col gap-1">
             <label
-              className="text-sm font-semibold text-gray-700"
+              className="text-body font-semibold text-foreground"
               htmlFor="justificativa-anulacao"
             >
               Justificativa
@@ -117,31 +138,25 @@ export function ModalAnularQuestao({
               placeholder="Ex.: a alternativa C, dada como gabarito, está errada; nenhuma alternativa responde."
             />
             <p
-              className={`text-xs ${
+              className={`text-caption ${
                 tamanho > 0 && tamanho < JUSTIFICATIVA_MIN
-                  ? "text-rose-600"
-                  : "text-gray-500"
+                  ? "text-destructive"
+                  : "text-muted-foreground"
               }`}
             >
               {tamanho}/{JUSTIFICATIVA_MAX} (mínimo {JUSTIFICATIVA_MIN})
             </p>
           </div>
-          <p className="text-sm text-gray-700 bg-amber-50 border border-amber-200 rounded p-2">
+          <p className="rounded-sm border border-warning bg-warning-muted p-2 text-body text-foreground">
             {textoDoEfeito(numero)}
           </p>
-          {erro && (
-            <p role="alert" className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded p-2">
-              {erro}
-            </p>
-          )}
         </div>
 
-        <div className="shrink-0 flex flex-wrap justify-end gap-2 border-t px-4 py-3">
-          <Button variant="ghost" size="sm" onClick={onCancelar} disabled={ocupado}>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onCancelar} disabled={ocupado}>
             Cancelar
           </Button>
           <Button
-            size="sm"
             variant="destructive"
             disabled={!ok || ocupado}
             onClick={() =>
@@ -152,11 +167,11 @@ export function ModalAnularQuestao({
               })
             }
           >
-            {ocupado && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            {ocupado && <Spinner size="button" decorative />}
             {textoDoBotao}
           </Button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

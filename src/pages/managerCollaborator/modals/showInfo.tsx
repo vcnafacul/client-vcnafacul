@@ -1,10 +1,27 @@
-import Toggle from "@/components/atoms/toggle";
-import Button from "@/components/molecules/button";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
 import ImageProfile from "@/components/molecules/imageProfile";
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import PropValue from "@/components/molecules/PropValue";
-import { InputFactory } from "@/components/organisms/inputFactory";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Roles } from "@/enums/roles/roles";
 import { useToastAsync } from "@/hooks/useToastAsync";
@@ -15,7 +32,7 @@ import { getColorFromName, getTextColorFromName } from "@/utils/getColorFromName
 import { formatDate } from "@/utils/date";
 import { phoneMask } from "@/utils/phoneMask";
 import { useEffect, useMemo, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { getCollaboratorFrentesEnriched } from "@/services/prepCourse/collaborator/get-collaborator-frentes";
 import { useAuthStore } from "@/store/auth";
 import { CollaboratorColumns } from "..";
@@ -162,12 +179,18 @@ export function ShowInfo({
   );
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="bg-white p-4 rounded-md w-full max-w-[750px]"
-    >
-      <div className="p-4 rounded-md overflow-y-auto scrollbar-hide h-4/5 sm:h-fit">
+    <>
+    <Dialog open={isOpen} onOpenChange={(aberto) => !aberto && handleClose()}>
+      {/* tickets/059 D21: era max-w-[750px], então `lg`. R32: a descrição é digitada, clicar fora não fecha. */}
+      <DialogContent
+        size="lg"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle className="sr-only">Informações do colaborador</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-8">
           {/*
             Mesmo componente da foto do perfil: círculo com editar e, havendo
@@ -184,7 +207,7 @@ export function ShowInfo({
           ) : (
             collaborator.photo && (
               <img
-                className="rounded-full object-cover shadow-md shadow-stone-500 w-40 h-40 shrink-0"
+                className="rounded-full object-cover shadow-md w-40 h-40 shrink-0"
                 src={fotoSrc}
                 alt={collaborator.name}
               />
@@ -192,7 +215,7 @@ export function ShowInfo({
           )}
           <div className="flex flex-col gap-2 w-full">
             {frentesLoading ? (
-              <div className="text-sm text-gray-500 italic">Carregando...</div>
+              <div className="text-body text-muted-foreground italic">Carregando...</div>
             ) : (materiasUnicas.length > 0 || frentesUnicas.length > 0) ? (
               <div className="flex flex-col gap-2">
                 {materiasUnicas.length > 0 && (
@@ -201,7 +224,7 @@ export function ShowInfo({
                       <Badge
                         key={nome}
                         variant="secondary"
-                        className={`inline-flex items-center px-3 py-1 text-xs ${getColorFromName(nome)} ${getTextColorFromName(nome)}`}
+                        className={`inline-flex items-center px-3 py-1 text-caption ${getColorFromName(nome)} ${getTextColorFromName(nome)}`}
                       >
                         {nome}
                       </Badge>
@@ -214,7 +237,7 @@ export function ShowInfo({
                       <Badge
                         key={nome}
                         variant="secondary"
-                        className={`inline-flex items-center px-3 py-1 text-xs ${getColorFromName(nome)} ${getTextColorFromName(nome)}`}
+                        className={`inline-flex items-center px-3 py-1 text-caption ${getColorFromName(nome)} ${getTextColorFromName(nome)}`}
                       >
                         {nome}
                       </Badge>
@@ -223,11 +246,11 @@ export function ShowInfo({
                 )}
               </div>
             ) : null}
-            <div className="bg-zinc-800 p-2 rounded shadow-black shadow-md">
+            <div className="bg-primary p-2 rounded-sm shadow-md">
               <PropValue
                 prop="Função"
                 value={collaborator.role.name}
-                className="text-white"
+                className="text-primary-foreground"
               />
             </div>
             <PropValue
@@ -254,61 +277,61 @@ export function ShowInfo({
               <PropValue
                 prop="Ativar"
                 value={
-                  <Toggle
-                    name="ativo"
+                  <Switch
+                    aria-label="Ativar"
                     checked={false}
                     disabled={salvandoAtivo}
-                    handleCheck={ativar}
+                    onCheckedChange={ativar}
                   />
                 }
               />
             </div>
           )}
           <div className="sm:col-span-2 flex flex-col sm:flex-row gap-2">
-            <InputFactory
-              id="description"
-              label="Descrição"
-              type="text"
-              value={description}
-              className="h-12 flex-1"
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setDescription(e.target.value)
-              }
-            />
-            <Button
+            <Field label="Descrição" className="flex-1">
+              <Input
+                id="description"
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </Field>
+            <Button variant="primary" size="lg"
               onClick={() => {
                 setLoading("Atualizando...");
                 handleDescription(collaborator.id, description)
                   .catch((e) => toast.error(e.message))
                   .finally(() => setLoading("Atualizar"));
               }}
-              className="sm:w-64 font-light"
+              className="w-full sm:w-64 font-normal"
               disabled={loading === "Atualizando..."}
             >
               {loading}
             </Button>
           </div>
-          <div className="col-span-1 sm:col-span-2 bg-zinc-200 p-2 rounded shadow-md shadow-zinc-300">
+          <div className="col-span-1 sm:col-span-2 bg-muted p-2 rounded-sm shadow-md">
             <PropValue
               prop="Último Acesso"
               value={formatDate(collaborator.lastAccess?.toString(), "dd/MM/yyyy HH:mm")}
             />
           </div>
         </div>
-        <div className="flex gap-4 py-2">
-          <Button onClick={openUpdateRole} typeStyle="refused">
+        </DialogBody>
+        <DialogFooter>
+          <Button onClick={openUpdateRole} variant="outline">
             Editar Função
           </Button>
           {handleExcluir && (
             <Button
               onClick={() => setConfirmarExclusao(true)}
-              typeStyle="quaternary"
+              variant="destructive"
             >
               Excluir do cursinho
             </Button>
           )}
-        </div>
-      </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
       {handleExcluir && confirmarExclusao && (
         <ModalExcluirColaborador
           isOpen={confirmarExclusao}
@@ -317,17 +340,32 @@ export function ShowInfo({
           handleExcluir={(roleId) => handleExcluir(collaborator.id, roleId)}
         />
       )}
-      <ModalConfirmCancel
-        isOpen={confirmarRemocao}
-        handleClose={() => setConfirmarRemocao(false)}
-        handleConfirm={handleRemovePhoto}
-        text="Remover a foto do colaborador?"
-        className="bg-white p-4 rounded-md w-[calc(100%-2rem)]"
+      <AlertDialog
+        open={confirmarRemocao}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            setConfirmarRemocao(false);
+          }
+        }}
       >
-        <p className="text-sm text-gray-600">
-          A foto também sai da página pública do cursinho.
-        </p>
-      </ModalConfirmCancel>
-    </ModalTemplate>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover a foto do colaborador?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A foto também sai da página pública do cursinho.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={handleRemovePhoto}
+            >
+              Remover foto
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

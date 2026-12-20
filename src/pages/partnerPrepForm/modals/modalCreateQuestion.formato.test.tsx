@@ -1,21 +1,12 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { QuestionForm } from "@/types/partnerPrepForm/questionForm";
 
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({ data: { token: "tok" } }),
 }));
-vi.mock("react-toastify", () => ({
+vi.mock("@/lib/toast", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
-}));
-vi.mock("@/components/templates/modalTemplate", () => ({
-  default: ({
-    children,
-    isOpen,
-  }: {
-    children: React.ReactNode;
-    isOpen: boolean;
-  }) => (isOpen ? <div>{children}</div> : null),
 }));
 
 import { ModalCreateQuestion } from "./modalCreateQuestion";
@@ -41,9 +32,12 @@ const montar = () => {
   return { createFn };
 };
 
+/** Select do Radix: abre pelo teclado, como no `options-select.test`. */
 const escolherTipo = async (nome: string) => {
-  fireEvent.mouseDown(screen.getByRole("combobox"));
-  fireEvent.click(within(await screen.findByRole("listbox")).getByText(nome));
+  fireEvent.keyDown(screen.getByRole("combobox", { name: /Tipo de Resposta/ }), {
+    key: "Enter",
+  });
+  fireEvent.click(await screen.findByRole("option", { name: nome }));
 };
 
 const criar = async (createFn: ReturnType<typeof vi.fn>) => {

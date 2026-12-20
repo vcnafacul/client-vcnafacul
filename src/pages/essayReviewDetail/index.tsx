@@ -1,7 +1,17 @@
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import { PageHeader, PageShell } from "@/components/ui/page-header";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/store/auth";
 import { Essay, EssayReview, CreateEssayReviewPayload } from "@/dtos/essay";
 import { getEssayById, getEssayReviews, createHumanReview, downloadEssayImage } from "@/services/essay";
@@ -123,38 +133,38 @@ export default function EssayReviewDetail() {
     (essay.status === "SUBMITTED" || essay.status === "REVIEWED") && !alreadyReviewed;
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-8">
+    <PageShell className="max-w-5xl">
       {/* Essay content */}
+      <PageHeader
+        title={essay.title || "Sem título"}
+        subtitle={`Tema: ${essay.theme.title}`}
+      />
       <div>
-        <h1 className="text-2xl font-bold text-marine">
-          {essay.title || "Sem título"}
-        </h1>
-        <p className="text-sm text-grey mb-4">Tema: {essay.theme.title}</p>
         {essay.inputType === 'UPLOADED' ? (
-          <div className="border rounded-lg p-6 bg-gray-50 text-center space-y-3">
-            <p className="text-sm text-grey">
+          <div className="border rounded-lg p-6 bg-page text-center space-y-3">
+            <p className="text-body text-muted-foreground">
               Redação enviada como {essay.mimeType === 'application/pdf' ? 'PDF' : 'imagem'}
             </p>
             <button
               onClick={() => downloadEssayImage(token, essay.id).catch(() => toast.error("Erro ao baixar arquivo"))}
-              className="px-4 py-2 bg-marine text-white rounded-lg hover:bg-marine/90 text-sm"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 text-body"
             >
               Baixar arquivo
             </button>
           </div>
         ) : (
-          <div className="border rounded-lg p-4 bg-gray-50 whitespace-pre-wrap text-sm">
+          <div className="border rounded-lg p-4 bg-page whitespace-pre-wrap text-body">
             {essay.text}
           </div>
         )}
       </div>
 
       {alreadyReviewed && (
-        <div className="border rounded-lg p-4 bg-yellow-50 text-center">
-          <p className="text-yellow-700 font-semibold">
+        <div className="border rounded-lg p-4 bg-warning-muted text-center">
+          <p className="text-warning font-semibold">
             Você já revisou esta redação
           </p>
-          <p className="text-sm text-yellow-600 mt-1">
+          <p className="text-body text-warning mt-1">
             Cada revisor pode enviar apenas uma revisão por redação.
           </p>
         </div>
@@ -163,19 +173,20 @@ export default function EssayReviewDetail() {
       {/* Review form */}
       {canReview && (
         <div className="border rounded-lg p-3 sm:p-6 space-y-6">
-          <h2 className="text-lg font-bold">Nova Revisão</h2>
-          <p className="text-sm text-grey">
+          <h2 className="text-h3 font-bold">Nova Revisão</h2>
+          <p className="text-body text-muted-foreground">
             Nota total calculada: <strong>{totalScore}/1000</strong>
           </p>
 
           {comps.map((comp, i) => (
             <div key={i} className="space-y-2 border-b pb-4">
-              <h3 className="font-semibold text-sm">
+              <h3 className="font-semibold text-body">
                 Competência {i + 1}: {COMP_NAMES[i]}
               </h3>
               <div className="flex items-center gap-2">
-                <label className="text-sm w-24">Nota (0-200):</label>
+                <label htmlFor={`nota-competencia-${i}`} className="text-body w-24">Nota (0-200):</label>
                 <input
+                  id={`nota-competencia-${i}`}
                   type="number"
                   min={0}
                   max={200}
@@ -183,32 +194,33 @@ export default function EssayReviewDetail() {
                   onChange={(e) =>
                     updateComp(i, "score", Math.min(200, Math.max(0, +e.target.value)))
                   }
-                  className="border rounded px-2 py-1 w-24 text-sm"
+                  className="border rounded-sm px-2 py-1 w-24 text-body"
                 />
               </div>
               <textarea
                 placeholder="Feedback..."
                 value={comp.feedback}
                 onChange={(e) => updateComp(i, "feedback", e.target.value)}
-                className="w-full border rounded-lg p-2 text-sm"
+                className="w-full border rounded-lg p-2 text-body"
                 rows={2}
               />
               <textarea
                 placeholder="Sugestão de melhoria..."
                 value={comp.suggestion}
                 onChange={(e) => updateComp(i, "suggestion", e.target.value)}
-                className="w-full border rounded-lg p-2 text-sm"
+                className="w-full border rounded-lg p-2 text-body"
                 rows={2}
               />
             </div>
           ))}
 
           <div>
-            <label className="font-semibold text-sm">Comentário Geral</label>
+            <label htmlFor="comentario-geral" className="font-semibold text-body">Comentário Geral</label>
             <textarea
+              id="comentario-geral"
               value={generalComment}
               onChange={(e) => setGeneralComment(e.target.value)}
-              className="w-full border rounded-lg p-3 text-sm mt-1"
+              className="w-full border rounded-lg p-3 text-body mt-1"
               rows={4}
               placeholder="Comentário geral sobre a redação..."
             />
@@ -218,7 +230,7 @@ export default function EssayReviewDetail() {
             <button
               onClick={() => formularioCompleto() && setConfirmarEnvio(true)}
               disabled={submitting}
-              className="w-full sm:w-auto px-6 py-2 h-10 bg-marine text-white rounded-lg hover:bg-marine/90 disabled:opacity-50"
+              className="w-full sm:w-auto px-6 py-2 h-10 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50"
             >
               {submitting ? "Enviando..." : "Enviar revisão"}
             </button>
@@ -226,20 +238,36 @@ export default function EssayReviewDetail() {
         </div>
       )}
       {/* Cada revisor envia uma única revisão por redação: confirma. */}
-      <ModalConfirmCancel
-        isOpen={confirmarEnvio}
-        handleClose={() => setConfirmarEnvio(false)}
-        handleConfirm={() => {
-          setConfirmarEnvio(false);
-          handleSubmitReview();
+      <AlertDialog
+        open={confirmarEnvio}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            setConfirmarEnvio(false);
+          }
         }}
-        text={`Enviar revisão com nota ${totalScore}/1000?`}
       >
-        <p className="text-sm text-grey">
-          Cada revisor envia uma única revisão por redação. Não será possível
-          editar depois.
-        </p>
-      </ModalConfirmCancel>
-    </div>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{`Enviar revisão com nota ${totalScore}/1000?`}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cada revisor envia uma única revisão por redação. Não será possível
+              editar depois.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="primary"
+              onClick={() => {
+                setConfirmarEnvio(false);
+                handleSubmitReview();
+              }}
+            >
+              Enviar revisão
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </PageShell>
   );
 }

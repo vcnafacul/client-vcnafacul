@@ -1,4 +1,13 @@
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { FrenteDto, SubjectDto } from "@/dtos/content/contentDtoInput";
 import {
   CreateFrenteDtoInput,
@@ -9,18 +18,16 @@ import {
   UpdateSubjectDto,
 } from "@/dtos/content/SubjectDto";
 import { useModals } from "@/hooks/useModal";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
-  Box,
-  Button,
-  Paper,
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
+  TableHeader,
   TableRow,
-  Typography,
-} from "@mui/material";
+} from "@/components/ui/table";
 import { useState } from "react";
 import { ExpandableFrente, FrenteCard } from "./components/expandableFrente";
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
@@ -102,7 +109,7 @@ export function PanelFrente({
     // No celular sem altura fixa: rolagem dentro de rolagem, e a lista em cards.
     <div className="flex flex-col sm:h-[500px] sm:overflow-y-scroll scrollbar-hide select-none">
       <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
-        <h3 className="text-lg font-semibold text-gray-700">Frentes</h3>
+        <h3 className="text-h3 font-semibold text-foreground">Frentes</h3>
         {manager && (
           <Button
             onClick={() => {
@@ -117,7 +124,7 @@ export function PanelFrente({
 
       {!acimaDeSm ? (
         frentes.length === 0 ? (
-          <p className="py-6 text-center text-sm text-gray-500">
+          <p className="py-6 text-center text-body text-muted-foreground">
             Nenhuma frente cadastrada para esta matéria
           </p>
         ) : (
@@ -131,42 +138,30 @@ export function PanelFrente({
           </ul>
         )
       ) : (
-      <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
+      <Card>
         <Table>
-          <TableHead>
-            <TableRow sx={{ backgroundColor: "primary.50" }}>
-              <TableCell size="small" className="w-5" />
-              <TableCell
-                size="small"
-                sx={{ fontWeight: "bold", color: "primary.main" }}
-              >
-                Nome
-              </TableCell>
-              <TableCell
-                size="small"
-                align="right"
-                sx={{ fontWeight: "bold", color: "primary.main" }}
-              >
+          <TableHeader>
+            <TableRow className="bg-muted">
+              <TableHead className="w-5">
+                <span className="sr-only">Expandir</span>
+              </TableHead>
+              <TableHead className="font-bold text-primary">Nome</TableHead>
+              <TableHead className="text-right font-bold text-primary">
                 Temas
-              </TableCell>
-              <TableCell
-                size="small"
-                align="right"
-                sx={{ fontWeight: "bold", color: "primary.main" }}
-              >
+              </TableHead>
+              <TableHead className="text-right font-bold text-primary">
                 Ações
-              </TableCell>
+              </TableHead>
             </TableRow>
-          </TableHead>
+          </TableHeader>
           <TableBody>
             {frentes.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4}>
-                  <Box sx={{ py: 4, textAlign: "center" }}>
-                    <Typography variant="body2" color="text.secondary">
-                      Nenhuma frente cadastrada para esta matéria
-                    </Typography>
-                  </Box>
+                <TableCell
+                  colSpan={4}
+                  className="py-8 text-center text-body text-muted-foreground"
+                >
+                  Nenhuma frente cadastrada para esta matéria
                 </TableCell>
               </TableRow>
             ) : (
@@ -204,7 +199,7 @@ export function PanelFrente({
             )}
           </TableBody>
         </Table>
-      </TableContainer>
+      </Card>
       )}
 
       {modals.frenteEditor.isOpen && (
@@ -222,28 +217,42 @@ export function PanelFrente({
       )}
 
       {modals.confirmDelete.isOpen && frenteSelected && onDelete && (
-        <ModalConfirmCancel
-          isOpen={modals.confirmDelete.isOpen}
-          handleClose={() => {
-            modals.confirmDelete.close();
-            setFrenteSelected(null);
+        <AlertDialog
+          open={modals.confirmDelete.isOpen}
+          onOpenChange={(aberto) => {
+            if (!aberto) {
+              modals.confirmDelete.close();
+              setFrenteSelected(null);
+            }
           }}
-          handleConfirm={() => {
-            const id = frenteSelected._id || frenteSelected.id;
-            onDelete(id)
-              .then(() => {
-                modals.confirmDelete.close();
-                setFrenteSelected(null);
-              })
-              .catch(() => {});
-          }}
-          className="bg-white p-8 rounded-md"
         >
-          <p className="text-gray-600">
-            Tem certeza que deseja excluir a frente &quot;{frenteSelected.nome}
-            &quot;?
-          </p>
-        </ModalConfirmCancel>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir frente</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja excluir a frente &quot;{frenteSelected.nome}&quot;?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={(e) => {
+                  e.preventDefault();
+                  const id = frenteSelected._id || frenteSelected.id;
+                  onDelete(id)
+                    .then(() => {
+                      modals.confirmDelete.close();
+                      setFrenteSelected(null);
+                    })
+                    .catch(() => {});
+                }}
+              >
+                Excluir frente
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
 
       {modals.newTema.isOpen && frenteForNewTema && (

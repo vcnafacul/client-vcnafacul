@@ -1,15 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { Geolocation } from "@/types/geolocation/geolocation";
 import { useEffect, useState } from "react";
 
-import Text from "@/components/atoms/text";
-import Button from "@/components/molecules/button";
+import { Button } from "@/components/ui/button";
 import MapBox from "@/components/molecules/mapBox";
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ModalMotivoRejeicao } from "../modalMotivoRejeicao";
 import { MotivoRejeicaoGeo } from "../modalMotivoRejeicao/motivos";
-import { ModalProps } from "@/components/templates/modalTemplate";
+import { ModalProps } from "@/types/modal";
 import { StatusEnum } from "@/enums/generic/statusEnum";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import {
@@ -20,15 +27,16 @@ import { useAuthStore } from "@/store/auth";
 import { BtnProps } from "@/types/generic/btnProps";
 import { ValidationGeolocation } from "@/types/geolocation/validationGeolocation";
 import { TypeMarker } from "@/types/map/marker";
+import { cn } from "@/lib/utils";
 import { getStatusIcon } from "@/utils/getStatusIcon";
 import leaflet, { LatLngTuple } from "leaflet";
-import { useForm } from "react-hook-form";
+import { Control, useController, useForm } from "react-hook-form";
 import { Marker, useMap, useMapEvents } from "react-leaflet";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { prepCourseInfo } from "../../data";
 import { PrepCourseInfo } from "./Fields/prepCourseInfo";
 
-import { Checkbox, CheckboxProps } from "@/components/atoms/checkbox";
+import { Checkbox } from "@/components/ui/checkbox";
 import { stateOptions } from "@/pages/register/data";
 import { fetchAddressByCep } from "@/services/geolocation/fetchAddressByCep";
 import {
@@ -46,6 +54,34 @@ interface ModalEditDashGeoProps extends ModalProps {
   updateStatus: (cardId: string) => void;
   updateGeo: (geo: Geolocation) => void;
   isOpen: boolean;
+}
+
+type NomeDaRevisao = "reportAddress" | "reportContact" | "reportOther";
+
+/** Checkbox do Radix ligado ao form pelo `useController`: valor, onChange e ref (foco) seguem o form. */
+function CaixaDeRevisao({
+  control,
+  name,
+  label,
+  disabled,
+}: {
+  control: Control<any>;
+  name: NomeDaRevisao;
+  label: string;
+  disabled: boolean;
+}) {
+  const { field } = useController({ control, name });
+  return (
+    <Checkbox
+      ref={field.ref}
+      name={field.name}
+      label={label}
+      checked={!!field.value}
+      onCheckedChange={(marcado) => field.onChange(marcado === true)}
+      onBlur={field.onBlur}
+      disabled={disabled}
+    />
+  );
 }
 
 function ModalEditDashGeo({
@@ -136,13 +172,11 @@ function ModalEditDashGeo({
     watch,
     reset,
     setValue,
+    control,
     formState: { errors },
   } = useForm({
     resolver: yupResolver(schema),
   });
-  const reportAddress = watch("reportAddress");
-  const reportContact = watch("reportContact");
-  const reportOther = watch("reportOther");
   const cep = watch("cep");
 
   const {
@@ -206,7 +240,7 @@ function ModalEditDashGeo({
         update(StatusEnum.Approved);
       },
       status: StatusEnum.Approved,
-      className: "bg-green2",
+      variant: "cta",
       editing: false,
     },
     {
@@ -216,7 +250,7 @@ function ModalEditDashGeo({
         setRefuse(true);
       },
       status: StatusEnum.Rejected,
-      className: "bg-red",
+      variant: "destructive",
       editing: false,
     },
     {
@@ -233,36 +267,22 @@ function ModalEditDashGeo({
       onClick: handleClose,
       editing: false,
     },
-    { children: "Salvar", type: "submit", editing: true },
+    { children: "Salvar", type: "submit", variant: "cta", editing: true },
     {
       children: "Voltar",
       type: "button",
       onClick: () => {
-        modified ? setComeback(true) : setEditing(false);
+        if (modified) setComeback(true);
+        else setEditing(false);
       },
       editing: true,
     },
   ];
 
-  const checkboxData: CheckboxProps[] = [
-    {
-      name: "reportAddress",
-      title: "Endereço",
-      checked: reportAddress,
-      disabled: !geo ? false : !editing,
-    },
-    {
-      name: "reportContact",
-      title: "Redes Sociais e Contatos",
-      checked: reportContact,
-      disabled: !geo ? false : !editing,
-    },
-    {
-      name: "reportOther",
-      title: "Outros",
-      checked: reportOther,
-      disabled: !geo ? false : !editing,
-    },
+  const revisoes: { name: NomeDaRevisao; title: string }[] = [
+    { name: "reportAddress", title: "Endereço" },
+    { name: "reportContact", title: "Redes Sociais e Contatos" },
+    { name: "reportOther", title: "Outros" },
   ];
 
   const setAddressFromMap = (data: AddressResponse) => {
@@ -337,7 +357,7 @@ function ModalEditDashGeo({
             className: "w-8 h-8",
             html: renderToStaticMarkup(
               <div className="relative">
-                <PointIcon className="fill-sky-600 absolute  h-8" />
+                <PointIcon className="fill-info absolute  h-8" />
               </div>
             ),
             iconAnchor: [16, 32], // <-- Aqui está o ajuste
@@ -397,22 +417,39 @@ function ModalEditDashGeo({
 
   const ModalComeBack = () => {
     return (
-      <ModalConfirmCancel
-        className=" w-full max-w-[500px] bg-white p-4 rounded-md"
-        isOpen={comeBack && modified}
-        text="Suas alterações ainda não foram salvas. Se você sair agora, perderá todas as alterações. Deseja continuar?"
-        handleClose={() => {
-          setComeback(false);
+      <AlertDialog
+        open={comeBack && modified}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            setComeback(false);
+          }
         }}
-        handleConfirm={() => {
-          reset();
-          setComeback(false);
-          setModified(false);
-          setEditing(false);
-          setSelectedPosition([rawGeo.latitude, rawGeo.longitude]);
-          setGeo(rawGeo);
-        }}
-      />
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Descartar alterações</AlertDialogTitle>
+            <AlertDialogDescription>
+              Suas alterações ainda não foram salvas. Se você sair agora, perderá todas as alterações. Deseja continuar?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                reset();
+                setComeback(false);
+                setModified(false);
+                setEditing(false);
+                setSelectedPosition([rawGeo.latitude, rawGeo.longitude]);
+                setGeo(rawGeo);
+              }}
+            >
+              Descartar alterações
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     );
   };
 
@@ -448,11 +485,8 @@ function ModalEditDashGeo({
     register("youtube");
     register("linkedin");
     register("twitter");
-    register("reportAddress");
-    register("reportContact");
-    register("reportOther");
     register("campus");
-  }, []);
+  }, [register]);
 
   useEffect(() => {
     if (geo) {
@@ -483,7 +517,7 @@ function ModalEditDashGeo({
       setValue("reportOther", geo.reportOther);
       setValue("campus", geo.campus);
     }
-  }, [geo]);
+  }, [geo, setValue]);
 
   useEffect(() => {
     if (!clicked && cep && cep.length === 8) {
@@ -504,13 +538,9 @@ function ModalEditDashGeo({
       >
         <div className="w-full">
           <input {...register("id")} className="hidden" />
-          <Text
-            className="flex w-full justify-center gap-4 
-            items-center"
-            size="secondary"
-          >
+          <h2 className="text-h1 text-foreground mb-6 text-center flex w-full justify-center gap-4 items-center">
             Informação do Cursinho {getStatusIcon(geo.status)}
-          </Text>
+          </h2>
           <PrepCourseInfo
             form={prepCourseInfo}
             setValue={setValue}
@@ -522,13 +552,13 @@ function ModalEditDashGeo({
               longitude: selectedPosition[1],
             }}
           />
-          <div className="bg-red"></div>
+          <div className="bg-destructive"></div>
         </div>
         {/* 30vw só lado a lado (md+): empilhado, dava ~112px no celular. */}
         <div className="w-full md:max-w-[30vw]">
-          <Text size="secondary">Endereço do Cursinho</Text>
+          <h2 className="text-h1 text-foreground mb-6 text-center">Endereço do Cursinho</h2>
           <MapBox
-            className="h-80 border border-gray-300 z-0"
+            className="h-80 border border-border z-0"
             zoom={16}
             center={[selectedPosition[0], selectedPosition[1]]}
             markers={[
@@ -543,13 +573,12 @@ function ModalEditDashGeo({
           />
           <div className="flex flex-wrap justify-between gap-2">
             <div className="flex items-center justify-start gap-4">
-              <input
-                type="checkbox"
+              <Checkbox
+                label="Definir localização manualmente"
                 checked={useCep}
-                onChange={(e) => setUseCep(e.target.checked)}
+                onCheckedChange={(marcado) => setUseCep(marcado === true)}
                 disabled={!editing}
               />
-              <label>Definir localização manualmente</label>
             </div>
             <div className="flex flex-col">
               <span>lat: {selectedPosition[0]}</span>
@@ -557,23 +586,28 @@ function ModalEditDashGeo({
             </div>
           </div>
 
-          <Text
-            className="flex w-full justify-center gap-4 items-center"
-            size="tertiary"
-          >
+          <h3 id="revisoes-necessarias" className="text-body text-foreground mb-6 text-center flex w-full justify-center gap-4 items-center">
             Revisões necessárias
-          </Text>
-          {checkboxData.map((check) => (
-            <Checkbox key={check.name} {...check} setValue={setValue} />
-          ))}
+          </h3>
+          <div role="group" aria-labelledby="revisoes-necessarias" className="flex flex-col">
+            {revisoes.map((check) => (
+              <CaixaDeRevisao
+                key={check.name}
+                control={control}
+                name={check.name}
+                label={check.title}
+                disabled={!geo ? false : !editing}
+              />
+            ))}
+          </div>
           <div className="flex flex-col gap-2 my-4">
             {btns.map((btn, index) => {
               if (editing === btn.editing) {
                 return (
-                  <Button
+                  <Button variant={btn.variant ?? "primary"} size="lg"
                     disabled={btn.status ? geo.status === btn.status : false}
                     key={index}
-                    className={`${btn.className} w-full border-none`}
+                    className={cn(btn.className, "w-full")}
                     onClick={btn.onClick}
                     type={btn.type}
                   >

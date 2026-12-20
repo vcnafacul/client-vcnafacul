@@ -1,7 +1,7 @@
 import { FilterProps } from "@/components/atoms/filter";
-import { SelectProps } from "@/components/atoms/select";
+import type { FiltroSelectProps } from "@/components/dashV2/FiltroSelect";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { CardDash } from "../../components/molecules/cardDash";
 import { DashListTemplate, type DashAction } from "@/components/dashV2";
 import { colunasComAtivo, colunasDeUsuario } from "./columns";
@@ -221,11 +221,16 @@ function DashRoles() {
     );
   };
 
-  const selectFiltes: SelectProps[] = roles.length
+  const selectFiltes: FiltroSelectProps[] = roles.length
     ? [
         {
-          options: roles.map((r) => ({ id: r.id, name: r.name })),
-          defaultValue: roleFilter,
+          "aria-label": "Perfil",
+          // "0" é o estado inicial do filtro: declarado como opção, sem depender da primeira função da lista.
+          options: [
+            { id: "0", name: "Todos os perfis" },
+            ...roles.map((r) => ({ id: r.id, name: r.name })),
+          ],
+          value: roleFilter,
           setState: setRoleFilter,
         },
       ]
@@ -295,7 +300,7 @@ function DashRoles() {
   */
   const aviso =
     totalNoServidor > usersRole.length ? (
-      <p data-aviso-limite className="px-4 py-2 text-xs text-gray-600">
+      <p data-aviso-limite className="px-4 py-2 text-caption text-muted-foreground">
         Mostrando {usersRole.length} de {totalNoServidor} — refine a busca para
         ver os demais.
       </p>

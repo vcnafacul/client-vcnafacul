@@ -3,11 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const toastMock = vi.hoisted(() => ({ warning: vi.fn() }));
 vi.mock("react-toastify", () => ({ toast: toastMock }));
-vi.mock("@/components/templates/modalTemplate", () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
-}));
 
 import { EditStudentRecordModal } from "./editStudentRecordModal";
 
@@ -29,7 +24,7 @@ const abrir = (currentPresent: boolean, currentJustification?: string) => {
     fireEvent.change(campo(id)!, { target: { value: valor } });
   const confirmar = () =>
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
-  const alternar = () => fireEvent.click(screen.getByRole("checkbox"));
+  const alternar = () => fireEvent.click(screen.getByRole("switch"));
   return { handleConfirm, handleClose, campo, digitar, confirmar, alternar };
 };
 

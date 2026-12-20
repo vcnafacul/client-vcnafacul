@@ -2,7 +2,6 @@ import {
   DashFilterBar,
   DashListFooter,
   DashTable,
-  dashV2,
   intervaloDaPagina,
   sortRows,
   type SortState,
@@ -73,10 +72,10 @@ function VazioDeEstudantes() {
       data-testid="estudantes-vazio"
       className="flex flex-col items-center gap-2 px-4 py-10 text-center"
     >
-      <p className={cn("text-sm font-medium", dashV2.text.primary)}>
+      <p className={cn("text-body font-medium", "text-foreground")}>
         {TEXTO_SEM_ESTUDANTES}
       </p>
-      <p className={cn("text-xs", dashV2.text.secondary)}>
+      <p className={cn("text-caption", "text-muted-foreground")}>
         Nenhum estudante com cartão-resposta enviado neste simulado.
       </p>
     </div>
@@ -98,13 +97,13 @@ function VazioPorFiltro({ onLimpar }: { onLimpar: () => void }) {
       data-testid="estudantes-vazio-filtro"
       className="flex flex-col items-center gap-2 px-4 py-10 text-center"
     >
-      <p className={cn("text-sm font-medium", dashV2.text.primary)}>
+      <p className={cn("text-body font-medium", "text-foreground")}>
         {TEXTO_VAZIO_POR_FILTRO}
       </p>
       <button
         type="button"
         onClick={onLimpar}
-        className={cn("text-xs underline", dashV2.text.secondary)}
+        className={cn("text-caption underline", "text-muted-foreground")}
       >
         Limpar filtros
       </button>
@@ -617,7 +616,7 @@ export function RelatorioDoSimuladoConteudo({
               role="note"
               data-testid="aviso-composicoes-diferentes"
               className={cn(
-                "rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900",
+                "rounded-md border border-warning bg-warning-muted px-3 py-2 text-body text-foreground",
               )}
             >
               {TEXTO_COMPOSICOES_DIFERENTES}
@@ -647,7 +646,7 @@ export function RelatorioDoSimuladoConteudo({
             <p
               role="note"
               data-testid="aviso-sem-discriminacao"
-              className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              className="rounded-md border border-warning bg-warning-muted px-3 py-2 text-body text-foreground"
             >
               {TEXTO_SEM_DISCRIMINACAO_DIVERGENTE}
             </p>
@@ -705,11 +704,21 @@ export function RelatorioDoSimuladoConteudo({
                 }}
                 activeCount={filtrosAtivos}
                 onClear={limparFiltros}
+                // ⚠️ Na faixa de filtros, e não numa barra própria: o que ele
+                // baixa depende do filtro ao lado. Em `actions` para não
+                // recolher atrás de "Mais filtros" no celular.
+                actions={
+                  <BotaoExportar
+                    planilha={planilhaEstudantes}
+                    nomeArquivo={nomeDoArquivo("estudantes", idFonte, turmaId)}
+                    rotulo="Exportar CSV"
+                  />
+                }
               >
                 <label
                   className={cn(
-                    "flex cursor-pointer select-none items-center gap-2 text-sm",
-                    dashV2.text.secondary,
+                    "flex cursor-pointer select-none items-center gap-2 text-body",
+                    "text-muted-foreground",
                   )}
                 >
                   <input
@@ -727,20 +736,6 @@ export function RelatorioDoSimuladoConteudo({
                   Mostrar quem não enviou
                   {quantosNaoEnviaram > 0 && ` (${quantosNaoEnviaram})`}
                 </label>
-                {/*
-                  ⚠️ Dentro da faixa de filtros, e não numa barra própria: o
-                  que ele baixa depende do filtro ao lado, e pôr os dois juntos
-                  é o que torna essa relação visível.
-                */}
-                <BotaoExportar
-                  planilha={planilhaEstudantes}
-                  nomeArquivo={nomeDoArquivo(
-                    "estudantes",
-                    idFonte,
-                    turmaId,
-                  )}
-                  rotulo="Exportar CSV"
-                />
               </DashFilterBar>
             </div>
             {/*

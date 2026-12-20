@@ -1,4 +1,6 @@
-import { InputFactory } from "@/components/organisms/inputFactory";
+import { OptionsSelect } from "@/components/ui/options-select";
+import { Field, FormLegend } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { iconPresets, imagePresets } from "@/config/materiaPresets";
 import { MateriaDto } from "@/services/content/getMaterias";
@@ -6,9 +8,15 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
-import ModalTemplate, {
-  ModalProps,
-} from "../../../components/templates/modalTemplate";
+import { ModalProps } from "@/types/modal";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const enemAreaOptions = [
   { value: "Linguagens", label: "Linguagens" },
@@ -43,7 +51,10 @@ function PresetGrid({
   onSelect,
   size = "w-12 h-12",
 }: {
-  presets: Record<string, React.FunctionComponent<React.SVGProps<SVGSVGElement>>>;
+  presets: Record<
+    string,
+    React.FunctionComponent<React.SVGProps<SVGSVGElement>>
+  >;
   selected: string;
   onSelect: (key: string) => void;
   size?: string;
@@ -57,12 +68,12 @@ function PresetGrid({
           onClick={() => onSelect(key)}
           className={`flex flex-col items-center p-2 rounded-md border-2 transition-all cursor-pointer ${
             selected === key
-              ? "border-orange bg-orange/10"
-              : "border-gray-200 hover:border-gray-400"
+              ? "border-cta bg-cta/10"
+              : "border-border hover:border-input"
           }`}
         >
           <Svg className={size} />
-          <span className="text-[10px] text-gray-500 mt-1 truncate max-w-full">
+          <span className="text-caption text-muted-foreground mt-1 truncate max-w-full">
             {key}
           </span>
         </button>
@@ -90,6 +101,7 @@ function ManagerMateria({ handleClose, materia, onSubmit, isOpen }: Props) {
 
   const selectedIcon = watch("icon");
   const selectedImage = watch("image");
+  const enemArea = watch("enemArea");
 
   useEffect(() => {
     register("nome");
@@ -112,69 +124,70 @@ function ManagerMateria({ handleClose, materia, onSubmit, isOpen }: Props) {
   };
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose!}
-      className="bg-white w-full max-w-2xl p-6 rounded-md max-h-[90vh] overflow-y-auto"
-    >
-      <h2 className="text-lg font-semibold text-gray-700 mb-4">
-        {materia ? "Editar Matéria" : "Criar Nova Matéria"}
-      </h2>
-      <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4">
-        <InputFactory
-          id="nome"
-          type="text"
-          label="Nome"
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          onChange={(e: any) => setValue("nome", e.target.value)}
-          error={errors.nome}
-          defaultValue={materia?.nome}
-        />
-
-        <InputFactory
-          id="enemArea"
-          type="select"
-          label="Área ENEM"
-          options={enemAreaOptions}
-          defaultValue={materia?.enemArea ?? "Linguagens"}
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          onChange={(e: any) => setValue("enemArea", e.target.value ?? e.value)}
-        />
-
-        <div>
-          <label className="text-sm font-medium text-gray-700 mb-2 block">
-            Ícone do Menu
-          </label>
-          <PresetGrid
-            presets={iconPresets}
-            selected={selectedIcon}
-            onSelect={(key) => setValue("icon", key)}
-          />
-        </div>
-
-        <div>
-          <label className="text-sm font-medium text-gray-700 mb-2 block">
-            Imagem da Página
-          </label>
-          <PresetGrid
-            presets={imagePresets}
-            selected={selectedImage}
-            onSelect={(key) => setValue("image", key)}
-            size="w-16 h-16"
-          />
-        </div>
-
-        <div className="flex justify-end">
-          <Button
-            variant="default"
-            className="bg-orange hover:bg-orange/80"
-            type="submit"
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose?.()}>
+      <DialogContent size="lg" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>
+            {materia ? "Editar Matéria" : "Criar Nova Matéria"}
+          </DialogTitle>
+        </DialogHeader>
+        <DialogBody className="-mx-1 px-1 pt-2">
+          <form
+            id="form-manager-materia"
+            onSubmit={handleSubmit(submit)}
+            noValidate
+            className="flex flex-col gap-4"
           >
+            <FormLegend />
+            <Field label="Nome" required error={errors.nome?.message}>
+              <Input
+                id="nome"
+                type="text"
+                defaultValue={materia?.nome}
+                onChange={(e) => setValue("nome", e.target.value)}
+              />
+            </Field>
+
+            <Field label="Área ENEM" required error={errors.enemArea?.message}>
+              <OptionsSelect
+                id="enemArea"
+                options={enemAreaOptions}
+                value={enemArea}
+                onValueChange={(valor) => setValue("enemArea", valor)}
+              />
+            </Field>
+
+            <div>
+              <p className="text-body font-medium text-foreground mb-2 block">
+                Ícone do Menu
+              </p>
+              <PresetGrid
+                presets={iconPresets}
+                selected={selectedIcon}
+                onSelect={(key) => setValue("icon", key)}
+              />
+            </div>
+
+            <div>
+              <p className="text-body font-medium text-foreground mb-2 block">
+                Imagem da Página
+              </p>
+              <PresetGrid
+                presets={imagePresets}
+                selected={selectedImage}
+                onSelect={(key) => setValue("image", key)}
+                size="w-16 h-16"
+              />
+            </div>
+          </form>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="submit" form="form-manager-materia">
             {materia ? "Salvar" : "Criar"}
           </Button>
-        </div>
-      </form>
-    </ModalTemplate>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

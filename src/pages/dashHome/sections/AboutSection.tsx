@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { RichTextEditor } from "@/components/molecules/richTextEditor/RichTextEditor";
-import Button from "@/components/molecules/button";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "../../../store/auth";
 import { getHomeAbout } from "../../../services/home/getHomeAbout";
 import { updateHomeAbout } from "../../../services/home/updateHomeAbout";
@@ -61,26 +61,26 @@ export default function AboutSection() {
 
   return (
     <section className="flex flex-col gap-4 p-4 border rounded-lg bg-white">
-      <h2 className="text-xl font-semibold">Quem Somos</h2>
+      <h2 className="text-h2 font-semibold">Quem Somos</h2>
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">ID do vídeo YouTube</span>
+        <span className="text-body font-semibold">ID do vídeo YouTube</span>
         <input
-          className="border rounded px-2 py-1"
+          className="border rounded-sm px-2 py-1"
           value={videoUrl}
           onChange={(e) => setVideoUrl(e.target.value)}
           placeholder="Ex.: LiNm9JxvNOM"
         />
       </label>
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">Thumbnail</span>
+        <span className="text-body font-semibold">Thumbnail</span>
         {thumbnailUrl ? (
           <img
             src={homeContentFile(thumbnailUrl)}
             alt="thumbnail atual"
-            className="max-w-xs rounded"
+            className="max-w-xs rounded-sm"
           />
         ) : (
-          <span className="text-sm text-gray-500">Sem thumbnail</span>
+          <span className="text-body text-muted-foreground">Sem thumbnail</span>
         )}
         <input
           type="file"
@@ -93,7 +93,7 @@ export default function AboutSection() {
             }
           }}
         />
-        <span className="text-xs text-gray-500">
+        <span className="text-caption text-muted-foreground">
           Proporção: 4:3 (a imagem será recortada e redimensionada para caber no
           tablet).
         </span>
@@ -112,7 +112,7 @@ export default function AboutSection() {
         />
       )}
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">Descrição (markdown)</span>
+        <span className="text-body font-semibold">Descrição (markdown)</span>
         <RichTextEditor
           content={description}
           onChange={setDescription}
@@ -120,9 +120,7 @@ export default function AboutSection() {
         />
       </div>
       <div>
-        <Button
-          typeStyle="primary"
-          size="small"
+        <Button variant="primary" size="sm"
           onClick={onSave}
           disabled={saving}
         >

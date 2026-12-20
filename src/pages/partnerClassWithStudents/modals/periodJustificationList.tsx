@@ -1,4 +1,13 @@
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useModals } from "@/hooks/useModal";
 import { deletePeriodJustification } from "@/services/prepCourse/periodJustification/deletePeriodJustification";
 import { getPeriodJustifications } from "@/services/prepCourse/periodJustification/getPeriodJustifications";
@@ -7,8 +16,8 @@ import { useAuthStore } from "@/store/auth";
 import { mensagemDeErro } from "@/utils/mensagemDeErro";
 import { PeriodJustification } from "@/types/partnerPrepCourse/periodJustification";
 import { useEffect, useState } from "react";
-import { IoChevronDown, IoChevronUp, IoClose } from "react-icons/io5";
-import { toast } from "react-toastify";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { toast } from "@/lib/toast";
 import { textoDaExclusaoDePeriodo } from "./textoDaExclusaoDePeriodo";
 
 interface PeriodJustificationListProps {
@@ -42,7 +51,7 @@ export function PeriodJustificationList({
     try {
       const res = await getPeriodJustifications(token, 1, 1, studentCourseId);
       setTotalItems(res.totalItems);
-    } catch (err) {
+    } catch {
       // silently ignore count errors
     }
   };
@@ -123,13 +132,13 @@ export function PeriodJustificationList({
       <button
         type="button"
         onClick={handleToggle}
-        className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 text-sm font-semibold text-gray-700"
+        className="w-full flex items-center justify-between px-4 py-3 bg-page hover:bg-muted text-body font-semibold text-foreground"
       >
         <span>Justificativas de Período ({totalItems})</span>
         {expanded ? (
-          <IoChevronUp className="w-4 h-4" />
+          <ChevronUp className="w-4 h-4" />
         ) : (
-          <IoChevronDown className="w-4 h-4" />
+          <ChevronDown className="w-4 h-4" />
         )}
       </button>
 
@@ -137,13 +146,13 @@ export function PeriodJustificationList({
       {expanded && (
         <div className="flex flex-col gap-2 p-4">
           {loading && (
-            <p className="text-sm text-gray-400 text-center py-2">
+            <p className="text-body text-muted-foreground text-center py-2">
               Carregando...
             </p>
           )}
 
           {!loading && items.length === 0 && (
-            <p className="text-sm text-gray-400 text-center py-2">
+            <p className="text-body text-muted-foreground text-center py-2">
               Nenhuma justificativa encontrada.
             </p>
           )}
@@ -155,13 +164,13 @@ export function PeriodJustificationList({
                 className="flex items-start justify-between border rounded-md p-3 gap-2 bg-white"
               >
                 <div className="flex flex-col gap-1 flex-1 min-w-0">
-                  <span className="text-xs font-semibold text-marine">
+                  <span className="text-caption font-semibold text-foreground">
                     {formatDate(item.startDate)} — {formatDate(item.endDate)}
                   </span>
-                  <p className="text-sm text-gray-700 break-words">
+                  <p className="text-body text-foreground break-words">
                     {item.justification}
                   </p>
-                  <span className="text-xs text-gray-400">
+                  <span className="text-caption text-muted-foreground">
                     Criado por: {item.createdBy?.name ?? "—"} em{" "}
                     {formatDate(item.createdAt)}
                   </span>
@@ -170,10 +179,10 @@ export function PeriodJustificationList({
                   <button
                     type="button"
                     onClick={() => openDeleteModal(item.id)}
-                    className="text-gray-400 hover:text-red-500 flex-shrink-0 mt-0.5"
+                    className="text-muted-foreground hover:text-destructive flex-shrink-0 mt-0.5"
                     title="Excluir justificativa"
                   >
-                    <IoClose className="w-5 h-5" />
+                    <X className="w-5 h-5" />
                   </button>
                 )}
               </div>
@@ -186,18 +195,18 @@ export function PeriodJustificationList({
                 type="button"
                 onClick={() => fetchPage(page - 1)}
                 disabled={page <= 1 || loading}
-                className="px-3 py-1 text-xs rounded border disabled:opacity-40 hover:bg-gray-100"
+                className="px-3 py-1 text-caption rounded-sm border disabled:opacity-40 hover:bg-muted"
               >
                 Anterior
               </button>
-              <span className="text-xs text-gray-500">
+              <span className="text-caption text-muted-foreground">
                 {page} / {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => fetchPage(page + 1)}
                 disabled={page >= totalPages || loading}
-                className="px-3 py-1 text-xs rounded border disabled:opacity-40 hover:bg-gray-100"
+                className="px-3 py-1 text-caption rounded-sm border disabled:opacity-40 hover:bg-muted"
               >
                 Próxima
               </button>
@@ -208,21 +217,38 @@ export function PeriodJustificationList({
 
       {/* Delete confirmation dialog */}
       {modals.modalConfirmDelete.isOpen && (
-        <ModalConfirmCancel
-          isOpen={modals.modalConfirmDelete.isOpen}
-          handleClose={() => {
-            modals.modalConfirmDelete.close();
-            setSelectedId(null);
+        <AlertDialog
+          open={modals.modalConfirmDelete.isOpen}
+          onOpenChange={(aberto) => {
+            if (!aberto) {
+              modals.modalConfirmDelete.close();
+              setSelectedId(null);
+            }
           }}
-          handleConfirm={handleDelete}
-          text="Tem certeza que deseja excluir esta justificativa de período?"
         >
-          <p className="text-sm text-gray-600">
-            {textoDaExclusaoDePeriodo(
-              items.find((i) => i.id === selectedId)?.faltasJustificadas,
-            )}
-          </p>
-        </ModalConfirmCancel>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Tem certeza que deseja excluir esta justificativa de período?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {textoDaExclusaoDePeriodo(
+                  items.find((i) => i.id === selectedId)?.faltasJustificadas,
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleDelete();
+                }}
+              >
+                Excluir justificativa
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </div>
   );

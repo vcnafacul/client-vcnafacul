@@ -1,10 +1,19 @@
-import { AlertDialogUI } from "@/components/atoms/alertDialogUI";
-import { dashV2 } from "@/components/dashV2";
-import { cn } from "@/lib/utils";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Trash2 } from "lucide-react";
 import { excluirEnvioDoCartao } from "@/services/cartaoResposta/excluirEnvioDoCartao";
-import { AlertDialogTrigger } from "@radix-ui/react-alert-dialog";
 import { useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 
 export const TEXTO_EXCLUIR_ENVIO = "Excluir envio";
 export const TEXTO_ENVIO_EXCLUIDO =
@@ -48,24 +57,37 @@ export function ExcluirEnvioDoCartao({
   };
 
   return (
-    <AlertDialogUI
-      title="Excluir este envio?"
-      description={`O cartão de ${nome}${matricula ? ` (${matricula})` : ""} sai do relatório, com a nota e a foto, e o aluno volta a "Não enviou". Não dá para desfazer.`}
-      onConfirm={excluir}
-    >
+    <AlertDialog>
       <AlertDialogTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           data-testid="excluir-envio-do-cartao"
           disabled={excluindo}
-          className={cn(
-            "shrink-0 rounded-md border border-red-300 px-2 py-1 text-xs font-medium text-red-700 disabled:opacity-50",
-            dashV2.focus,
-          )}
+          className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
+          <Trash2 aria-hidden="true" />
           {excluindo ? "Excluindo…" : TEXTO_EXCLUIR_ENVIO}
-        </button>
+        </Button>
       </AlertDialogTrigger>
-    </AlertDialogUI>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Excluir este envio?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {`O cartão de ${nome}${matricula ? ` (${matricula})` : ""} sai do relatório, com a nota e a foto, e o aluno volta a "Não enviou". Não dá para desfazer.`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={excluir}
+          >
+            Excluir envio
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

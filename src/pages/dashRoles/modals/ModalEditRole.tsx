@@ -1,5 +1,4 @@
 import PermissionHierarchyPanel from "@/components/organisms/permissionHierarchyPanel/PermissionHierarchyPanel";
-import Toggle from "@/components/atoms/toggle";
 import { EditRoleDto } from "@/dtos/roles/editRole";
 import {
   PermissionGroup,
@@ -12,13 +11,21 @@ import { setRoleRecommended } from "@/services/roles/setRoleRecommended";
 import { motivoSemRecomendacao, passosDoSalvar } from "./recomendacao";
 import { getPermissionsHierarchy } from "@/services/roles/getPermissionsHierarchy";
 import { useEffect, useState } from "react";
-import Button from "../../../components/molecules/button";
-import ModalTemplate, {
-  ModalProps,
-} from "../../../components/templates/modalTemplate";
+import { Button } from "@/components/ui/button";
+import { ModalProps } from "@/types/modal";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useAuthStore } from "../../../store/auth";
-import Text from "../../../components/atoms/text";
-import Select from "@/components/atoms/select";
+import { Field } from "@/components/ui/field";
+import { OptionsSelect } from "@/components/ui/options-select";
+import { Switch } from "@/components/ui/switch";
 
 interface ModalEditRoleProps extends ModalProps {
   isOpen: boolean;
@@ -44,7 +51,7 @@ function applyBaseRoleConstraints(
   prepCourseKeys.add("alterarPermissao");
   prepCourseKeys.add("gerenciarPermissoesCursinho");
   const patched = { ...role };
-  for (const key of prepCourseKeys) (patched as any)[key] = false;
+  for (const key of prepCourseKeys) (patched as Record<string, unknown>)[key] = false;
   return patched;
 }
 
@@ -63,19 +70,28 @@ function ModalEditRole({ handleClose, isOpen }: ModalEditRoleProps) {
       if (!prev) return prev;
       const next = { ...prev, [key]: val };
       // Perfil recomendado não pode ter "Alterar Permissão" (ver recomendacao.ts).
-      return motivoSemRecomendacao(next) ? { ...next, isRecommended: false } : next;
+      return motivoSemRecomendacao(next)
+        ? { ...next, isRecommended: false }
+        : next;
     });
   };
 
   const handleRecommendedToggle = (_: string, checked: boolean) => {
-    setRoleSelected((prev) => (prev ? { ...prev, isRecommended: checked } : prev));
+    setRoleSelected((prev) =>
+      prev ? { ...prev, isRecommended: checked } : prev,
+    );
   };
 
   const handleBaseToggle = (_: string, checked: boolean) => {
     setRoleSelected((prev) => {
       if (!prev) return prev;
-      const next = applyBaseRoleConstraints({ ...prev, base: checked }, hierarchy);
-      return motivoSemRecomendacao(next) ? { ...next, isRecommended: false } : next;
+      const next = applyBaseRoleConstraints(
+        { ...prev, base: checked },
+        hierarchy,
+      );
+      return motivoSemRecomendacao(next)
+        ? { ...next, isRecommended: false }
+        : next;
     });
   };
 
@@ -127,114 +143,100 @@ function ModalEditRole({ handleClose, isOpen }: ModalEditRoleProps) {
     : hierarchy;
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose!}
-      className="bg-white rounded-xl p-4 sm:p-5 w-full max-w-[44.5rem]"
-    >
-      <div className="w-full flex flex-col gap-5 max-h-[80vh]">
-        {/* Header */}
-        <div>
-          <Text size="secondary" className="font-bold text-marine">
-            Editar Perfil
-          </Text>
-          <p className="text-sm text-gray-400 mt-0.5">
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose?.()}>
+      <DialogContent size="lg" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>Editar Perfil</DialogTitle>
+          <DialogDescription>
             Selecione um perfil e ajuste suas permissões.
-          </p>
-        </div>
-
-        {/* Role selector + base toggle */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <label className="flex flex-col gap-1 flex-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Perfil
-            </span>
-            <Select
-              options={roles.map((role) => ({
-                id: role.id,
-                name: role.isRecommended
-                  ? `${role.name} · recomendado`
-                  : role.name,
-              }))}
-              value={roleSelected?.id}
-              setState={(value) =>
-                setRoleSelected(
-                  roles.find((r) => String(r.id) === String(value))!,
-                )
-              }
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Perfil Base
-            </span>
-            <div className="flex items-center gap-3 h-full py-2">
-              <Toggle
-                name="base"
-                checked={roleSelected?.base ?? false}
-                handleCheck={handleBaseToggle}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody className="flex flex-col gap-5">
+          {/* Role selector + base toggle */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Field label="Perfil" className="flex-1">
+              <OptionsSelect<string>
+                options={roles.map((role) => ({
+                  value: String(role.id),
+                  label: role.isRecommended
+                    ? `${role.name} · recomendado`
+                    : role.name,
+                }))}
+                value={roleSelected ? String(roleSelected.id) : undefined}
+                onValueChange={(value) =>
+                  setRoleSelected(
+                    roles.find((r) => String(r.id) === value) ?? null,
+                  )
+                }
               />
-              <span className="text-sm font-medium text-marine">
-                {roleSelected?.base ? "Ativo" : "Inativo"}
+            </Field>
+            <div className="flex flex-col gap-1.5">
+              <span
+                id="perfil-base-rotulo"
+                className="text-label font-medium text-foreground"
+              >
+                Perfil Base
               </span>
+              <Switch
+                aria-labelledby="perfil-base-rotulo"
+                label={roleSelected?.base ? "Ativo" : "Inativo"}
+                checked={roleSelected?.base ?? false}
+                onCheckedChange={(checked) => handleBaseToggle("base", checked)}
+              />
             </div>
-          </label>
-        </div>
+          </div>
 
-        <div className="flex flex-col gap-1 rounded-lg border border-gray-100 px-3 py-2">
-          <div className="flex items-center gap-3">
-            <Toggle
-              name="isRecommended"
+          <div className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2">
+            <Switch
+              aria-describedby="recomendado-ajuda"
+              label="Recomendado para ex-colaboradores"
               checked={roleSelected?.isRecommended ?? false}
-              handleCheck={handleRecommendedToggle}
+              onCheckedChange={(checked) =>
+                handleRecommendedToggle("isRecommended", checked)
+              }
               disabled={!roleSelected || !!motivoSemRecomendacao(roleSelected)}
             />
-            <span className="text-sm font-medium text-marine">
-              Recomendado para ex-colaboradores
-            </span>
+            <p id="recomendado-ajuda" className="text-caption text-muted-foreground">
+              {(roleSelected && motivoSemRecomendacao(roleSelected)) ??
+                "Coordenadores poderão indicar este perfil ao excluir um colaborador do cursinho."}
+            </p>
           </div>
-          <p className="text-xs text-gray-500">
-            {(roleSelected && motivoSemRecomendacao(roleSelected)) ??
-              "Coordenadores poderão indicar este perfil ao excluir um colaborador do cursinho."}
-          </p>
-        </div>
 
-        {roleSelected?.base && (
-          <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-            Perfis base só podem ter permissões do projeto. Permissões do
-            cursinho e "Alterar Permissão" são desativadas automaticamente.
-          </p>
-        )}
+          {roleSelected?.base && (
+            <p className="text-caption text-warning bg-warning-muted border border-warning/30 rounded-lg px-3 py-2">
+              Perfis base só podem ter permissões do projeto. Permissões do
+              cursinho e "Alterar Permissão" são desativadas automaticamente.
+            </p>
+          )}
 
-        {/* Permissions */}
-        <div className="overflow-y-auto scrollbar-hide pr-1">
-          <PermissionHierarchyPanel
-            hierarchy={visibleHierarchy}
-            permissions={roleSelected ?? ({} as EditRoleDto)}
-            onToggle={handleToggle}
-            defaultTab={
-              roleSelected?.base
-                ? PermissionType.project
-                : PermissionType.prepCourse
-            }
-          />
-        </div>
-
-        {/* Actions */}
-        <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
-          <Button typeStyle="primary" onClick={handleClose}>
+          {/* Permissions */}
+          <div>
+            <PermissionHierarchyPanel
+              hierarchy={visibleHierarchy}
+              permissions={roleSelected ?? ({} as EditRoleDto)}
+              onToggle={handleToggle}
+              defaultTab={
+                roleSelected?.base
+                  ? PermissionType.project
+                  : PermissionType.prepCourse
+              }
+            />
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="outline" onClick={handleClose}>
             Cancelar
           </Button>
           <Button
-            typeStyle="secondary"
+            variant="primary"
             disabled={!roleSelected?.name.trim()}
             onClick={editRole}
           >
             Salvar
           </Button>
-        </div>
-      </div>
-    </ModalTemplate>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

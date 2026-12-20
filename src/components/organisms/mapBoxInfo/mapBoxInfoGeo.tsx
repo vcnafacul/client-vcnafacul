@@ -1,21 +1,18 @@
 import { PublicGeolocation } from "../../../types/geolocation/publicGeolocation";
-import Text from "../../atoms/text";
 
-import {
-  FaEnvelopeSquare,
-  FaFacebookSquare,
-  FaInstagramSquare,
-  FaLinkedin,
-  FaMapMarkerAlt,
-  FaTiktok,
-  FaTwitterSquare,
-  FaWhatsappSquare,
-  FaYoutubeSquare,
-} from "react-icons/fa";
-import { MdOutlineTravelExplore } from "react-icons/md";
-import BLink from "../../molecules/bLink";
+import { Compass, Mail, MapPin } from "lucide-react";
+import { ReactComponent as SocialFacebook } from "@/assets/icons/social-facebook.svg";
+import { ReactComponent as SocialInstagram } from "@/assets/icons/social-instagram.svg";
+import { ReactComponent as SocialLinkedin } from "@/assets/icons/social-linkedin.svg";
+import { ReactComponent as SocialTiktok } from "@/assets/icons/social-tiktok.svg";
+import { ReactComponent as SocialWhatsapp } from "@/assets/icons/social-whatsapp.svg";
+import { ReactComponent as SocialX } from "@/assets/icons/social-x.svg";
+import { ReactComponent as SocialYoutube } from "@/assets/icons/social-youtube.svg";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 import { TypeMarker } from "../../../types/map/marker";
 import { MarkerPin } from "../../molecules/mapBox";
+import { palette } from "@/lib/palette";
 
 interface MapBoxInfoProps {
   geo?: PublicGeolocation;
@@ -35,90 +32,90 @@ const tem = (v: string | null | undefined): v is string => !!v?.trim();
 function MapBoxInfoGeo({ geo, ctaLink, label, markerType }: MapBoxInfoProps) {
   return (
     <>
-      <Text className="flex items-center justify-center gap-2">
+      <h2 className="text-h1 text-foreground mb-6 text-center flex items-center justify-center gap-2">
         {markerType != null ? (
           <MarkerPin type={markerType} size={30} />
         ) : (
-          <FaMapMarkerAlt color="red" size={30} />
+          <MapPin color="red" size={30} />
         )}
         {label ?? "Localiza Cursinho"}
-      </Text>
-      <Text size="quaternary" className="m-0">
+      </h2>
+      <p className="text-body text-foreground text-center m-0">
         {geo?.name}
-      </Text>
-      <Text size="quaternary" className="m-0">
+      </p>
+      <p className="text-body text-foreground text-center m-0">
         {geo?.street} - {geo?.number}, {geo?.complement}
-      </Text>
-      <Text size="quaternary" className="m-0">
+      </p>
+      <p className="text-body text-foreground text-center m-0">
         {" "}
         {geo?.neighborhood}, {geo?.cep}{" "}
-      </Text>
-      <Text size="quaternary" className="m-0">
+      </p>
+      <p className="text-body text-foreground text-center m-0">
         {" "}
         {geo?.city} - {geo?.state}{" "}
-      </Text>
-      <Text size="quaternary" className="m-0">
+      </p>
+      <p className="text-body text-foreground text-center m-0">
         {geo?.phone}
-      </Text>
+      </p>
       <div className="flex justify-around mx-auto w-96">
         {tem(geo?.whatsapp) && (
-          <a
+          <a aria-label="WhatsApp do cursinho"
             href={`https://api.whatsapp.com/send?phone=55${geo.whatsapp}`}
             target="_blank"
           >
-            <FaWhatsappSquare color={"#707070"} size={40} />
+            <SocialWhatsapp aria-hidden color={palette.neutral[500]} className="h-10 w-10" />
           </a>
         )}
         {tem(geo?.email) && (
-          <a href={`mailto:${geo.email}`}>
-            <FaEnvelopeSquare color={"#707070"} size={40} />
+          <a aria-label="Enviar e-mail ao cursinho" href={`mailto:${geo.email}`}>
+            <Mail aria-hidden color={palette.neutral[500]} size={40} />
           </a>
         )}
         {tem(geo?.site) && (
-          <a href={geo.site} target="_blank" rel="noreferrer">
-            <MdOutlineTravelExplore color={"#707070"} size={40} />
+          <a aria-label="Site do cursinho" href={geo.site} target="_blank" rel="noreferrer">
+            <Compass aria-hidden color={palette.neutral[500]} size={40} />
           </a>
         )}
         {tem(geo?.linkedin) && (
-          <a href={geo.linkedin} target="_blank" rel="noreferrer">
-            <FaLinkedin color={"#707070"} size={40} />
+          <a aria-label="LinkedIn do cursinho" href={geo.linkedin} target="_blank" rel="noreferrer">
+            <SocialLinkedin aria-hidden color={palette.neutral[500]} className="h-10 w-10" />
           </a>
         )}
         {tem(geo?.youtube) && (
-          <a href={geo.youtube} target="_blank" rel="noreferrer">
-            <FaYoutubeSquare color={"#707070"} size={40} />
+          <a aria-label="YouTube do cursinho" href={geo.youtube} target="_blank" rel="noreferrer">
+            <SocialYoutube aria-hidden color={palette.neutral[500]} className="h-10 w-10" />
           </a>
         )}
         {tem(geo?.facebook) && (
-          <a href={geo.facebook} target="_blank" rel="noreferrer">
-            <FaFacebookSquare color={"#707070"} size={40} />
+          <a aria-label="Facebook do cursinho" href={geo.facebook} target="_blank" rel="noreferrer">
+            <SocialFacebook aria-hidden color={palette.neutral[500]} className="h-10 w-10" />
           </a>
         )}
         {tem(geo?.instagram) && (
-          <a href={geo.instagram} target="_blank" rel="noreferrer">
-            <FaInstagramSquare color={"#707070"} size={40} />
+          <a aria-label="Instagram do cursinho" href={geo.instagram} target="_blank" rel="noreferrer">
+            <SocialInstagram aria-hidden color={palette.neutral[500]} className="h-10 w-10" />
           </a>
         )}
         {tem(geo?.twitter) && (
-          <a href={geo.twitter} target="_blank" rel="noreferrer">
-            <FaTwitterSquare color={"#707070"} size={40} />
+          <a aria-label="X (Twitter) do cursinho" href={geo.twitter} target="_blank" rel="noreferrer">
+            <SocialX aria-hidden color={palette.neutral[500]} className="h-10 w-10" />
           </a>
         )}
         {tem(geo?.tiktok) && (
-          <a href={geo.tiktok} target="_blank" rel="noreferrer">
-            <FaTiktok color={"#707070"} size={30} />
+          <a aria-label="TikTok do cursinho" href={geo.tiktok} target="_blank" rel="noreferrer">
+            <SocialTiktok aria-hidden color={palette.neutral[500]} className="h-8 w-8" />
           </a>
         )}
       </div>
       {ctaLink && (
         <>
-          <Text size="tertiary" className="m-0 mt-5">
+          <p className="text-body text-foreground text-center m-0 mt-5">
             Conhece um cursinho popular?
-          </Text>
+          </p>
           <div>
-            <BLink className="min-w-[300px]" to={ctaLink}>
-              Cadastrar um Cursinho
-            </BLink>
+            <Button asChild variant="primary" className="min-w-[300px]">
+              <Link to={ctaLink}>Cadastrar um Cursinho</Link>
+            </Button>
           </div>
         </>
       )}

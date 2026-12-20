@@ -1,10 +1,15 @@
 import {
   DashTable,
-  dashV2,
   StatusBadge,
   type DashColumn,
 } from "@/components/dashV2";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type {
   DetalheDoEstudante as Detalhe,
   LinhaDoRelatorio,
@@ -85,7 +90,7 @@ const colunasDoDetalhe = (
     // tickets/042: a anulada com o X (fora da nota, ou anulada agora).
     cell: (r) =>
       r.anulada || r.anulacao ? (
-        <span data-anulada className="inline-flex items-center gap-1 text-rose-700">
+        <span data-anulada className="inline-flex items-center gap-1 text-destructive">
           <XCircle className="h-4 w-4" aria-hidden />
           {r.numero ?? VAZIO}
         </span>
@@ -133,7 +138,7 @@ const colunasDoDetalhe = (
         <>
           <StatusBadge tone={tone} label={texto} />
           {r.anulacao && (
-            <span className="block text-xs text-amber-700" title={r.anulacao.justificativa}>
+            <span className="block text-caption text-warning" title={r.anulacao.justificativa}>
               anulada depois: recalcule
             </span>
           )}
@@ -163,7 +168,7 @@ const colunasDoDetalhe = (
     header: ROTULO_DA_DIFICULDADE[recorte],
     /*
       ⚠️ 11rem cabe o maior dos dois rótulos ("Acertos no cursinho", ~145px em
-      `text-sm`) depois do `px-3` e do ícone de ordenação do `<th>`. O
+      corpo de 14px) depois do `px-3` e do ícone de ordenação do `<th>`. O
       `DashTable` trunca o título, e foi esse aperto que produziu o cabeçalho
       cortado consertado no card 04.
     */
@@ -191,7 +196,7 @@ function VazioDeRespostas() {
       data-testid="respostas-vazio"
       className="flex flex-col items-center gap-2 px-4 py-10 text-center"
     >
-      <p className={cn("text-sm font-medium", dashV2.text.primary)}>
+      <p className={cn("text-body font-medium", "text-foreground")}>
         {TEXTO_SEM_RESPOSTAS}
       </p>
     </div>
@@ -358,7 +363,7 @@ export function DetalheDoEstudante({
   }, [isOpen, token, estudante.usuario, turmaId]);
 
   /*
-    ⚠️ **`←`/`→` e nada mais.** O `Esc` já fecha pelo `ModalTemplate`, e atalho
+    ⚠️ **`←`/`→` e nada mais.** O `Esc` já fecha pelo `Dialog`, e atalho
     novo além desses dois seria convenção inventada que ninguém descobre.
 
     ⚠️ Ignora quando o foco está num campo de texto: a tela não tem nenhum
@@ -388,13 +393,11 @@ export function DetalheDoEstudante({
     detalhe !== null && !STATUS_CONHECIDOS.includes(detalhe.status);
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={onClose}
-      className="w-full max-w-3xl rounded-lg bg-white p-4 shadow-xl"
-    >
-      <div className="flex flex-col gap-4">
-        <header className="flex items-start justify-between gap-3">
+    <Dialog open={isOpen} onOpenChange={(aberto) => !aberto && onClose()}>
+      {/* tickets/059 D21: era max-w-3xl (768px), então `lg`. Só leitura e ações com confirmação própria: clicar fora fecha. */}
+      <DialogContent size="lg" aria-describedby={undefined}>
+        <DialogHeader className="pr-10">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             {/*
               ⚠️ **Desabilitadas nas pontas, nunca escondidas.** Uma seta que
@@ -408,21 +411,21 @@ export function DetalheDoEstudante({
               />
             )}
             <div className="min-w-0">
-              <h2
+              <DialogTitle
                 className={cn(
-                  "truncate text-lg font-semibold",
-                  dashV2.text.primary,
+                  "truncate pr-0 text-h3 font-semibold",
+                  "text-foreground",
                 )}
               >
                 {estudante.nome}
-              </h2>
-              <p className={cn("text-xs", dashV2.text.muted)}>
+              </DialogTitle>
+              <p className={cn("text-caption", "text-muted-foreground")}>
                 {estudante.matricula}
               </p>
               {nomeDoSimulado && (
                 <p
                   data-testid="simulado-do-detalhe"
-                  className={cn("truncate text-xs", dashV2.text.secondary)}
+                  className={cn("truncate text-caption", "text-muted-foreground")}
                 >
                   {nomeDoSimulado}
                 </p>
@@ -444,7 +447,7 @@ export function DetalheDoEstudante({
           {navegacao !== undefined && navegacao.posicao > 0 && (
             <span
               data-testid="posicao-na-navegacao"
-              className={cn("shrink-0 text-xs", dashV2.text.muted)}
+              className={cn("shrink-0 text-caption", "text-muted-foreground")}
             >
               {navegacao.posicao} de {navegacao.total}
             </span>
@@ -471,20 +474,22 @@ export function DetalheDoEstudante({
               onExcluido={onEnvioExcluido}
             />
           )}
-        </header>
+        </div>
+        </DialogHeader>
+        <DialogBody className="flex flex-col gap-4">
 
         {estado === "error" && (
           <div className="flex flex-col items-start gap-2">
-            <p className={cn("text-sm", dashV2.text.secondary)}>
+            <p className={cn("text-body", "text-muted-foreground")}>
               Erro ao carregar o detalhe.
             </p>
             <button
               type="button"
               onClick={carregar}
               className={cn(
-                "rounded-sm text-sm font-medium underline-offset-2 hover:underline",
-                dashV2.text.primary,
-                dashV2.focus,
+                "rounded-sm text-body font-medium underline-offset-2 hover:underline",
+                "text-foreground",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               )}
             >
               Tentar novamente
@@ -497,7 +502,7 @@ export function DetalheDoEstudante({
           informação acionável da tela neste caso — diz o que fazer com a folha.
         */}
         {estado === "idle" && detalhe?.status === "failed" && (
-          <p className={cn("text-sm", dashV2.text.secondary)}>
+          <p className={cn("text-body", "text-muted-foreground")}>
             {detalhe.falha?.descricao ?? TEXTO_FALHA_SEM_DESCRICAO}
           </p>
         )}
@@ -525,7 +530,7 @@ export function DetalheDoEstudante({
           )}
 
         {estado === "idle" && processando && (
-          <p className={cn("text-sm", dashV2.text.secondary)}>
+          <p className={cn("text-body", "text-muted-foreground")}>
             {TEXTO_PROCESSANDO}
           </p>
         )}
@@ -538,7 +543,7 @@ export function DetalheDoEstudante({
         {estado === "idle" && statusDesconhecido && (
           <p
             data-testid="status-desconhecido"
-            className={cn("text-sm", dashV2.text.secondary)}
+            className={cn("text-body", "text-muted-foreground")}
           >
             {TEXTO_STATUS_DESCONHECIDO}
           </p>
@@ -625,8 +630,9 @@ export function DetalheDoEstudante({
             emptyState={<VazioDeRespostas />}
           />
         )}
-      </div>
-    </ModalTemplate>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   );
 }
 

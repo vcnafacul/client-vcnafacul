@@ -9,14 +9,24 @@ import { getRoles } from "@/services/prepCourse/getRoles";
 import { updateRole } from "@/services/prepCourse/updateRole";
 import { getPermissionsHierarchy } from "@/services/roles/getPermissionsHierarchy";
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import Button from "../../../components/molecules/button";
-import ModalTemplate, {
-  ModalProps,
-} from "../../../components/templates/modalTemplate";
+import { toast } from "@/lib/toast";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useAuthStore } from "../../../store/auth";
-import Text from "../../../components/atoms/text";
-import Select from "@/components/atoms/select";
+import { Field } from "@/components/ui/field";
+import { OptionsSelect } from "@/components/ui/options-select";
+
+interface ModalProps {
+  handleClose?: () => void;
+}
 
 interface ModalEditRoleProps extends ModalProps {
   isOpen: boolean;
@@ -68,44 +78,33 @@ function ModalEditRole({ handleClose, isOpen }: ModalEditRoleProps) {
   }, []);
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose!}
-      className="bg-white rounded-xl p-4 sm:p-5 w-full max-w-[44.5rem]"
-    >
-      <div className="w-full flex flex-col gap-5 max-h-[80vh]">
-        {/* Header */}
-        <div>
-          <Text size="secondary" className="font-bold text-marine">
-            Editar Perfil
-          </Text>
-          <p className="text-sm text-gray-400 mt-0.5">
+    <Dialog open={isOpen} onOpenChange={(aberto) => !aberto && handleClose!()}>
+      {/* tickets/059 D21: era max-w-[44.5rem] (712px), então `lg`. R32: perfil em edição, clicar fora não fecha. */}
+      <DialogContent size="lg" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>Editar Perfil</DialogTitle>
+          <DialogDescription>
             Selecione um perfil e ajuste suas permissões.
-          </p>
-        </div>
-
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody className="flex flex-col gap-5">
         {/* Role selector */}
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            Perfil
-          </span>
-
-          <Select
+        <Field label="Perfil">
+          <OptionsSelect<string>
+            id="editar-perfil"
             options={roles.map((role) => ({
-              id: role.id,
-              name: role.name,
+              value: String(role.id),
+              label: role.name,
             }))}
-            defaultValue={roleSelected?.id}
-            setState={(value) =>
-              setRoleSelected(
-                roles.find((r) => String(r.id) === String(value))!,
-              )
+            value={roleSelected ? String(roleSelected.id) : undefined}
+            onValueChange={(value) =>
+              setRoleSelected(roles.find((r) => String(r.id) === value) ?? null)
             }
           />
-        </label>
+        </Field>
 
         {/* Permissions */}
-        <div className="overflow-y-auto scrollbar-hide pr-1">
+        <div className="pr-1">
           <PermissionHierarchyPanel
             hierarchy={hierarchy}
             permissions={roleSelected ?? ({} as EditRoleDto)}
@@ -114,21 +113,21 @@ function ModalEditRole({ handleClose, isOpen }: ModalEditRoleProps) {
           />
         </div>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
-          <Button typeStyle="primary" onClick={handleClose}>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="outline" onClick={handleClose}>
             Cancelar
           </Button>
           <Button
-            typeStyle="secondary"
+            variant="primary"
             disabled={!roleSelected?.name.trim()}
             onClick={editRole}
           >
             Salvar
           </Button>
-        </div>
-      </div>
-    </ModalTemplate>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -1,10 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import Button from "@/components/molecules/button";
-import { InputFactory } from "@/components/organisms/inputFactory";
-import ModalTemplate from "@/components/templates/modalTemplate";
+import { Button } from "@/components/ui/button";
+import { Field, FormLegend } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Inscription } from "@/types/partnerPrepCourse/inscription";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Calendar } from "primereact/calendar";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { paraIntervalo, paraPar } from "@/lib/datasBr";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -88,77 +97,74 @@ export function InscriptionInfoCreateEditModal({
     register("range");
     register("requestDocuments");
     register("isTest");
-  }, []);
+  }, [register]);
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose}
-      className="bg-white p-6 rounded-md"
-    >
-      <div className="sm:min-w-[640px] flex flex-col gap-6">
-        <h1 className="text-marine text-2xl font-bold">Processo Seletivo</h1>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent
+        size="lg"
+        aria-describedby={undefined}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>Processo Seletivo</DialogTitle>
+        </DialogHeader>
 
         <form
+          id="form-processo-seletivo"
+          noValidate
           className="grid grid-cols-1 sm:grid-cols-2 gap-6"
           onSubmit={handleSubmit(resolver)}
         >
-          <InputFactory
-            id="name"
-            label="Título"
-            type="text"
-            defaultValue={inscription?.name}
-            error={errors.name}
-            onChange={(e: any) => setValue("name", e.target.value)}
-          />
+          <FormLegend className="sm:col-span-2" />
+          <Field label="Título" required error={errors.name?.message}>
+            <Input
+              id="name"
+              type="text"
+              defaultValue={inscription?.name}
+              onChange={(e) => setValue("name", e.target.value)}
+            />
+          </Field>
 
-          <InputFactory
-            id="openingsCount"
+          <Field
             label="Número de Vagas"
-            type="number"
-            defaultValue={inscription?.openingsCount}
-            error={errors.openingsCount}
-            onChange={(e: any) =>
-              setValue("openingsCount", parseInt(e.target.value))
-            }
-          />
+            required
+            error={errors.openingsCount?.message}
+          >
+            <Input
+              id="openingsCount"
+              type="number"
+              inputMode="numeric"
+              defaultValue={inscription?.openingsCount}
+              onChange={(e) =>
+                setValue("openingsCount", parseInt(e.target.value))
+              }
+            />
+          </Field>
 
           <div className="sm:col-span-2">
-            <InputFactory
-              id="description"
-              label="Descrição"
-              type="textarea"
-              defaultValue={inscription?.description}
-              onChange={(e: any) => setValue("description", e.target.value)}
-            />
+            <Field label="Descrição">
+              <Textarea
+                id="description"
+                defaultValue={inscription?.description}
+                onChange={(e) => setValue("description", e.target.value)}
+              />
+            </Field>
           </div>
 
           <div className="sm:col-span-2">
-            <Label
-              htmlFor="range"
-              className="text-sm text-gray-700 font-semibold block mb-1"
-            >
-              Período de Inscrição
-            </Label>
             <Controller
               name="range"
               control={control}
               render={({ field }) => (
-                <Calendar
-                  id="range"
-                  dateFormat="dd/mm/yy"
-                  value={field.value}
-                  onChange={(e) => field.onChange(e.value)}
-                  selectionMode="range"
-                  readOnlyInput
-                  hideOnRangeSelection
-                  className="w-full"
-                />
+                <Field label="Período de Inscrição" error={errors.range?.message}>
+                  <DateRangePicker
+                    value={paraIntervalo(field.value)}
+                    onChange={(r) => field.onChange(paraPar(r))}
+                  />
+                </Field>
               )}
             />
-            {errors.range && (
-              <p className="text-red text-xs mt-1">{errors.range.message}</p>
-            )}
           </div>
 
           <div className="sm:col-span-2 flex items-center gap-2">
@@ -169,7 +175,7 @@ export function InscriptionInfoCreateEditModal({
                 setValue("requestDocuments", !!checked)
               }
             />
-            <Label htmlFor="requestDocuments" className="text-sm text-gray-700">
+            <Label htmlFor="requestDocuments" className="text-body text-foreground">
               Este processo seletivo exigirá envio de documentos dos candidatos
             </Label>
           </div>
@@ -181,27 +187,27 @@ export function InscriptionInfoCreateEditModal({
                 checked={watch("isTest")}
                 onCheckedChange={(checked) => setValue("isTest", !!checked)}
               />
-              <Label htmlFor="isTest" className="text-sm text-gray-700">
+              <Label htmlFor="isTest" className="text-body text-foreground">
                 Este é um processo seletivo de teste e não deve ser considerado
                 válido
               </Label>
             </div>
           )}
-
-          <div className="flex justify-end gap-4 sm:col-span-2 mt-2">
-            <Button
-              typeStyle="secondary"
-              className="w-24 h-9"
-              onClick={handleClose}
-            >
-              Cancelar
-            </Button>
-            <Button typeStyle="primary" className="w-24 h-9" type="submit">
-              {isEdit ? "Salvar" : "Criar"}
-            </Button>
-          </div>
         </form>
-      </div>
-    </ModalTemplate>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={handleClose}>
+            Cancelar
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            form="form-processo-seletivo"
+          >
+            {isEdit ? "Salvar" : "Criar"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

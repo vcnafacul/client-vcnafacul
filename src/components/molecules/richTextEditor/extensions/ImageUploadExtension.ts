@@ -1,6 +1,7 @@
 import Image from "@tiptap/extension-image";
-import { ResizableNodeView } from "@tiptap/core";
+import { type CommandProps, ResizableNodeView } from "@tiptap/core";
 import { RICH_TEXT_IMAGE_MAX_WIDTH } from "@/utils/richTextImage";
+import { palette } from "@/lib/palette";
 
 export interface ImageUploadOptions {
   onUpload: (file: File) => Promise<string>;
@@ -35,8 +36,8 @@ function marcarAssetIndisponivel(img: HTMLImageElement, motivo: string) {
   img.title = motivo;
   img.style.minWidth = "180px";
   img.style.minHeight = "32px";
-  img.style.outline = "1px dashed #dc2626";
-  img.style.color = "#dc2626";
+  img.style.outline = `1px dashed ${palette.red[600]}`;
+  img.style.color = palette.red[600];
   img.style.fontSize = "12px";
 }
 
@@ -89,7 +90,7 @@ export const ImageUploadExtension = Image.extend<ImageUploadOptions>({
       ...this.parent?.(),
       uploadImage:
         (file: File) =>
-        ({ commands }: { commands: any }) => {
+        ({ commands }: Pick<CommandProps, "commands">) => {
           const onUpload = this.options.onUpload;
           onUpload(file).then((assetUrl) => {
             commands.insertContent({
@@ -108,7 +109,7 @@ export const ImageUploadExtension = Image.extend<ImageUploadOptions>({
   addNodeView() {
     const resolvePendingUrl = this.options.resolvePendingUrl;
     const resolveAssetUrl = this.options.resolveAssetUrl;
-    const extensionThis = this;
+    const getExtensionEditor = () => this.editor;
 
     return ({ node, getPos, HTMLAttributes, editor }) => {
       const img = document.createElement("img");
@@ -208,7 +209,7 @@ export const ImageUploadExtension = Image.extend<ImageUploadOptions>({
         onCommit: (width, height) => {
           const pos = getPos();
           if (pos === undefined) return;
-          extensionThis.editor
+          getExtensionEditor()
             .chain()
             .setNodeSelection(pos)
             .updateAttributes("image", {

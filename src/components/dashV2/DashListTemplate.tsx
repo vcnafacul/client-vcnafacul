@@ -1,11 +1,12 @@
+import { PageShell } from "@/components/ui/page-header";
 import { Inbox } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import type { SelectProps } from "@/components/atoms/select";
+import { FiltroSelect } from "@/components/dashV2/FiltroSelect";
+import { Button } from "@/components/ui/button";
 import {
   useDashCardContext,
   type DashCardContextProps,
 } from "@/context/dashCardContext";
-import { cn } from "@/lib/utils";
 import { DashFilterBar } from "./DashFilterBar";
 import { DashListFooter } from "./DashListFooter";
 import { DashTable } from "./DashTable";
@@ -14,7 +15,6 @@ import { deriveActions } from "./deriveActions";
 import { deriveColumns } from "./deriveColumns";
 import { subtituloDaContagem, totalDePaginas } from "./paginacao";
 import { sortRows } from "./sortRows";
-import { dashV2 } from "./tokens";
 import type { DashAction, DashColumn, SortState } from "./types";
 
 /**
@@ -105,54 +105,6 @@ export interface DashListTemplateProps<T> {
 }
 
 /**
- * ⚠️ **Select próprio, e não o `atoms/select` do V1.** O do V1 tem 48px de
- * altura (numa faixa de controles de 36px), sombra, e anel de foco azul — o
- * `blue-500` que o `tokens.ts` existe para substituir. São 15 linhas para não
- * arrastar isso para dentro do V2.
- *
- * ⚠️ **Controlado**, mesmo quando a tela passa `defaultValue`. É isto que faz o
- * `clearFilters` funcionar sem `key={resetKey}`: um select não controlado
- * ignora a mudança de estado da tela e continua mostrando a opção antiga
- * enquanto a lista já foi refiltrada — a interface mentindo sobre o filtro
- * ativo.
- */
-function FiltroSelect({
-  select,
-  onChange,
-}: {
-  select: SelectProps;
-  onChange: (valor: string) => void;
-}) {
-  const valor = select.value ?? select.defaultValue ?? "";
-  return (
-    <select
-      // ⚠️ `SelectProps` não tem rótulo. A primeira opção de todos os selects
-      // das telas é a opção "todos" ("Todas edições", "Todos os anos"), que
-      // descreve o filtro melhor do que qualquer texto genérico.
-      aria-label={
-        select["aria-label"] ?? String(select.options[0]?.name ?? "Filtro")
-      }
-      disabled={select.disabled}
-      value={String(valor)}
-      onChange={(e) => onChange(e.target.value)}
-      className={cn(
-        "h-9 max-w-[12rem] rounded-md border px-2 text-sm",
-        dashV2.border,
-        dashV2.surface,
-        dashV2.text.primary,
-        dashV2.focus,
-      )}
-    >
-      {select.options.map((opcao) => (
-        <option key={String(opcao.id)} value={String(opcao.id)}>
-          {opcao.name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-/**
  * ⚠️ Vazio **por filtro** e vazio **por não existir nada** são telas
  * diferentes: uma pede que se remova filtro, a outra que se crie o primeiro
  * registro. Oferecer "Limpar filtros" a quem nunca cadastrou nada manda a
@@ -172,27 +124,24 @@ function VazioDaLista({
       data-testid="dash-list-vazio"
       className="flex flex-col items-center gap-2 px-4 py-10 text-center"
     >
-      <Inbox aria-hidden="true" className={cn("h-8 w-8", dashV2.text.muted)} />
-      <p className={cn("text-sm font-medium", dashV2.text.primary)}>
+      <Inbox aria-hidden="true" className="h-8 w-8 text-muted-foreground" />
+      <p className="text-body font-medium text-foreground">
         {comFiltro ? TEXTO_VAZIO_COM_FILTRO : textoSemFiltro}
       </p>
       {comFiltro ? (
         <>
-          <p className={cn("text-xs", dashV2.text.secondary)}>
+          <p className="text-caption text-muted-foreground">
             {DICA_VAZIO_COM_FILTRO}
           </p>
           {onClearFilters ? (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={onClearFilters}
-              className={cn(
-                "rounded-sm text-sm font-medium underline-offset-2 hover:underline",
-                dashV2.text.primary,
-                dashV2.focus,
-              )}
+              className="text-foreground"
             >
               {TEXTO_LIMPAR_FILTROS}
-            </button>
+            </Button>
           ) : null}
         </>
       ) : null}
@@ -384,8 +333,7 @@ export function DashListTemplate<T>({
   const totalDeRegistros = entities.length;
 
   return (
-    <div className={cn("min-h-[calc(100vh-76px)]", dashV2.page)}>
-      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-4 py-6">
+    <PageShell>
         {/*
           ⚠️ Toolbar e filtros num bloco só. As duas peças trazem `border-b`
           próprio; soltas com `gap-4` virariam duas faixas flutuantes com uma
@@ -393,11 +341,7 @@ export function DashListTemplate<T>({
           contra a borda do bloco.
         */}
         <div
-          className={cn(
-            "overflow-hidden rounded-md border [&>:last-child]:border-b-0",
-            dashV2.surface,
-            dashV2.border,
-          )}
+          className="overflow-hidden rounded-md border border-border bg-card [&>:last-child]:border-b-0"
         >
           <DashToolbar
             title={title}
@@ -419,8 +363,9 @@ export function DashListTemplate<T>({
               {selectFiltes?.map((select, indice) => (
                 <FiltroSelect
                   key={indice}
-                  select={select}
-                  onChange={(valor) => {
+                  {...select}
+                  className="sm:max-w-[12rem]"
+                  setState={(valor) => {
                     voltarParaPrimeiraPagina();
                     select.setState(valor);
                   }}
@@ -441,7 +386,7 @@ export function DashListTemplate<T>({
           deixaria de grudar em silêncio. O bloco já é branco, então a tabela
           encostar nos cantos arredondados não aparece.
         */}
-        <div className={cn("rounded-md border", dashV2.surface, dashV2.border)}>
+        <div className="rounded-md border border-border bg-card">
           <DashTable<T>
             rows={linhasDaPagina}
             columns={colunas}
@@ -487,8 +432,7 @@ export function DashListTemplate<T>({
             />
           ) : null}
         </div>
-      </div>
-    </div>
+    </PageShell>
   );
 }
 

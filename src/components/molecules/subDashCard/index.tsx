@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { IoAddCircle } from "react-icons/io5";
+import { CirclePlus } from "lucide-react";
 import { Roles } from "../../../enums/roles/roles";
 import { useSidebar } from "@/components/ui/sidebar";
 
@@ -38,7 +38,7 @@ function SubDashCard({ subCardInfo, blank }: SubDashCardPros){
             className={({ isActive }) =>
                 `flex justify-between items-center w-full h-14 px-4 border transition-colors ${
                     isActive && !blank
-                        ? "bg-marine/5 text-marine font-semibold shadow-[inset_3px_0_0_theme(colors.marine)]"
+                        ? "bg-primary/5 text-foreground font-semibold border-l-4 border-l-primary"
                         : ""
                 }`
             }
@@ -46,10 +46,14 @@ function SubDashCard({ subCardInfo, blank }: SubDashCardPros){
             {({ isActive }) => (
                 <>
                     <div className="flex gap-2 justify-center items-center">
-                        <Icon className={`w-6 h-6 ${isActive && !blank ? "fill-marine" : "fill-grey"}`}/>
+                        {/* tickets/059/04: os desenhos das matérias são preenchidos com a cor
+                            do texto; os ícones do lucide (classe `lucide`) ficam só no traço, mais fino. */}
+                        <Icon
+                            className={`w-6 h-6 ${isActive && !blank ? "text-primary" : "text-muted-foreground"} [&:not(.lucide)]:fill-current [&.lucide]:stroke-[1.5]`}
+                        />
                         {subCardInfo.text}
                     </div>
-                    <IoAddCircle size={16} color="green" />
+                    <CirclePlus className="h-4 w-4" color="green" />
                 </>
             )}
         </NavLink>

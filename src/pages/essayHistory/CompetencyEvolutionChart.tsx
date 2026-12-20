@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ToggleButton, ToggleButtonGroup } from "@mui/material";
 import LineChartMui from "@/components/atoms/lineChartMui";
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EssayStatsTimelineEntry } from "@/dtos/essay";
+import { chartSeries } from "@/lib/palette";
 
 const COMPETENCY_LABELS = [
   "Domínio da norma culta",
@@ -13,10 +14,14 @@ const COMPETENCY_LABELS = [
 ];
 
 const COMP_FIELDS = [
-  "comp1Score", "comp2Score", "comp3Score", "comp4Score", "comp5Score",
+  "comp1Score",
+  "comp2Score",
+  "comp3Score",
+  "comp4Score",
+  "comp5Score",
 ] as const;
 
-const COLORS = ["#02B2AF", "#2E96FF", "#B800D8", "#FF7600", "#F43535"];
+const COLORS = chartSeries.slice(0, 5);
 
 interface Props {
   timeline: EssayStatsTimelineEntry[];
@@ -52,17 +57,18 @@ export default function CompetencyEvolutionChart({ timeline }: Props) {
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <p className="text-sm font-bold">Evolução por Competência</p>
+        <p className="text-body font-bold">Evolução por Competência</p>
         {hasAi && hasHuman && (
-          <ToggleButtonGroup
-            size="small"
+          <SegmentedControl
+            size="sm"
+            aria-label="Tipo de correção"
             value={reviewType}
-            exclusive
-            onChange={(_, val) => val && setReviewType(val)}
-          >
-            <ToggleButton value="ai">IA</ToggleButton>
-            <ToggleButton value="human">Humana</ToggleButton>
-          </ToggleButtonGroup>
+            onValueChange={(val) => setReviewType(val as "ai" | "human")}
+            options={[
+              { value: "ai", label: "IA" },
+              { value: "human", label: "Humana" },
+            ]}
+          />
         )}
       </div>
       <LineChartMui

@@ -1,15 +1,30 @@
-import ModalConfirmCancel from "@/components/organisms/modalConfirmCancel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { iconPresets } from "@/config/materiaPresets";
 import { useModals } from "@/hooks/useModal";
 import { MateriaCanDeleteResult } from "@/services/content/getMateriaCanDelete";
 import { MateriaDto } from "@/services/content/getMaterias";
-import { Button, IconButton } from "@mui/material";
-import Paper from "@mui/material/Paper";
-import Tooltip from "@mui/material/Tooltip";
-import { DataGrid, GridColDef } from "@mui/x-data-grid";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/ui/data-table";
+import { ordenarLinhas } from "@/lib/ordenarLinhas";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useAcimaDeSm } from "@/components/dashV2/useAcimaDeSm";
-import { useEffect, useState } from "react";
-import { MdDeleteForever, MdModeEdit } from "react-icons/md";
+import { useEffect, useMemo, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import ManagerMateria from "./managerMateria";
 import { Roles } from "@/enums/roles/roles";
 import { useAuthStore } from "@/store/auth";
@@ -83,21 +98,32 @@ export function PanelMateria({
     };
   }, [modals.confirmDelete.isOpen, selected?._id, checkCanDelete]);
 
-  const columns: GridColDef[] = [
-    { field: "nome", headerName: "Nome", flex: 1 },
+  const [sort, setSort] = useState<DataTableSort | undefined>();
+  const linhas = useMemo(
+    () =>
+      ordenarLinhas(materias, sort, {
+        nome: (m) => m.nome,
+        enemArea: (m) => m.enemArea,
+      }),
+    [materias, sort],
+  );
+
+  const columns: DataTableColumn<MateriaDto>[] = [
+    { id: "nome", header: "Nome", cell: (m) => m.nome, sortable: true },
     {
-      field: "enemArea",
-      headerName: "Área ENEM",
-      width: 180,
+      id: "enemArea",
+      header: "Área ENEM",
+      cell: (m) => m.enemArea,
+      sortable: true,
+      width: "180px",
     },
     {
-      field: "icon",
-      headerName: "Ícone",
+      id: "icon",
+      header: "Ícone",
       align: "center",
-      headerAlign: "center",
-      width: 80,
-      renderCell: (params) => {
-        const Svg = iconPresets[params.row.icon];
+      width: "80px",
+      cell: (m) => {
+        const Svg = m.icon ? iconPresets[m.icon] : undefined;
         return Svg ? <Svg className="w-6 h-6" /> : <span>-</span>;
       },
     },
@@ -105,26 +131,46 @@ export function PanelMateria({
     ...(manager
       ? [
           {
-            field: "actions",
-            headerName: "Ações",
+            id: "actions",
+            header: "Ações",
             align: "center",
-            headerAlign: "center",
-            width: 120,
-            renderCell: (params) => (
-              <div className="flex gap-2 justify-center">
-                <Tooltip title="Editar matéria">
-                  <IconButton onClick={() => editar(params.row as MateriaDto)}>
-                    <MdModeEdit className="fill-gray-500 hover:fill-black" />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Excluir matéria">
-                  <IconButton onClick={() => excluir(params.row as MateriaDto)}>
-                    <MdDeleteForever className="fill-redError opacity-50 hover:opacity-100" />
-                  </IconButton>
-                </Tooltip>
-              </div>
+            width: "120px",
+            cell: (m) => (
+              <TooltipProvider delayDuration={200}>
+                <div className="flex gap-2 justify-center">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Editar matéria"
+                        onClick={() => editar(m)}
+                      >
+                        <Pencil />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Editar matéria</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Excluir matéria"
+                        className="text-destructive"
+                        onClick={() => excluir(m)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Excluir matéria</TooltipContent>
+                  </Tooltip>
+                </div>
+              </TooltipProvider>
             ),
-          } as GridColDef,
+          } as DataTableColumn<MateriaDto>,
         ]
       : []),
   ];
@@ -147,7 +193,7 @@ export function PanelMateria({
     // No celular sem altura fixa: rolagem dentro de rolagem, e a lista em cards.
     <div className="flex flex-col sm:h-[500px] sm:overflow-y-scroll scrollbar-hide select-none">
       <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
-        <h3 className="text-lg font-semibold text-gray-700">Matérias</h3>
+        <h3 className="text-h3 font-semibold text-foreground">Matérias</h3>
         {manager && (
           <Button
             onClick={() => {
@@ -173,7 +219,7 @@ export function PanelMateria({
                   {Icone && <Icone className="w-6 h-6 shrink-0" />}
                   <div className="min-w-0">
                     <p className="font-semibold break-words">{materia.nome}</p>
-                    <p className="text-xs text-gray-500">{materia.enemArea}</p>
+                    <p className="text-caption text-muted-foreground">{materia.enemArea}</p>
                   </div>
                 </div>
                 {manager && (
@@ -181,14 +227,14 @@ export function PanelMateria({
                     <button
                       type="button"
                       onClick={() => editar(materia)}
-                      className="flex-1 h-10 border rounded-md text-sm"
+                      className="flex-1 h-10 border rounded-md text-body"
                     >
                       Editar
                     </button>
                     <button
                       type="button"
                       onClick={() => excluir(materia)}
-                      className="flex-1 h-10 border border-redError text-redError rounded-md text-sm"
+                      className="flex-1 h-10 border border-destructive text-destructive rounded-md text-body"
                     >
                       Excluir
                     </button>
@@ -199,15 +245,18 @@ export function PanelMateria({
           })}
         </ul>
       ) : (
-        <Paper sx={{ height: "100%", overflow: "auto" }}>
-          <DataGrid
-            rows={materias}
+        <Card className="h-full overflow-auto">
+          <DataTable
+            aria-label="Matérias"
             columns={columns}
-            getRowId={(row) => row._id}
-            rowHeight={40}
-            sx={{ border: 0 }}
+            rows={linhas}
+            getRowId={(m) => m._id}
+            sort={sort}
+            onSortChange={setSort}
+            density="compact"
+            className="border-0 rounded-none"
           />
-        </Paper>
+        </Card>
       )}
 
       {modals.editor.isOpen && (
@@ -229,25 +278,38 @@ export function PanelMateria({
       )}
 
       {modals.confirmDelete.isOpen && selected && (
-        <ModalConfirmCancel
-          isOpen={modals.confirmDelete.isOpen}
-          handleClose={() => {
-            modals.confirmDelete.close();
-            setSelected(null);
+        <AlertDialog
+          open={modals.confirmDelete.isOpen}
+          onOpenChange={(aberto) => {
+            if (!aberto) {
+              modals.confirmDelete.close();
+              setSelected(null);
+            }
           }}
-          handleConfirm={handleConfirmDelete}
-          className="bg-white p-8 rounded-md"
-          confirmDisabled={!canDelete}
         >
-          {blockReason ? (
-            <p className="text-gray-600">{blockReason}</p>
-          ) : (
-            <p className="text-gray-600">
-              Tem certeza que deseja excluir a matéria &quot;{selected.nome}
-              &quot;?
-            </p>
-          )}
-        </ModalConfirmCancel>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir matéria</AlertDialogTitle>
+              <AlertDialogDescription>
+                {blockReason ||
+                  `Tem certeza que deseja excluir a matéria "${selected.nome}"?`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                disabled={!canDelete}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleConfirmDelete();
+                }}
+              >
+                Excluir matéria
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </div>
   );

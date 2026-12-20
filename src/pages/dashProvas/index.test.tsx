@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { escolherOpcao } from "@/test/radix";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -60,10 +61,10 @@ const propsDoShowProva = vi.hoisted(
 /** Quantas vezes o ShowProva MONTOU — remontar perde a vista e refaz a busca. */
 const montagensDoShowProva = vi.hoisted(() => ({ n: 0 }));
 vi.mock("./modals/showProva", () => ({
-  default: (props: {
+  default: function ShowProvaDuble(props: {
     prova?: Prova | null;
     onUpdated?: (p: Prova) => void;
-  }) => {
+  }) {
     propsDoShowProva.atual = props as Record<string, unknown>;
     useEffect(() => {
       montagensDoShowProva.n += 1;
@@ -184,9 +185,9 @@ function chavesDasLinhas(): string[] {
  * ⚠️ `getAttribute("class")`, e não `el.className`: em `<svg>` o `className` é
  * um `SVGAnimatedString` e não tem `split` — e a tabela tem ícones de ordenação.
  *
- * ⚠️ Comparação por token exato: `bg-orange/10` (o chip do `StatusBadge`) e
- * `bg-darkOrange/40` (a faixa do progresso) **não** são o laranja de ação, e um
- * `includes("bg-orange")` os contaria.
+ * ⚠️ Comparação por token exato: `bg-cta/10` (o chip do `StatusBadge`) e
+ * `bg-cta/40` (a faixa do progresso) **não** são o laranja de ação, e um
+ * `includes("bg-cta")` os contaria.
  */
 function temClasse(el: Element, classe: string): boolean {
   return (el.getAttribute("class") ?? "").split(/\s+/).includes(classe);
@@ -295,7 +296,7 @@ describe("hierarquia das ações", () => {
   it("exatamente um botão laranja preenchido, e é Nova Prova", async () => {
     await montar();
     const laranjas = [...document.querySelectorAll("*")].filter((el) =>
-      temClasse(el, "bg-orange"),
+      temClasse(el, "bg-cta"),
     );
     expect(laranjas).toHaveLength(1);
     expect(laranjas[0]).toHaveAttribute("data-action-id", "nova-prova");
@@ -380,9 +381,10 @@ describe("filtros", () => {
   it("vazio por filtro e vazio de verdade são mensagens diferentes", async () => {
     await montar();
     // ⚠️ Combinação sem resultado: a reaplicação é a única prova sem gabarito.
-    fireEvent.change(screen.getByLabelText("Todas edições"), {
-      target: { value: Edicao.Reaplicacao },
-    });
+    escolherOpcao(
+      screen.getByRole("combobox", { name: "Todas edições" }),
+      Edicao.Reaplicacao,
+    );
     fireEvent.click(screen.getByLabelText("Só com gabarito"));
     expect(chavesDasLinhas()).toEqual([]);
     expect(screen.getByText(TEXTO_VAZIO_COM_FILTRO)).toBeInTheDocument();
@@ -428,7 +430,7 @@ describe("o menu ⋯", () => {
       menu
         .querySelector('[data-action-id="sincronizar"]')!
         .getAttribute("class"),
-    ).not.toContain("bg-orange");
+    ).not.toContain("bg-cta");
 
     /*
       ⚠️ Desmontar **aqui**, ainda com o timer falso. O `cleanup()` do

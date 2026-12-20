@@ -1,5 +1,5 @@
 import PermissionHierarchyPanel from "@/components/organisms/permissionHierarchyPanel/PermissionHierarchyPanel";
-import Toggle from "@/components/atoms/toggle";
+import { Switch } from "@/components/ui/switch";
 import {
   PermissionGroup,
   PermissionType,
@@ -8,13 +8,19 @@ import { createRole } from "@/services/roles/createRole";
 import { getPermissionsHierarchy } from "@/services/roles/getPermissionsHierarchy";
 import { Role } from "@/types/roles/role";
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import Filter from "../../../components/atoms/filter";
-import Text from "../../../components/atoms/text";
-import Button from "../../../components/molecules/button";
-import ModalTemplate, {
-  ModalProps,
-} from "../../../components/templates/modalTemplate";
+import { Button } from "@/components/ui/button";
+import { ModalProps } from "@/types/modal";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { CreateRoleDto } from "../../../dtos/roles/createRole";
 import { useAuthStore } from "../../../store/auth";
 
@@ -84,7 +90,7 @@ function applyBaseRoleConstraints(
   prepCourseKeys.add("alterarPermissao");
   prepCourseKeys.add("gerenciarPermissoesCursinho");
   const patched = { ...role };
-  for (const key of prepCourseKeys) (patched as any)[key] = false;
+  for (const key of prepCourseKeys) (patched as Record<string, unknown>)[key] = false;
   return patched;
 }
 
@@ -147,86 +153,81 @@ function ModalNewRole({
     : hierarchy;
 
   return (
-    <ModalTemplate
-      isOpen={isOpen}
-      handleClose={handleClose!}
-      className="bg-white rounded-xl p-4 sm:p-5 w-full max-w-[44.5rem]"
-    >
-      <div className="w-full flex flex-col gap-5 max-h-[80vh]">
-        {/* Header */}
-        <div>
-          <Text size="secondary" className="font-bold text-marine">
-            Novo Perfil
-          </Text>
-          <p className="text-sm text-gray-400 mt-0.5">
+    <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose?.()}>
+      <DialogContent size="lg" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>Novo Perfil</DialogTitle>
+          <DialogDescription>
             Defina o nome e as permissões do novo perfil.
-          </p>
-        </div>
-
-        {/* Name + base toggle */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:gap-7">
-          <label className="flex flex-col gap-1 flex-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Nome do perfil
-            </span>
-            <Filter
-              placeholder="Digite o nome do novo perfil"
-              filtrar={handleInputChange}
-              search={false}
-              className="bg-gray-100 rounded-lg"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Perfil Base
-            </span>
-            <div className="flex items-center gap-3 h-full py-2">
-              <Toggle
-                name="base"
-                checked={newRole.base}
-                handleCheck={handleBaseToggle}
-              />
-              <span className="text-sm font-medium text-marine">
-                {newRole.base ? "Ativo" : "Inativo"}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody className="flex flex-col gap-5">
+          {/* Name + base toggle */}
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-7">
+            {/* O controle está dentro do label (componente próprio): a associação é por aninhamento. */}
+            {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
+            <label className="flex flex-col gap-1 flex-1">
+              <span className="text-caption font-semibold text-muted-foreground uppercase tracking-wide">
+                Nome do perfil
               </span>
+              <Filter
+                placeholder="Digite o nome do novo perfil"
+                filtrar={handleInputChange}
+                search={false}
+                className="bg-muted rounded-lg"
+              />
+            </label>
+            <div className="flex flex-col gap-1.5">
+              <span
+                id="perfil-base-rotulo"
+                className="text-label font-medium text-foreground"
+              >
+                Perfil Base
+              </span>
+              <Switch
+                aria-labelledby="perfil-base-rotulo"
+                label={newRole.base ? "Ativo" : "Inativo"}
+                checked={newRole.base}
+                onCheckedChange={(checked) => handleBaseToggle("base", checked)}
+              />
             </div>
-          </label>
-        </div>
+          </div>
 
-        {newRole.base && (
-          <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-            Perfis base só podem ter permissões do projeto. Permissões do
-            cursinho e "Alterar Permissão" são desativadas automaticamente.
-          </p>
-        )}
+          {newRole.base && (
+            <p className="text-caption text-warning bg-warning-muted border border-warning/30 rounded-lg px-3 py-2">
+              Perfis base só podem ter permissões do projeto. Permissões do
+              cursinho e "Alterar Permissão" são desativadas automaticamente.
+            </p>
+          )}
 
-        {/* Permissions */}
-        <div className="overflow-y-auto scrollbar-hide pr-1">
-          <PermissionHierarchyPanel
-            hierarchy={visibleHierarchy}
-            permissions={newRole}
-            onToggle={handleToggle}
-            defaultTab={
-              newRole.base ? PermissionType.project : PermissionType.prepCourse
-            }
-          />
-        </div>
-
-        {/* Actions */}
-        <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
-          <Button typeStyle="primary" onClick={handleClose}>
+          {/* Permissions */}
+          <div>
+            <PermissionHierarchyPanel
+              hierarchy={visibleHierarchy}
+              permissions={newRole}
+              onToggle={handleToggle}
+              defaultTab={
+                newRole.base
+                  ? PermissionType.project
+                  : PermissionType.prepCourse
+              }
+            />
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="outline" onClick={handleClose}>
             Cancelar
           </Button>
           <Button
-            typeStyle="secondary"
+            variant="primary"
             disabled={!newRole.name.trim()}
             onClick={saveNewRole}
           >
             Salvar
           </Button>
-        </div>
-      </div>
-    </ModalTemplate>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

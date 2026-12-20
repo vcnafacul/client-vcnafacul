@@ -1,5 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import ControlCalendar from "@/components/atoms/controlCalendar";
+import { DatePicker } from "@/components/ui/date-picker";
+import { paraDataValida } from "@/lib/datasBr";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import {
   linkSocialName,
@@ -9,13 +9,16 @@ import {
 } from "@/pages/register/data";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import * as yup from "yup";
 import { StepProps } from "..";
 import { Gender } from "../../../../store/auth";
 import { UserRegister } from "../../../../types/user/userRegister";
-import Button from "../../../molecules/button";
-import { InputFactory } from "../../inputFactory";
+import { Button } from "@/components/ui/button";
+import { OptionsSelect } from "@/components/ui/options-select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FormLegend } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 interface UseRegisterStep2 {
   firstName: string;
@@ -141,106 +144,122 @@ function Step2({
     register("city");
     register("state");
     register("lgpd");
-  }, []);
+  }, [register]);
 
   return (
     <form
       onSubmit={handleSubmit(registerSubmit)}
+      noValidate
       className="w-full flex flex-col gap-4"
     >
-      <InputFactory
-        id="firstName"
-        label="Nome"
-        type="text"
-        defaultValue={valoresIniciais?.firstName}
-        error={errors.firstName}
-        onChange={(e: any) => setValue("firstName", e.target.value)}
-      />
+      <FormLegend />
+      <Field label="Nome" required error={errors.firstName?.message}>
+        <Input
+          id="firstName"
+          type="text"
+          autoComplete="given-name"
+          defaultValue={valoresIniciais?.firstName}
+          onChange={(e) => setValue("firstName", e.target.value)}
+        />
+      </Field>
       <div className="flex flex-col w-full items-start justify-start">
         <div>
-          <InputFactory
+          <Checkbox
             id="socialNameCheckbox"
-            label=""
-            type="checkbox"
-            checkboxs={["Desejo utilizar o Nome Social"]}
-            onCheckedChange={(values: string[]) => {
-              setIsCheckboxChecked(values.length > 0);
-            }}
+            label="Desejo utilizar o Nome Social"
+            checked={isCheckboxChecked}
+            onCheckedChange={(marcado) => setIsCheckboxChecked(marcado === true)}
           />
         </div>
-        <div className="text-sm text-gray-500">
-          <span className="text-sm font-extrabold pb-2 text-gray-500"></span>
+        <div className="text-body text-muted-foreground">
+          <span className="text-body font-extrabold pb-2 text-muted-foreground"></span>
           {socialNameCheckbox}{" "}
           <a
             href={linkSocialName}
             target="_blank"
-            className="text-blue-600 underline hover:text-blue-800 focus:outline focus:ring-2 focus:ring-blue-500"
+            className="text-primary underline hover:text-primary focus:outline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Saiba mais aqui.
           </a>
         </div>
       </div>
-      <InputFactory
-        id="socialName"
-        label="Nome Social"
-        type="text"
-        disabled={!isCheckboxChecked}
-        error={errors.socialName}
-        onChange={(e: any) => setValue("socialName", e.target.value)}
-      />
-      <InputFactory
-        id="lastName"
-        label="Sobrenome"
-        type="text"
-        defaultValue={valoresIniciais?.lastName}
-        error={errors.lastName}
-        onChange={(e: any) => setValue("lastName", e.target.value)}
-      />
-      <span className="text-xs text-grey font-semibold mb-4">
+      <Field label="Nome Social" error={errors.socialName?.message}>
+        <Input
+          id="socialName"
+          type="text"
+          disabled={!isCheckboxChecked}
+          onChange={(e) => setValue("socialName", e.target.value)}
+        />
+      </Field>
+      <Field label="Sobrenome" required error={errors.lastName?.message}>
+        <Input
+          id="lastName"
+          type="text"
+          autoComplete="family-name"
+          defaultValue={valoresIniciais?.lastName}
+          onChange={(e) => setValue("lastName", e.target.value)}
+        />
+      </Field>
+      <span className="text-caption text-muted-foreground font-semibold mb-4">
         Esta é uma pré-visualização do nome que será utilizado na plataforma:{" "}
         {getDisplayName()}
       </span>
-      <InputFactory
-        id="gender"
-        label="Gênero"
-        type="select"
-        options={optionsGender}
-        error={errors.gender}
-        onChange={(e: any) => setValue("gender", e.target.value)}
-      />
-      <ControlCalendar
+      <Field label="Gênero" required error={errors.gender?.message}>
+        <OptionsSelect
+          id="gender"
+          options={optionsGender}
+          value={watch("gender")}
+          onValueChange={(valor) => setValue("gender", valor)}
+        />
+      </Field>
+      <Controller
+        name="birthday"
         control={control}
-        label="Data de Nascimento"
-        error={errors.birthday}
+        defaultValue={new Date() as unknown as string}
+        render={({ field }) => (
+          <Field label="Data de Nascimento" error={errors.birthday?.message}>
+            <DatePicker
+              value={paraDataValida(field.value)}
+              // o formulário guarda a Date, como o calendário do PrimeReact fazia
+                onChange={(d) => d && field.onChange(d as unknown as string)}
+              captionLayout="dropdown"
+              startMonth={new Date(1900, 0)}
+              endMonth={new Date()}
+            />
+          </Field>
+        )}
       />
-      <InputFactory
-        id="phone"
-        label="Telefone"
-        type="text"
-        error={errors.phone}
-        onChange={(e: any) => setValue("phone", e.target.value)}
-      />
-      <InputFactory
-        id="city"
-        label="Cidade"
-        type="text"
-        error={errors.city}
-        onChange={(e: any) => setValue("city", e.target.value)}
-      />
-      <InputFactory
-        id="state"
-        label="Estado"
-        type="select"
-        options={stateOptions}
-        error={errors.state}
-        onChange={(e: any) => setValue("state", e.target.value)}
-      />
+      <Field label="Telefone" required error={errors.phone?.message}>
+        <Input
+          id="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          onChange={(e) => setValue("phone", e.target.value)}
+        />
+      </Field>
+      <Field label="Cidade" required error={errors.city?.message}>
+        <Input
+          id="city"
+          type="text"
+          autoComplete="address-level2"
+          onChange={(e) => setValue("city", e.target.value)}
+        />
+      </Field>
+      <Field label="Estado" required error={errors.state?.message}>
+        <OptionsSelect
+          id="state"
+          options={stateOptions}
+          value={watch("state")}
+          onValueChange={(valor) => setValue("state", valor)}
+        />
+      </Field>
       <div className="flex w-full gap-2 justify-center my-2">
         <input type="checkbox" {...register("lgpd")} />
         <span>
           Eu li e aceito os{" "}
           <a
-            className="font-black text-grey"
+            className="font-extrabold text-muted-foreground"
             onClick={(e) => e.stopPropagation()}
             href="/docs/Termos%20de%20Uso.pdf"
             target="_blank"
@@ -249,7 +268,7 @@ function Step2({
           </a>{" "}
           e{" "}
           <a
-            className="font-black text-grey"
+            className="font-extrabold text-muted-foreground"
             onClick={(e) => e.stopPropagation()}
             href="/docs/Pol%C3%ADtica%20de%20Privacidade.pdf"
             target="_blank"
@@ -258,16 +277,16 @@ function Step2({
           </a>
         </span>
       </div>
-      <div className="text-red w-full text-center">
+      <div className="text-destructive w-full text-center">
         {errors["lgpd"]?.message}
       </div>
       <div className="flex gap-4">
         {back && (
-          <Button type="button" onClick={back}>
+          <Button className="w-full" variant="primary" size="lg" type="button" onClick={back}>
             Voltar
           </Button>
         )}
-        <Button type="submit">Cadastrar</Button>
+        <Button className="w-full" variant="cta" size="lg" type="submit">Cadastrar</Button>
       </div>
     </form>
   );

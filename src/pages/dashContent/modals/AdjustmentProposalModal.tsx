@@ -1,4 +1,5 @@
 import DocxPreview from "@/components/atoms/docxPreview";
+import { propsDeBotao } from "@/utils/propsDeBotao";
 import {
   TipoDeEnvio,
   TipoDeEnvioToggle,
@@ -103,7 +104,7 @@ export default function AdjustmentProposalModal({
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-5xl max-h-[90dvh] overflow-y-auto p-3 sm:p-6">
-        <DialogTitle className="text-xl font-bold text-marine">
+        <DialogTitle className="text-h2 font-bold text-foreground">
           Propor Ajuste de Conteúdo
         </DialogTitle>
 
@@ -122,8 +123,8 @@ export default function AdjustmentProposalModal({
 
           {tipo === "documento" && (
             <div
-              className="border-2 border-dashed border-muted rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-muted/50 transition"
-              onClick={handleUploadClick}
+              className="border-2 border-dashed border-muted rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-muted/50 transition"
+              {...propsDeBotao(handleUploadClick)}
             >
               {uploadFile ? (
                 <>
@@ -172,7 +173,7 @@ export default function AdjustmentProposalModal({
               Cancelar
             </Button>
             <Button
-              className="bg-marine hover:bg-marine/80"
+              className="bg-primary hover:bg-primary/80"
               onClick={handleSubmit}
               disabled={tipo === "video" ? !videoId : !uploadFile}
             >

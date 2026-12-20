@@ -1,5 +1,6 @@
+import { PageHeader, PageShell } from "@/components/ui/page-header";
 import logo from "@/assets/images/logo_carteirinha.png";
-import Button from "@/components/molecules/button";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Roles } from "@/enums/roles/roles";
 import { useModals } from "@/hooks/useModal";
@@ -12,22 +13,30 @@ import { ClassStudent } from "@/types/partnerPrepCourse/classStudent";
 import { StudentsDtoOutput } from "@/types/partnerPrepCourse/StudentsEnrolled";
 import { downloadPDF } from "@/utils/get-pdf";
 import { getBase64FromImageUrl } from "@/utils/getBase64FromImageUrl";
-import { IconButton, Tooltip } from "@mui/material";
-import Paper from "@mui/material/Paper";
-import { DataGrid, GridColDef } from "@mui/x-data-grid";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableSort,
+} from "@/components/ui/data-table";
+import { ordenarLinhas } from "@/lib/ordenarLinhas";
 import { format } from "date-fns";
 import { turmaEncerrada } from "./turmaEncerrada";
 import heic2any from "heic2any";
 import { TDocumentDefinitions } from "pdfmake/interfaces";
-import { FormControlLabel, Switch } from "@mui/material";
+import { Switch } from "@/components/ui/switch";
 import { useDadosSensiveis } from "@/hooks/useDadosSensiveis";
-import { ToggleDadosSensiveis } from "@/components/molecules/toggleDadosSensiveis";
 import { getCancelledStudentsByClassId } from "@/services/prepCourse/class/getCancelledStudentsByClassId";
 import { CancelledStudent } from "@/types/partnerPrepCourse/cancelledStudent";
-import { useEffect, useRef, useState } from "react";
-import { FaListCheck } from "react-icons/fa6";
-import { IoEyeSharp, IoWarningOutline } from "react-icons/io5";
-import { MdOutlineFileDownload } from "react-icons/md";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, Eye, ListChecks, TriangleAlert } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { AttendanceHistoryModal } from "./modals/attendanceHistoryModal";
 import { AttendanceRecordByStudentModal } from "./modals/attendanceRecordByStudentModal";
@@ -196,105 +205,97 @@ export function PartnerClassWithStudents() {
   }, [classEntity.partnerId, token]);
 
   /*
-    Ações de um aluno ativo: mesma função na coluna do DataGrid (desktop) e no
+    Ações de um aluno ativo: mesma função na coluna da DataTable (desktop) e no
     card do celular (AlunosMobile).
   */
   const renderAcoes = (aluno: ClassStudent) => (
     <div className="flex gap-2 justify-center">
-      <Tooltip title="Ver carteirinha">
-        <IconButton
+      <TooltipProvider><Tooltip><TooltipTrigger asChild>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label="Ver carteirinha"
           onClick={() => {
             setStudentSelected(aluno);
             modals.modalStudentCard.open();
           }}
         >
-          <IoEyeSharp className="h-6 w-6 fill-gray-500 hover:fill-marine opacity-60 hover:opacity-100" />
-        </IconButton>
-      </Tooltip>
-      <Tooltip title="Registro de presença">
-        <IconButton
+          <Eye className="h-6 w-6 text-muted-foreground hover:text-primary opacity-60 hover:opacity-100" />
+        </Button>
+      </TooltipTrigger><TooltipContent>Ver carteirinha</TooltipContent></Tooltip></TooltipProvider>
+      <TooltipProvider><Tooltip><TooltipTrigger asChild>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label="Registro de presença"
           onClick={() => {
             setStudentSelected(aluno);
             modals.modalAttendanceRecordByStudent.open();
           }}
         >
-          <FaListCheck className="h-5 w-5 fill-gray-500 hover:fill-marine opacity-60 hover:opacity-100" />
-        </IconButton>
-      </Tooltip>
+          <ListChecks className="h-5 w-5 text-muted-foreground hover:text-primary opacity-60 hover:opacity-100" />
+        </Button>
+      </TooltipTrigger><TooltipContent>Registro de presença</TooltipContent></Tooltip></TooltipProvider>
     </div>
   );
 
-  const columns: GridColDef[] = [
+  const pct = (v?: number | null) => (v == null ? "—" : `${v}%`);
+  const dia = (d: Date | string | null | undefined) =>
+    d ? new Date(d).toLocaleDateString("pt-BR") : "";
+
+  const columns: DataTableColumn<ClassStudent>[] = [
     {
-      field: "actions",
-      headerName: "Ações",
-      disableColumnMenu: true,
-      sortable: false,
+      id: "actions",
+      header: "Ações",
       align: "center",
-      headerAlign: "center",
-      renderCell: (params) => renderAcoes(params.row),
+      width: "110px",
+      cell: (aluno) => renderAcoes(aluno),
     },
     {
-      field: "cod_enrolled",
-      headerName: "Nº de matrícula",
-      width: 150,
+      id: "cod_enrolled",
+      header: "Nº de matrícula",
       align: "right",
-      headerAlign: "right",
+      sortable: true,
+      width: "150px",
+      cell: (aluno) => aluno.cod_enrolled,
     },
     {
-      field: "email",
-      headerName: "Email",
-      minWidth: 150,
-      flex: 1,
-      renderCell: (params) => mascarar.email(params.value),
+      id: "email",
+      header: "Email",
+      sortable: true,
+      cell: (aluno) => mascarar.email(aluno.email),
+    },
+    { id: "name", header: "Nome", sortable: true, cell: (aluno) => aluno.name },
+    {
+      id: "birthday",
+      header: "Nascimento",
+      sortable: true,
+      width: "110px",
+      cell: (aluno) => dia(aluno.birthday),
     },
     {
-      field: "name",
-      headerName: "Nome",
-      minWidth: 150,
-      flex: 1,
-    },
-    {
-      field: "birthday",
-      headerName: "Nascimento",
-      width: 110,
-      type: "date",
-    },
-    {
-      field: "presencePercentage",
-      headerName: "% Presença",
-      width: 110,
+      id: "presencePercentage",
+      header: "% Presença",
       align: "center",
-      headerAlign: "center",
-      renderCell: (params) => {
-        const value = params.row.presencePercentage;
-        if (value == null) return "—";
-        return `${value}%`;
-      },
+      sortable: true,
+      width: "110px",
+      cell: (aluno) => pct(aluno.presencePercentage),
     },
     {
-      field: "absencePercentage",
-      headerName: "% Faltas",
-      width: 100,
+      id: "absencePercentage",
+      header: "% Faltas",
       align: "center",
-      headerAlign: "center",
-      renderCell: (params) => {
-        const value = params.row.absencePercentage;
-        if (value == null) return "—";
-        return `${value}%`;
-      },
+      sortable: true,
+      width: "100px",
+      cell: (aluno) => pct(aluno.absencePercentage),
     },
     {
-      field: "justifiedAbsencePercentage",
-      headerName: "% Faltas Just.",
-      width: 120,
+      id: "justifiedAbsencePercentage",
+      header: "% Faltas Just.",
       align: "center",
-      headerAlign: "center",
-      renderCell: (params) => {
-        const value = params.row.justifiedAbsencePercentage;
-        if (value == null) return "—";
-        return `${value}%`;
-      },
+      sortable: true,
+      width: "120px",
+      cell: (aluno) => pct(aluno.justifiedAbsencePercentage),
     },
   ];
 
@@ -302,43 +303,78 @@ export function PartnerClassWithStudents() {
   // carteirinha, que exibe a turma e a data de termino como se o aluno ainda
   // estivesse matriculado. Emitir isso para quem teve a matricula cancelada
   // seria pior do que nao oferecer.
-  const cancelledColumns: GridColDef[] = [
+  const cancelledColumns: DataTableColumn<CancelledStudent>[] = [
     {
-      field: "cod_enrolled",
-      headerName: "Nº de matrícula",
-      width: 150,
+      id: "cod_enrolled",
+      header: "Nº de matrícula",
       align: "right",
-      headerAlign: "right",
+      sortable: true,
+      width: "150px",
+      cell: (aluno) => aluno.cod_enrolled,
+    },
+    { id: "name", header: "Nome", sortable: true, cell: (aluno) => aluno.name },
+    {
+      id: "email",
+      header: "Email",
+      sortable: true,
+      cell: (aluno) => mascarar.email(aluno.email),
     },
     {
-      field: "name",
-      headerName: "Nome",
-      minWidth: 150,
-      flex: 1,
+      id: "cancelledAt",
+      header: "Cancelado em",
+      sortable: true,
+      width: "130px",
+      cell: (aluno) => dia(aluno.cancelledAt),
     },
     {
-      field: "email",
-      headerName: "Email",
-      minWidth: 150,
-      flex: 1,
-      renderCell: (params) => mascarar.email(params.value),
-    },
-    {
-      field: "cancelledAt",
-      headerName: "Cancelado em",
-      width: 130,
-      type: "date",
-    },
-    {
-      field: "justification",
-      headerName: "Justificativa",
-      minWidth: 200,
-      flex: 1.5,
-      renderCell: (params) => params.row.justification ?? "—",
+      id: "justification",
+      header: "Justificativa",
+      sortable: true,
+      width: "30%",
+      cell: (aluno) => aluno.justification ?? "—",
     },
   ];
 
-  const paginationModel = { page: 0, pageSize: 40 };
+  const [sort, setSort] = useState<DataTableSort | undefined>();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(40);
+  const ativosOrdenados = useMemo(
+    () =>
+      ordenarLinhas(students, sort, {
+        cod_enrolled: (a) => a.cod_enrolled,
+        email: (a) => a.email,
+        name: (a) => a.name,
+        birthday: (a) => (a.birthday ? new Date(a.birthday).getTime() : null),
+        presencePercentage: (a) => a.presencePercentage,
+        absencePercentage: (a) => a.absencePercentage,
+        justifiedAbsencePercentage: (a) => a.justifiedAbsencePercentage,
+      }),
+    [students, sort],
+  );
+  const canceladosOrdenados = useMemo(
+    () =>
+      ordenarLinhas(cancelledStudents, sort, {
+        cod_enrolled: (a) => a.cod_enrolled,
+        email: (a) => a.email,
+        name: (a) => a.name,
+        cancelledAt: (a) =>
+          a.cancelledAt ? new Date(a.cancelledAt).getTime() : null,
+        justification: (a) => a.justification,
+      }),
+    [cancelledStudents, sort],
+  );
+  const paginacao = (total: number) => ({
+    page,
+    pageSize,
+    total,
+    onPageChange: setPage,
+    // O 40 é o tamanho inicial da tela: precisa estar na lista para o Select mostrá-lo.
+    pageSizeOptions: [5, 10, 15, 30, 40, 50, 100],
+    onPageSizeChange: (n: number) => {
+      setPageSize(n);
+      setPage(1);
+    },
+  });
 
   const ModalAttendanceHistory = () => {
     return !modals.modalAttendanceHistory.isOpen ? null : (
@@ -453,63 +489,44 @@ export function PartnerClassWithStudents() {
   };
 
   return (
-    <div className="flex flex-col justify-center items-center pt-4">
-      <div className="w-full px-4">
-        <h1 className="text-3xl font-bold text-center text-marine">
-          {classEntity?.name}
-        </h1>
-        {classEntity?.coursePeriod && (
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 mt-2 text-sm text-gray-600">
-            <span>
-              <strong>Período:</strong> {classEntity.coursePeriod.name} ({classEntity.coursePeriod.year})
-            </span>
-            <span>
-              <strong>Início:</strong>{" "}
-              {format(new Date(classEntity.coursePeriod.startDate), "dd/MM/yyyy")}
-            </span>
-            <span>
-              <strong>Término:</strong>{" "}
-              {format(new Date(classEntity.coursePeriod.endDate), "dd/MM/yyyy")}
-            </span>
-            <span>
-              {showCancelled ? (
-                <>
-                  <strong>Matrículas canceladas:</strong>{" "}
-                  {cancelledStudents.length}
-                </>
-              ) : (
-                <>
-                  <strong>Alunos:</strong> {students.length}
-                </>
-              )}
-            </span>
-            <span>
-              <strong>Registros:</strong> {classEntity.totalAttendanceRecords ?? 0}
-            </span>
-          </div>
-        )}
-        {turmaEncerrada(classEntity?.coursePeriod?.endDate) && (
-          <div
-            role="status"
-            className="mx-auto mt-3 flex max-w-2xl items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900"
-          >
-            <IoWarningOutline aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              <strong>Turma encerrada.</strong> O período letivo terminou em{" "}
-              {format(new Date(classEntity!.coursePeriod.endDate), "dd/MM/yyyy")}
-              . Os alunos aparecem com Matrícula Encerrada e as informações
-              seguem disponíveis para consulta.
-            </span>
-          </div>
-        )}
-      </div>
+    <PageShell>
+      <PageHeader
+        title={classEntity?.name ?? ""}
+        subtitle={
+          classEntity?.coursePeriod
+            ? [
+                `Período: ${classEntity.coursePeriod.name} (${classEntity.coursePeriod.year})`,
+                `Início: ${format(new Date(classEntity.coursePeriod.startDate), "dd/MM/yyyy")}`,
+                `Término: ${format(new Date(classEntity.coursePeriod.endDate), "dd/MM/yyyy")}`,
+                showCancelled
+                  ? `Matrículas canceladas: ${cancelledStudents.length}`
+                  : `Alunos: ${students.length}`,
+                `Registros: ${classEntity.totalAttendanceRecords ?? 0}`,
+              ].join(" · ")
+            : undefined
+        }
+      />
+      {turmaEncerrada(classEntity?.coursePeriod?.endDate) && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-warning bg-warning-muted px-4 py-2 text-body text-foreground"
+        >
+          <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            <strong>Turma encerrada.</strong> O período letivo terminou em{" "}
+            {format(new Date(classEntity!.coursePeriod.endDate), "dd/MM/yyyy")}
+            . Os alunos aparecem com Matrícula Encerrada e as informações
+            seguem disponíveis para consulta.
+          </span>
+        </div>
+      )}
 
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
-        className="w-full mt-4"
+        className="w-full"
       >
-        <div className="px-4 flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
           <TabsList className="max-w-full overflow-x-auto justify-start">
             <TabsTrigger value="alunos">Alunos</TabsTrigger>
             <TabsTrigger value="desempenho">Desempenho</TabsTrigger>
@@ -529,16 +546,13 @@ export function PartnerClassWithStudents() {
         </div>
 
         <TabsContent value="alunos">
-          <div className="p-4 flex flex-wrap items-center gap-2 bg-gray-50 w-full">
+          <div className="p-4 flex flex-wrap items-center gap-2 bg-page w-full">
             {permissao[Roles.gerenciarTurmas] && (
-              <Button
-                typeStyle="accepted"
-                size="small"
+              <Button variant="primary" size="sm"
                 onClick={() => modals.modalAttendanceHistory.open()}
-                className="border-none"
               >
                 <div className="flex items-center justify-center gap-2">
-                  <FaListCheck />
+                  <ListChecks size="1em" />
                   Registros de Frequência
                 </div>
               </Button>
@@ -546,40 +560,36 @@ export function PartnerClassWithStudents() {
             {/* o PDF exporta a lista de ativos; some na outra visao para nao
                 sugerir que exportaria os cancelados */}
             {!showCancelled && (
-              <Button
-                typeStyle="primary"
-                size="small"
+              <Button variant="primary" size="sm"
                 onClick={downloadPDFClass}
-                className="border-none"
               >
                 <div className="flex items-center justify-center gap-2">
-                  <MdOutlineFileDownload className="h-5 w-5 fill-white" />
+                  <Download className="h-5 w-5 text-white" />
                   Lista de alunos
                 </div>
               </Button>
             )}
             {mostrarToggle && (
-              <ToggleDadosSensiveis
-                className="ml-auto"
-                ocultar={ocultar}
-                onChange={setOcultar}
-              />
-            )}
-            <FormControlLabel
-              className={`${mostrarToggle ? "" : "ml-auto "}mr-0`}
-              control={
+              <div className="ml-auto">
                 <Switch
-                  checked={showCancelled}
-                  onChange={(event) => setShowCancelled(event.target.checked)}
-                  size="small"
+                  checked={ocultar}
+                  onCheckedChange={setOcultar}
+                  label="Ocultar dados sensíveis"
                 />
-              }
-              label={
-                <span className="text-sm text-gray-700">
-                  Matrículas canceladas
-                </span>
-              }
-            />
+              </div>
+            )}
+            <div className={mostrarToggle ? "" : "ml-auto"}>
+              <Switch
+                checked={showCancelled}
+                onCheckedChange={(v) => {
+                  setShowCancelled(v);
+                  // As duas visões têm colunas e tamanhos diferentes.
+                  setSort(undefined);
+                  setPage(1);
+                }}
+                label="Matrículas canceladas"
+              />
+            </div>
           </div>
           {!acimaDeSm ? (
             showCancelled ? (
@@ -597,22 +607,34 @@ export function PartnerClassWithStudents() {
               />
             )
           ) : (
-            <Paper sx={{ height: "100%", width: "100%" }}>
-              <DataGrid
-                rows={showCancelled ? cancelledStudents : students}
-                columns={showCancelled ? cancelledColumns : columns}
-                initialState={{ pagination: { paginationModel } }}
-                rowHeight={40}
-                disableRowSelectionOnClick
-                pageSizeOptions={[5, 10, 15, 30, 50, 100]}
-                localeText={
-                  showCancelled
-                    ? { noRowsLabel: "Nenhuma matrícula cancelada nesta turma" }
-                    : undefined
-                }
-                sx={{ border: 0 }}
-              />
-            </Paper>
+            <Card className="h-full w-full">
+              {showCancelled ? (
+                <DataTable
+                  aria-label="Matrículas canceladas"
+                  columns={cancelledColumns}
+                  rows={canceladosOrdenados}
+                  getRowId={(a) => a.id}
+                  sort={sort}
+                  onSortChange={setSort}
+                  density="compact"
+                  className="rounded-none border-0"
+                  pagination={paginacao(canceladosOrdenados.length)}
+                  empty={{ title: "Nenhuma matrícula cancelada nesta turma" }}
+                />
+              ) : (
+                <DataTable
+                  aria-label="Alunos da turma"
+                  columns={columns}
+                  rows={ativosOrdenados}
+                  getRowId={(a) => a.id}
+                  sort={sort}
+                  onSortChange={setSort}
+                  density="compact"
+                  className="rounded-none border-0"
+                  pagination={paginacao(ativosOrdenados.length)}
+                />
+              )}
+            </Card>
           )}
         </TabsContent>
 
@@ -671,6 +693,6 @@ export function PartnerClassWithStudents() {
           partnerLogo={partnerLogo}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

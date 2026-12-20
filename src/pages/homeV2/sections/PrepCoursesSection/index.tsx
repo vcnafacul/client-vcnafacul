@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { SectionComponent } from "../../../../components/templates/homeSection/Section.types";
 import { PrepCourse } from "../../adapters/prepCoursesAdapter";
 import { GEOLOCATION_SEARCH } from "../../../../routes/path";
@@ -11,7 +12,7 @@ const LOGO_CLASS =
 
 const TRIGGER_CLASS =
   "flex-none flex items-center justify-center rounded-md " +
-  "focus-visible:outline outline-2 outline-offset-4 outline-[#37d6b5]";
+  "focus-visible:outline outline-2 outline-offset-4 outline-ring";
 
 export const PrepCoursesSection: SectionComponent<PrepCourse[]> = ({
   data,
@@ -19,11 +20,11 @@ export const PrepCoursesSection: SectionComponent<PrepCourse[]> = ({
   return (
     <>
       <div className="container mx-auto px-4 mb-10 text-center">
-        <p className="home-section__eyebrow mb-3">REDE DE PARCEIROS</p>
-        <h2 className="text-3xl md:text-5xl font-extrabold leading-tight [text-wrap:balance]">
+        <p className="text-overline text-highlight mb-3">REDE DE PARCEIROS</p>
+        <h2 className="text-display [text-wrap:balance]">
           Cursinhos populares que estão na frente
         </h2>
-        <p className="mt-3 text-base md:text-lg opacity-80 max-w-2xl mx-auto">
+        <p className="mt-3 text-prose text-muted-foreground max-w-2xl mx-auto">
           Educação gratuita acontecendo em cidades do Brasil inteiro.
         </p>
       </div>
@@ -48,23 +49,12 @@ export const PrepCoursesSection: SectionComponent<PrepCourse[]> = ({
       )}
 
       <div className="container mx-auto px-4 mt-12 flex flex-col items-center gap-3 text-center">
-        <p className="text-base md:text-lg font-medium">
+        <p className="text-prose font-medium">
           Conhece um cursinho popular?
         </p>
-        <a
-          href={GEOLOCATION_SEARCH}
-          className="
-            inline-flex items-center gap-2 rounded-full
-            px-6 py-3 text-base font-semibold
-            bg-[#37d6b5] text-[#0b2747]
-            shadow-md hover:shadow-lg
-            hover:-translate-y-0.5 hover:bg-[#2bbfa1]
-            transition-all duration-200
-            focus-visible:outline outline-2 outline-offset-2 outline-[#0b2747]
-          "
-        >
-          Indique um cursinho →
-        </a>
+        <Button asChild variant="primary" size="lg">
+          <a href={GEOLOCATION_SEARCH}>Indique um cursinho →</a>
+        </Button>
       </div>
     </>
   );

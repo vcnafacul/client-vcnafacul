@@ -20,7 +20,7 @@ export function AccountHeader({
     : userAccount?.firstName;
 
   return (
-    <div className="flex px-6 py-4 w-full md:w-[300px] rounded-bl-3xl shadow-sm">
+    <div className="flex px-6 py-4 w-full md:w-[300px] rounded-bl-xl shadow-sm">
       <div className="flex flex-row md:flex-col gap-4">
         {userAccount?.collaborator ? (
           <ImageProfile
@@ -35,14 +35,14 @@ export function AccountHeader({
       
       {/* Nome (mobile) */}
       <div className="flex flex-col px-8 pt-4 md:hidden justify-center">
-        <span className="text-marine text-2xl font-extrabold leading-tight">
+        <span className="text-foreground text-h1 font-extrabold">
           {displayName}
         </span>
-        <span className="text-marine text-lg font-medium">
+        <span className="text-foreground text-h3 font-medium">
           {userAccount?.lastName}
         </span>
         {userAccount?.collaborator && (
-          <span className="text-marine text-sm font-semibold mt-1 opacity-80">
+          <span className="text-foreground text-body font-semibold mt-1 opacity-80">
             {userAccount?.collaboratorDescription}
           </span>
         )}
