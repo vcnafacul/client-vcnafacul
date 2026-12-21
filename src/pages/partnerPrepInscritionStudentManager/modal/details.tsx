@@ -60,8 +60,15 @@ const ROTULO_DO_CAMPO: Record<string, string> = {
   "legalGuardian.cpf": "CPF do responsável",
 };
 
-function valorDoCampo(campo: string, valor: unknown): string {
+function valorDoCampo(
+  campo: string,
+  valor: unknown,
+  mascarar: Mascaras,
+): string {
   if (valor === null || valor === undefined || valor === "") return "—";
+  // CPF segue o "ocultar dados sensíveis" da tela, como na aba Detalhes
+  if (campo === "cpf" || campo === "legalGuardian.cpf")
+    return mascarar.cpf(String(valor));
   if (campo === "useSocialName") return valor ? "Sim" : "Não";
   if (campo === "birthday") {
     const [a, m, d] = String(valor).slice(0, 10).split("-");
@@ -86,7 +93,7 @@ export function Details({
   const [student, setStudent] = useState(studentDaTela);
   const [editando, setEditando] = useState(false);
   const [valores, setValores] = useState<ValoresDaCorrecao>(() =>
-    valoresIniciais(studentDaTela),
+    valoresIniciais(studentDaTela, mascarar),
   );
   const [erros, setErros] = useState<Partial<Record<string, string>>>({});
   const [nadaMudou, setNadaMudou] = useState(false);
@@ -97,7 +104,7 @@ export function Details({
   const resultado = montarCorrecao(student, valores);
 
   const comecarEdicao = () => {
-    setValores(valoresIniciais(student));
+    setValores(valoresIniciais(student, mascarar));
     setErros({});
     setNadaMudou(false);
     setJustificativa("");
@@ -257,6 +264,7 @@ export function Details({
               </Alert>
             )}
             <CamposDaCorrecao
+              mascarar={mascarar}
               student={student}
               valores={valores}
               onChange={setValores}
@@ -336,8 +344,8 @@ export function Details({
                                   {ROTULO_DO_CAMPO[campo] ?? campo}:{" "}
                                 </dt>
                                 <dd className="inline break-words text-foreground">
-                                  {valorDoCampo(campo, v.antes)} →{" "}
-                                  {valorDoCampo(campo, v.depois)}
+                                  {valorDoCampo(campo, v.antes, mascarar)} →{" "}
+                                  {valorDoCampo(campo, v.depois, mascarar)}
                                 </dd>
                               </div>
                             ))}

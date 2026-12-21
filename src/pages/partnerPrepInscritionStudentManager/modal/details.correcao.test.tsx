@@ -14,6 +14,8 @@ vi.mock("@/lib/toast", () => ({
 }));
 
 const { Details } = await import("./details");
+const { mascararCpf } = await import("@/utils/mascaras");
+const { SEM_MASCARA } = await import("@/hooks/useDadosSensiveis");
 
 /*
   tickets/068 05: o modal de informações ganha, na tela de Estudantes, o lápis
@@ -109,7 +111,10 @@ describe("Details — correção cadastral (068/05)", () => {
     await waitFor(() => expect(onSalvo).toHaveBeenCalled());
     expect(corrigir).toHaveBeenCalledWith(
       "s1",
-      { lastName: "Souza Lima", justificativa: "Estudante pediu na secretaria" },
+      {
+        lastName: "Souza Lima",
+        justificativa: "Estudante pediu na secretaria",
+      },
       "tok",
     );
     // volta ao modo leitura com o dado novo
@@ -130,9 +135,42 @@ describe("Details — correção cadastral (068/05)", () => {
     const aba = screen.getByRole("tab", { name: "Logs" });
     fireEvent.mouseDown(aba);
     fireEvent.click(aba);
-    expect(screen.getAllByText("Pediu na secretaria").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Pediu na secretaria").length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getByText(/· Carla Mendes/)).toBeTruthy();
     expect(screen.getByText(/Sobrenome:/)).toBeTruthy();
     expect(screen.getByText(/Sousa →\s*Souza/)).toBeTruthy();
+  });
+
+  it("com 'ocultar dados sensíveis', o CPF das alterações aparece mascarado", () => {
+    render(
+      <Details
+        student={
+          {
+            ...estudante,
+            alteracoes_cadastrais: [
+              {
+                data: "2026-02-01T12:00:00.000Z",
+                por: "Carla Mendes",
+                justificativa: "CPF digitado errado",
+                campos: {
+                  cpf: { antes: "111.444.777-35", depois: "529.982.247-25" },
+                },
+              },
+            ],
+          } as unknown as XLSXStudentCourseFull
+        }
+        handleClose={() => {}}
+        disableDocuments
+        mascarar={{ ...SEM_MASCARA, cpf: mascararCpf }}
+        edicao={{ podeEditar: true, onSalvo: vi.fn() }}
+      />,
+    );
+    const aba = screen.getByRole("tab", { name: "Logs" });
+    fireEvent.mouseDown(aba);
+    fireEvent.click(aba);
+    expect(screen.queryByText(/529\.982\.247-25/)).toBeNull();
+    expect(screen.queryByText(/111\.444\.777-35/)).toBeNull();
   });
 });

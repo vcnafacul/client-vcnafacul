@@ -1,4 +1,7 @@
+import { Roles } from "@/enums/roles/roles";
+import { Mascaras, SEM_MASCARA } from "@/hooks/useDadosSensiveis";
 import { CorrecaoCadastral } from "@/services/prepCourse/student/corrigirDadosCadastrais";
+import { StudentsDtoOutput } from "@/types/partnerPrepCourse/StudentsEnrolled";
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { validateCPF } from "validations-br";
 
@@ -29,8 +32,9 @@ const mascarado = (v?: string | null) => !!v && v.includes("*");
 const digitos = (v: string) => v.replace(/\D/g, "");
 
 /**
- * O nascimento é um dia do calendário: a api guarda AAAA-MM-DD como meia-noite
- * UTC. Lido pelas partes UTC, ele não muda de dia no fuso de São Paulo.
+ * O nascimento é um dia do calendário. A correção grava ao meio-dia UTC e a
+ * inscrição à meia-noite do navegador (02:00–05:00 UTC no Brasil): lidas pelas
+ * partes UTC, as duas dão o dia certo.
  */
 export function diaDoNascimento(valor: unknown): Date | undefined {
   if (!valor) return undefined;
@@ -55,16 +59,23 @@ export function temResponsavel(student: XLSXStudentCourseFull): boolean {
   return !!student.nome_guardiao_legal;
 }
 
+/**
+ * O CPF começa vazio quando a tela não o mostra inteiro: mascarado pela api
+ * (sem Gerenciar Processo Seletivo) ou pelo "ocultar dados sensíveis".
+ */
 export function valoresIniciais(
   student: XLSXStudentCourseFull,
+  mascarar: Mascaras = SEM_MASCARA,
 ): ValoresDaCorrecao {
+  const cpfVisivel =
+    !mascarado(student.cpf) && mascarar.cpf(student.cpf) === student.cpf;
   return {
     nome: student.nome ?? "",
     sobrenome: student.sobrenome ?? "",
     nascimento: diaDoNascimento(student.data_nascimento),
     nomeSocial: student.nome_social ?? "",
     usarNomeSocial: !!student.usar_nome_social,
-    cpf: mascarado(student.cpf) ? "" : (student.cpf ?? ""),
+    cpf: cpfVisivel ? (student.cpf ?? "") : "",
     responsavel: {
       nome: student.nome_guardiao_legal ?? "",
       cpf: "",
@@ -95,6 +106,20 @@ export interface ResultadoDaCorrecao {
   erros: Partial<Record<string, string>>;
   mudouCpf: boolean;
   nadaMudou: boolean;
+}
+
+/**
+ * O CPF digitado é o que já está gravado? Com o CPF completo, compara tudo;
+ * mascarado pela api (`***.***.789-09`), compara os 5 dígitos que aparecem —
+ * é o melhor que o client sabe, e evita o aviso de "CPF vai mudar" e o 400
+ * "Nenhuma alteração" para quem só redigitou o mesmo CPF.
+ */
+function mesmoCpf(digitado: string, atual?: string | null): boolean {
+  if (!atual) return false;
+  const d = digitos(digitado);
+  if (!mascarado(atual)) return d === digitos(atual);
+  const visiveis = digitos(atual);
+  return visiveis.length > 0 && d.endsWith(visiveis);
 }
 
 export function montarCorrecao(
@@ -133,7 +158,7 @@ export function montarCorrecao(
 
   const cpf = valores.cpf.trim();
   let mudouCpf = false;
-  if (cpf && digitos(cpf) !== digitos(inicial.cpf)) {
+  if (cpf && !mesmoCpf(cpf, student.cpf)) {
     if (!validateCPF(cpf)) erros.cpf = "CPF inválido";
     else {
       correcao.cpf = cpf;
@@ -181,4 +206,24 @@ export function nomeDaLinha(student: XLSXStudentCourseFull): string {
   return student.usar_nome_social && student.nome_social
     ? `${student.nome_social.split(" ")[0]} ${student.sobrenome}`
     : `${student.nome} ${student.sobrenome}`;
+}
+
+/** Só quem tem Gerenciar Estudantes vê o lápis (a api também exige). */
+export function podeCorrigir(
+  permissao: Partial<Record<Roles, boolean>>,
+): boolean {
+  return !!permissao[Roles.gerenciarEstudantes];
+}
+
+/** A linha da tabela de Estudantes depois da correção: nome, nascimento e CPF. */
+export function linhaCorrigida(
+  linha: StudentsDtoOutput,
+  atualizado: XLSXStudentCourseFull,
+): StudentsDtoOutput {
+  return {
+    ...linha,
+    name: nomeDaLinha(atualizado),
+    birthday: atualizado.data_nascimento,
+    cpf: atualizado.cpf,
+  };
 }

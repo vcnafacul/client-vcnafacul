@@ -3,6 +3,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Field, FormLegend } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Mascaras } from "@/hooks/useDadosSensiveis";
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import {
   precisaCriarResponsavel,
@@ -15,6 +16,8 @@ interface Props {
   valores: ValoresDaCorrecao;
   onChange: (valores: ValoresDaCorrecao) => void;
   erros: Partial<Record<string, string>>;
+  /** O "ocultar dados sensíveis" da tela: o CPF atual da dica segue ele. */
+  mascarar: Mascaras;
 }
 
 /**
@@ -22,17 +25,25 @@ interface Props {
  * para quem não tem Gerenciar Processo Seletivo: o campo começa vazio e só é
  * enviado se for preenchido.
  */
-export function CamposDaCorrecao({ student, valores, onChange, erros }: Props) {
+export function CamposDaCorrecao({
+  student,
+  valores,
+  onChange,
+  erros,
+  mascarar,
+}: Props) {
   const muda = (parcial: Partial<ValoresDaCorrecao>) =>
     onChange({ ...valores, ...parcial });
-  const mudaResponsavel = (parcial: Partial<ValoresDaCorrecao["responsavel"]>) =>
+  const mudaResponsavel = (
+    parcial: Partial<ValoresDaCorrecao["responsavel"]>,
+  ) =>
     onChange({
       ...valores,
       responsavel: { ...valores.responsavel, ...parcial },
     });
   const criarResponsavel = precisaCriarResponsavel(student, valores);
   const cpfAtual =
-    !valores.cpf && student.cpf ? `Atual: ${student.cpf}. ` : "";
+    !valores.cpf && student.cpf ? `Atual: ${mascarar.cpf(student.cpf)}. ` : "";
 
   return (
     <div className="flex flex-col gap-4">
@@ -105,7 +116,7 @@ export function CamposDaCorrecao({ student, valores, onChange, erros }: Props) {
             <Field
               label="CPF do responsável"
               error={erros["responsavel.cpf"]}
-              hint={`Atual: ${student.cpf_guardiao_legal || "—"}. Preencha só para corrigir.`}
+              hint={`Atual: ${mascarar.cpf(student.cpf_guardiao_legal) || "—"}. Preencha só para corrigir.`}
             >
               <Input
                 inputMode="numeric"
@@ -122,7 +133,10 @@ export function CamposDaCorrecao({ student, valores, onChange, erros }: Props) {
           <legend className="mb-2 text-h3 text-foreground">
             Responsável legal
           </legend>
-          <Alert variant="info" title="Com a nova data, o estudante é menor de idade">
+          <Alert
+            variant="info"
+            title="Com a nova data, o estudante é menor de idade"
+          >
             Informe o responsável legal: nome, CPF, telefone e parentesco.
           </Alert>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

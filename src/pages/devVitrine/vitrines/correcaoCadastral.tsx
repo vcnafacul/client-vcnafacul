@@ -1,7 +1,7 @@
 import { Details } from "@/pages/partnerPrepInscritionStudentManager/modal/details";
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { Vitrine } from "../tipos";
-import { MenorSemResponsavel } from "./CorrecaoCadastralDemo";
+import { DetalhesNoEstado, MenorSemResponsavel } from "./CorrecaoCadastralDemo";
 
 /**
  * Modal de informações do estudante com a correção cadastral (tickets/068 05).
@@ -76,6 +76,51 @@ export const vitrineCorrecaoCadastral: Vitrine = {
           disableDocuments
           edicao={{ podeEditar: false, onSalvo: nada }}
         />
+      ),
+    },
+    {
+      slug: "edicao",
+      titulo: "Edição (lápis clicado)",
+      render: () => (
+        <DetalhesNoEstado
+          estudante={estudanteDaVitrine}
+          passos={[{ clicar: "Corrigir dados cadastrais" }]}
+        />
+      ),
+    },
+    {
+      slug: "justificativa",
+      titulo: "Pedido de justificativa",
+      render: () => (
+        <DetalhesNoEstado
+          estudante={estudanteDaVitrine}
+          passos={[
+            { clicar: "Corrigir dados cadastrais" },
+            { digitar: "de Albuquerque Figueiredo dos Santos Lima", em: "Sobrenome" },
+            { clicar: "Salvar" },
+          ]}
+        />
+      ),
+    },
+    {
+      slug: "justificativa-cpf",
+      titulo: "Pedido de justificativa com CPF alterado",
+      render: () => (
+        <DetalhesNoEstado
+          estudante={estudanteDaVitrine}
+          passos={[
+            { clicar: "Corrigir dados cadastrais" },
+            { digitar: "529.982.247-25", em: "CPF" },
+            { clicar: "Salvar" },
+          ]}
+        />
+      ),
+    },
+    {
+      slug: "logs",
+      titulo: "Aba Logs com alteração cadastral",
+      render: () => (
+        <DetalhesNoEstado estudante={estudanteDaVitrine} passos={[{ aba: "Logs" }]} />
       ),
     },
     {

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
+import { Roles } from "@/enums/roles/roles";
+import { SEM_MASCARA, Mascaras } from "@/hooks/useDadosSensiveis";
+import { StudentsDtoOutput } from "@/types/partnerPrepCourse/StudentsEnrolled";
+import { mascararCpf } from "@/utils/mascaras";
 import {
+  linhaCorrigida,
   montarCorrecao,
+  podeCorrigir,
   nomeDaLinha,
   precisaCriarResponsavel,
   valoresIniciais,
@@ -40,7 +46,10 @@ describe("correção cadastral (068/05)", () => {
 
   it("envia só o que mudou", () => {
     const s = estudante();
-    const r = montarCorrecao(s, { ...valoresIniciais(s), sobrenome: "Souza Lima " });
+    const r = montarCorrecao(s, {
+      ...valoresIniciais(s),
+      sobrenome: "Souza Lima ",
+    });
     expect(r.correcao).toEqual({ lastName: "Souza Lima" });
     expect(r.mudouCpf).toBe(false);
   });
@@ -61,12 +70,17 @@ describe("correção cadastral (068/05)", () => {
     const s = estudante({ cpf: "529.982.247-25" });
     const v = valoresIniciais(s);
     expect(v.cpf).toBe("529.982.247-25");
-    expect(montarCorrecao(s, { ...v, cpf: "52998224725" }).nadaMudou).toBe(true);
+    expect(montarCorrecao(s, { ...v, cpf: "52998224725" }).nadaMudou).toBe(
+      true,
+    );
   });
 
   it("usar nome social exige o nome social", () => {
     const s = estudante();
-    const r = montarCorrecao(s, { ...valoresIniciais(s), usarNomeSocial: true });
+    const r = montarCorrecao(s, {
+      ...valoresIniciais(s),
+      usarNomeSocial: true,
+    });
     expect(r.erros.nomeSocial).toBeTruthy();
   });
 
@@ -134,10 +148,58 @@ describe("correção cadastral (068/05)", () => {
   it("nome da linha segue a regra única do nome social", () => {
     expect(nomeDaLinha(estudante())).toBe("Ana Souza");
     expect(
-      nomeDaLinha(estudante({ usar_nome_social: true, nome_social: "Bia Maria" })),
+      nomeDaLinha(
+        estudante({ usar_nome_social: true, nome_social: "Bia Maria" }),
+      ),
     ).toBe("Bia Souza");
-    expect(nomeDaLinha(estudante({ usar_nome_social: true, nome_social: "" }))).toBe(
-      "Ana Souza",
+    expect(
+      nomeDaLinha(estudante({ usar_nome_social: true, nome_social: "" })),
+    ).toBe("Ana Souza");
+  });
+
+  it("com 'ocultar dados sensíveis', o CPF completo também começa vazio", () => {
+    const s = estudante({ cpf: "529.982.247-25" });
+    const oculto = { ...SEM_MASCARA, cpf: mascararCpf } as Mascaras;
+    expect(valoresIniciais(s, oculto).cpf).toBe("");
+    expect(valoresIniciais(s).cpf).toBe("529.982.247-25");
+  });
+
+  it("CPF mascarado redigitado igual (mesmos dígitos visíveis) não conta como mudança", () => {
+    const s = estudante({ cpf: "***.***.247-25" });
+    const v = valoresIniciais(s);
+    const igual = montarCorrecao(s, { ...v, cpf: "529.982.247-25" });
+    expect(igual.nadaMudou).toBe(true);
+    expect(igual.mudouCpf).toBe(false);
+    const outro = montarCorrecao(s, { ...v, cpf: "111.444.777-35" });
+    expect(outro.mudouCpf).toBe(true);
+  });
+
+  it("a linha da tabela recebe nome, nascimento e CPF da correção", () => {
+    const linha = {
+      id: "s1",
+      name: "Ana Sousa",
+      cpf: "***.***.111-22",
+      birthday: new Date("2000-01-01"),
+    } as unknown as StudentsDtoOutput;
+    const novo = linhaCorrigida(
+      linha,
+      estudante({
+        sobrenome: "Lima",
+        cpf: "***.***.247-25",
+        data_nascimento: "1999-04-12T12:00:00.000Z",
+      }),
     );
+    expect(novo).toMatchObject({
+      id: "s1",
+      name: "Ana Lima",
+      cpf: "***.***.247-25",
+      birthday: "1999-04-12T12:00:00.000Z",
+    });
+  });
+
+  it("só Gerenciar Estudantes vê o lápis", () => {
+    expect(podeCorrigir({ [Roles.gerenciarEstudantes]: true })).toBe(true);
+    expect(podeCorrigir({ [Roles.visualizarEstudantes]: true })).toBe(false);
+    expect(podeCorrigir({})).toBe(false);
   });
 });
