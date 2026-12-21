@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AccountForm } from "@/components/organisms/accountForm";
 import { UserMe } from "@/types/user/userMe";
@@ -49,6 +49,18 @@ describe('"Meu perfil" com matrícula ativa (068/07)', () => {
     expect(controles.filter((c) => !desabilitado(c))).toEqual([]);
     expect(screen.queryByRole("button", { name: /Salvar/ })).toBeNull();
     expect(screen.queryByText(/pedir/i)).toBeNull();
+
+    // o Radix Select abre no pointerdown, que o fieldset disabled não barra
+    // o jsdom não tem PointerEvent: o pointerType vai à mão, como o Chrome manda
+    const pointerDown = new MouseEvent("pointerdown", {
+      bubbles: true,
+      button: 0,
+    });
+    Object.defineProperty(pointerDown, "pointerType", { value: "mouse" });
+    act(() => {
+      document.getElementById("gender")!.dispatchEvent(pointerDown);
+    });
+    expect(screen.queryByRole("option")).toBeNull();
   });
 
   it("liberado (sem matrícula ativa): igual a hoje", () => {

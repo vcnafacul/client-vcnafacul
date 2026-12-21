@@ -222,6 +222,8 @@ export function AccountForm({
           <Field label="Gênero" error={errors.gender?.message}>
             <OptionsSelect
               id="gender"
+              // o Radix Select abre no pointerdown, que o fieldset disabled não barra
+              disabled={bloqueado}
               options={optionsGender}
               value={watch("gender") ?? userAccount?.gender}
               onValueChange={(valor) => setValue("gender", valor)}
@@ -231,6 +233,7 @@ export function AccountForm({
             <Checkbox
               className="h-5 w-5 border-input border-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-white data-[state=checked]:text-success"
               checked={isCheckboxChecked}
+              disabled={bloqueado}
               id="useSocialName"
               onCheckedChange={(ischeck) => {
                 setIsCheckboxChecked(ischeck as boolean);
@@ -266,6 +269,7 @@ export function AccountForm({
                 error={errors.birthday?.message}
               >
                 <DatePicker
+                  disabled={bloqueado}
                   value={paraDataValida(field.value)}
                   // o formulário guarda a Date, como o calendário do PrimeReact fazia
                   onChange={(d) => d && field.onChange(d as unknown as string)}
@@ -298,6 +302,7 @@ export function AccountForm({
           <Field label="Estado" required error={errors.state?.message}>
             <OptionsSelect
               id="state"
+              disabled={bloqueado}
               options={stateOptions}
               value={watch("state") ?? userAccount?.state}
               onValueChange={(valor) => setValue("state", valor)}
