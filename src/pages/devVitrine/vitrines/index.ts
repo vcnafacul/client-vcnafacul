@@ -27,6 +27,7 @@ import { vitrineRankingCalculadoEm } from "./rankingCalculadoEm";
 import { vitrineInscritosDoProcesso } from "./inscritosDoProcesso";
 import { vitrineInscricaoCadastro } from "./inscricaoCadastro";
 import { vitrinePerguntaDoFormulario } from "./perguntaDoFormulario";
+import { vitrineCorrecaoCadastral } from "./correcaoCadastral";
 
 /** Para pôr um componente na vitrine: criar o arquivo nesta pasta e listar aqui. */
 export const vitrines: Vitrine[] = [
@@ -56,4 +57,5 @@ export const vitrines: Vitrine[] = [
   vitrineInscritosDoProcesso,
   vitrineInscricaoCadastro,
   vitrinePerguntaDoFormulario,
+  vitrineCorrecaoCadastral,
 ];

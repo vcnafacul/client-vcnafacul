@@ -10,4 +10,6 @@ UnderReview = "Em Análise",
   SendedDocument = "Enviado Documento",
   EnrollmentClosed = "Matrícula Encerrada",
   Test = "Teste",
+  // tickets/068 04: só aparece no log (correção cadastral feita pelo cursinho)
+  AlteracaoCadastral = "Alteração Cadastral",
 }

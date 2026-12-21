@@ -55,7 +55,19 @@ import { ordenarLinhas } from "@/lib/ordenarLinhas";
 import heic2any from "heic2any";
 import debounce from "lodash";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Download, Eye, IdCard, Presentation, X } from "lucide-react";
+import {
+  Check,
+  Download,
+  Eye,
+  FileText,
+  IdCard,
+  Presentation,
+  X,
+} from "lucide-react";
+import { Details } from "@/pages/partnerPrepInscritionStudentManager/modal/details";
+import { nomeDaLinha } from "@/pages/partnerPrepInscritionStudentManager/modal/correcaoCadastral";
+import { getStudentDetails } from "@/services/prepCourse/student/getStudentDetails";
+import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { toast } from "@/lib/toast";
 import { exportStudentsEnrolled } from "@/services/prepCourse/student/exportStudentsEnrolled";
 import ExportColumnsModal from "./modals/exportColumnsModal";
@@ -162,6 +174,31 @@ export function StudentsEnrolled() {
   ]);
 
   const executeAsync = useToastAsync();
+
+  // tickets/068 05: o modal de informações (o do processo seletivo), com a
+  // correção cadastral para quem tem Gerenciar Estudantes.
+  const [detalhes, setDetalhes] = useState<XLSXStudentCourseFull | null>(null);
+  const abrirInformacoes = async (id: string) => {
+    await executeAsync({
+      action: () => getStudentDetails(id, token),
+      loadingMessage: "Abrindo informações do estudante...",
+      errorMessage: "Não foi possível abrir as informações do estudante",
+      onSuccess: (res) => setDetalhes(res),
+    });
+  };
+  const aoCorrigir = (atualizado: XLSXStudentCourseFull) => {
+    setStudents((lista) =>
+      lista.map((s) =>
+        s.id === atualizado.id
+          ? {
+              ...s,
+              name: nomeDaLinha(atualizado),
+              birthday: atualizado.data_nascimento,
+            }
+          : s,
+      ),
+    );
+  };
 
   const handleModalDetaild = (id: string) => {
     const student = students.find((student) => student.id === id);
@@ -519,6 +556,16 @@ export function StudentsEnrolled() {
           <Eye className="h-6 w-6 text-muted-foreground opacity-60 hover:opacity-100" />
         </Button>
       </TooltipTrigger><TooltipContent>Visualizar</TooltipContent></Tooltip></TooltipProvider>
+      <TooltipProvider><Tooltip><TooltipTrigger asChild>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label="Informações do estudante"
+          onClick={() => abrirInformacoes(estudante.id)}
+        >
+          <FileText className="h-6 w-6 text-muted-foreground opacity-60 hover:opacity-100" />
+        </Button>
+      </TooltipTrigger><TooltipContent>Informações do estudante</TooltipContent></Tooltip></TooltipProvider>
       {permissao[Roles.gerenciarEstudantes] &&
         estudante.applicationStatus === StatusApplication.Enrolled &&
         estudante.class?.id && (
@@ -936,6 +983,18 @@ export function StudentsEnrolled() {
         </Card>
       )}
       {ModalInfo()}
+      {detalhes && (
+        <Details
+          student={detalhes}
+          handleClose={() => setDetalhes(null)}
+          mascarar={mascarar}
+          disableDocuments
+          edicao={{
+            podeEditar: !!permissao[Roles.gerenciarEstudantes],
+            onSalvo: aoCorrigir,
+          }}
+        />
+      )}
       {ModalReject()}
       {ModalConfirm()}
       {ModalUpdateClass()}
