@@ -16,4 +16,6 @@ export type UserMe = Auth & {
   collaboratorPhoto?: string | null;
   collaboratorFrentes?: string[]; // IDs das frentes selecionadas
   afinidades?: Afinidade[];
+  /** tickets/068 07: com matrícula ativa, o cadastro fica com o cursinho. */
+  cadastroBloqueado?: boolean;
 };
