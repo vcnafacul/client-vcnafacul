@@ -6,7 +6,7 @@ import { Vitrine } from "../tipos";
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="#0B2747"/><circle cx="80" cy="64" r="30" fill="#FF7600"/><rect x="36" y="104" width="88" height="40" rx="20" fill="#FF7600"/></svg>`;
 const foto = { buffer: btoa(SVG), contentType: "image/svg+xml" };
 
-const usuario = (colaborador: boolean) => ({
+const usuario = (colaborador: boolean, cadastroBloqueado = false) => ({
   id: "u1",
   firstName: "Isabela",
   lastName: "Moreira dos Santos",
@@ -20,6 +20,7 @@ const usuario = (colaborador: boolean) => ({
   city: "São José dos Campos",
   about: "Professora de Matemática há 6 anos, voluntária no cursinho desde 2023.",
   collaborator: colaborador,
+  cadastroBloqueado,
   collaboratorDescription: colaborador ? "Professora de Matemática · Cursinho Alfa" : null,
   collaboratorPhoto: colaborador ? "collaborators/isabela.svg" : null,
   collaboratorFrentes: [],
@@ -38,8 +39,8 @@ const usuario = (colaborador: boolean) => ({
     : [],
 });
 
-const rotas = (colaborador: boolean): RotaFalsa[] => [
-  { caminho: /\/user\/me$/, resposta: { corpo: usuario(colaborador) } },
+const rotas = (colaborador: boolean, cadastroBloqueado = false): RotaFalsa[] => [
+  { caminho: /\/user\/me$/, resposta: { corpo: usuario(colaborador, cadastroBloqueado) } },
   { caminho: /\/collaborator\/.+\/photo$/, resposta: { corpo: foto } },
 ];
 
@@ -50,5 +51,12 @@ export const vitrineMeuPerfil: Vitrine = {
   estados: [
     { slug: "colaborador", titulo: "Colaborador", rotas: rotas(true), render: () => <Account /> },
     { slug: "estudante", titulo: "Estudante", rotas: rotas(false), render: () => <Account /> },
+    // tickets/068 07: com matrícula ativa, o cadastro fica com o cursinho
+    {
+      slug: "estudante-matriculado",
+      titulo: "Estudante matriculado (cadastro bloqueado)",
+      rotas: rotas(false, true),
+      render: () => <Account />,
+    },
   ],
 };
