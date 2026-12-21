@@ -64,6 +64,17 @@ export interface StudentCourseFullDtoInput extends StudentCourseFull {
   data_limite_convocacao: string | null;
 }
 
+/**
+ * Uma correção cadastral (tickets/068 04). O CPF vem mascarado ou não pela
+ * api, conforme a permissão de quem pede — o client só mostra.
+ */
+export interface AlteracaoCadastral {
+  data: string;
+  por: string | null;
+  justificativa: string;
+  campos: Record<string, { antes: unknown; depois: unknown }>;
+}
+
 export interface XLSXStudentCourseFull extends StudentCourseFull {
   socioeconomic: SocioeconomicAnswer[];
   // A lista de inscritos não traz: carregados ao abrir os detalhes.
@@ -72,4 +83,6 @@ export interface XLSXStudentCourseFull extends StudentCourseFull {
   data_convocacao: Date | null;
   data_limite_convocacao: Date | null;
   sended_email_recently: boolean;
+  /** Só nos detalhes do estudante para o cursinho (`:id/details`). */
+  alteracoes_cadastrais?: AlteracaoCadastral[];
 }

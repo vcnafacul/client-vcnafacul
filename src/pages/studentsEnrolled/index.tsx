@@ -55,7 +55,22 @@ import { ordenarLinhas } from "@/lib/ordenarLinhas";
 import heic2any from "heic2any";
 import debounce from "lodash";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Download, Eye, IdCard, Presentation, X } from "lucide-react";
+import {
+  Check,
+  Download,
+  Eye,
+  FileText,
+  IdCard,
+  Presentation,
+  X,
+} from "lucide-react";
+import { Details } from "@/pages/partnerPrepInscritionStudentManager/modal/details";
+import {
+  linhaCorrigida,
+  podeCorrigir,
+} from "@/pages/partnerPrepInscritionStudentManager/modal/correcaoCadastral";
+import { getStudentDetails } from "@/services/prepCourse/student/getStudentDetails";
+import { XLSXStudentCourseFull } from "@/types/partnerPrepCourse/studentCourseFull";
 import { toast } from "@/lib/toast";
 import { exportStudentsEnrolled } from "@/services/prepCourse/student/exportStudentsEnrolled";
 import ExportColumnsModal from "./modals/exportColumnsModal";
@@ -80,11 +95,17 @@ export function StudentsEnrolled() {
     {} as StudentsDtoOutput,
   );
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [filter, setFilter] = useState<FiltroDeEstudantes | undefined>(undefined);
+  const [filter, setFilter] = useState<FiltroDeEstudantes | undefined>(
+    undefined,
+  );
   // `sort` é o que vai para a api; `sortDaTabela` é o que o cabeçalho mostra (a
   // api não ordena por nome nem por idade, então esses só reordenam a página).
-  const [sort, setSort] = useState<OrdenacaoDeEstudantes | undefined>(undefined);
-  const [sortDaTabela, setSortDaTabela] = useState<DataTableSort | undefined>(undefined);
+  const [sort, setSort] = useState<OrdenacaoDeEstudantes | undefined>(
+    undefined,
+  );
+  const [sortDaTabela, setSortDaTabela] = useState<DataTableSort | undefined>(
+    undefined,
+  );
   const [carregando, setCarregando] = useState(true);
   const pendentes = useRef(0);
   const [inscriptions, setInscriptions] = useState<InscriptionWithName[]>([]);
@@ -93,9 +114,8 @@ export function StudentsEnrolled() {
   const [partnerLogo, setPartnerLogo] = useState<string | null>(null);
   const [years, setYears] = useState<number[]>([]);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
-  const [selectedStatus, setSelectedStatus] = useState<StatusApplication | null>(
-    null,
-  );
+  const [selectedStatus, setSelectedStatus] =
+    useState<StatusApplication | null>(null);
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [exportando, setExportando] = useState(false);
   // Busca por texto: `busca` é o campo; `buscaAplicada` só muda depois de
@@ -132,7 +152,7 @@ export function StudentsEnrolled() {
         if (fileType === "image/heic" || fileType === "image/heif") {
           const convertedBlob = await heic2any({ blob, toType: "image/jpeg" });
           const convertedUrl = URL.createObjectURL(convertedBlob as Blob);
-            setPartnerLogo(convertedUrl);
+          setPartnerLogo(convertedUrl);
         } else {
           const url = URL.createObjectURL(blob);
           setPartnerLogo(url);
@@ -162,6 +182,25 @@ export function StudentsEnrolled() {
   ]);
 
   const executeAsync = useToastAsync();
+
+  // tickets/068 05: o modal de informações (o do processo seletivo), com a
+  // correção cadastral para quem tem Gerenciar Estudantes.
+  const [detalhes, setDetalhes] = useState<XLSXStudentCourseFull | null>(null);
+  const abrirInformacoes = async (id: string) => {
+    await executeAsync({
+      action: () => getStudentDetails(id, token),
+      loadingMessage: "Abrindo informações do estudante...",
+      errorMessage: "Não foi possível abrir as informações do estudante",
+      onSuccess: (res) => setDetalhes(res),
+    });
+  };
+  const aoCorrigir = (atualizado: XLSXStudentCourseFull) => {
+    setStudents((lista) =>
+      lista.map((s) =>
+        s.id === atualizado.id ? linhaCorrigida(s, atualizado) : s,
+      ),
+    );
+  };
 
   const handleModalDetaild = (id: string) => {
     const student = students.find((student) => student.id === id);
@@ -509,101 +548,141 @@ export function StudentsEnrolled() {
   */
   const renderAcoes = (estudante: StudentsDtoOutput) => (
     <div className="flex gap-2 justify-center">
-      <TooltipProvider><Tooltip><TooltipTrigger asChild>
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label="Visualizar"
-          onClick={() => handleModalDetaild(estudante.id)}
-        >
-          <Eye className="h-6 w-6 text-muted-foreground opacity-60 hover:opacity-100" />
-        </Button>
-      </TooltipTrigger><TooltipContent>Visualizar</TooltipContent></Tooltip></TooltipProvider>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Visualizar"
+              onClick={() => handleModalDetaild(estudante.id)}
+            >
+              <Eye className="h-6 w-6 text-muted-foreground opacity-60 hover:opacity-100" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Visualizar</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Informações do estudante"
+              onClick={() => abrirInformacoes(estudante.id)}
+            >
+              <FileText className="h-6 w-6 text-muted-foreground opacity-60 hover:opacity-100" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Informações do estudante</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       {permissao[Roles.gerenciarEstudantes] &&
         estudante.applicationStatus === StatusApplication.Enrolled &&
         estudante.class?.id && (
-          <TooltipProvider><Tooltip><TooltipTrigger asChild>
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label="Declaração de matrícula"
-              onClick={() =>
-                handleDownloadEnrollmentCertificate(estudante.id)
-              }
-            >
-              <Download className="h-6 w-6 text-primary opacity-60 hover:opacity-100" />
-            </Button>
-          </TooltipTrigger><TooltipContent>Declaração de matrícula</TooltipContent></Tooltip></TooltipProvider>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Declaração de matrícula"
+                  onClick={() =>
+                    handleDownloadEnrollmentCertificate(estudante.id)
+                  }
+                >
+                  <Download className="h-6 w-6 text-primary opacity-60 hover:opacity-100" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Declaração de matrícula</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         )}
       {permissao[Roles.gerenciarEstudantes] &&
         acoesDeMatricula(estudante.applicationStatus).cancelar && (
-          <TooltipProvider><Tooltip><TooltipTrigger asChild>
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label="Cancelar matrícula"
-              onClick={() => {
-                const student = students.find(
-                  (student) => student.id === estudante.id,
-                );
-                if (!student) {
-                  alert("Estudante não encontrado");
-                } else {
-                  setStudentSelected(student);
-                  modals.modalReject.open();
-                }
-              }}
-            >
-              <X className="h-6 w-6 text-destructive opacity-60 hover:opacity-100" />
-            </Button>
-          </TooltipTrigger><TooltipContent>Cancelar matrícula</TooltipContent></Tooltip></TooltipProvider>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Cancelar matrícula"
+                  onClick={() => {
+                    const student = students.find(
+                      (student) => student.id === estudante.id,
+                    );
+                    if (!student) {
+                      alert("Estudante não encontrado");
+                    } else {
+                      setStudentSelected(student);
+                      modals.modalReject.open();
+                    }
+                  }}
+                >
+                  <X className="h-6 w-6 text-destructive opacity-60 hover:opacity-100" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Cancelar matrícula</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         )}
       {permissao[Roles.gerenciarEstudantes] &&
         acoesDeMatricula(estudante.applicationStatus).reativar && (
-          <TooltipProvider><Tooltip><TooltipTrigger asChild>
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label="Reativar matrícula"
-              onClick={() => {
-                const student = students.find(
-                  (student) => student.id === estudante.id,
-                );
-                if (!student) {
-                  alert("Estudante não encontrado");
-                } else {
-                  setStudentSelected(student);
-                  modals.modalConfirm.open();
-                }
-              }}
-            >
-              <Check className="h-6 w-6 text-success opacity-60 hover:opacity-100" />
-            </Button>
-          </TooltipTrigger><TooltipContent>Reativar matrícula</TooltipContent></Tooltip></TooltipProvider>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Reativar matrícula"
+                  onClick={() => {
+                    const student = students.find(
+                      (student) => student.id === estudante.id,
+                    );
+                    if (!student) {
+                      alert("Estudante não encontrado");
+                    } else {
+                      setStudentSelected(student);
+                      modals.modalConfirm.open();
+                    }
+                  }}
+                >
+                  <Check className="h-6 w-6 text-success opacity-60 hover:opacity-100" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reativar matrícula</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         )}
       {permissao[Roles.gerenciarTurmas] &&
         acoesDeMatricula(estudante.applicationStatus).alterarTurma && (
-        <TooltipProvider><Tooltip><TooltipTrigger asChild>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label="Alterar Turma"
-            onClick={() => {
-              const student = students.find(
-                (student) => student.id === estudante.id,
-              );
-              if (!student) {
-                alert("Estudante não encontrado");
-              } else {
-                setStudentSelected(student);
-                modals.modalUpdateClass.open();
-              }
-            }}
-          >
-            <Presentation className="h-6 w-6 text-primary opacity-60 hover:opacity-100" />
-          </Button>
-        </TooltipTrigger><TooltipContent>Alterar Turma</TooltipContent></Tooltip></TooltipProvider>
-      )}
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Alterar Turma"
+                  onClick={() => {
+                    const student = students.find(
+                      (student) => student.id === estudante.id,
+                    );
+                    if (!student) {
+                      alert("Estudante não encontrado");
+                    } else {
+                      setStudentSelected(student);
+                      modals.modalUpdateClass.open();
+                    }
+                  }}
+                >
+                  <Presentation className="h-6 w-6 text-primary opacity-60 hover:opacity-100" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Alterar Turma</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
     </div>
   );
 
@@ -762,122 +841,130 @@ export function StudentsEnrolled() {
         actions={
           permissao[Roles.gerenciarEstudantes] ? (
             <>
-        {/* exportar leva contato e documento para fora num arquivo, entao
+              {/* exportar leva contato e documento para fora num arquivo, entao
             exige mais que ver a tela — o endpoint tambem checa */}
-          <Button
-            onClick={() => modals.modalExportColumns.open()} variant="outline"
-            // durante a geracao, e o que evita o clique repetido antes de a
-            // requisicao voltar; com a lista vazia, nao ha o que exportar
-            disabled={exportando || totalItems === 0}
-          >
-            <Download aria-hidden="true" />
-            {exportando ? "Gerando..." : "Baixar lista"}
-          </Button>
-          <Button
-            onClick={() => modals.modalStudentCards.open()} variant="outline"
-            disabled={selectedRows.length === 0}
-          >
-            <IdCard aria-hidden="true" /> Carteirinhas
-          </Button>
+              <Button
+                onClick={() => modals.modalExportColumns.open()}
+                variant="outline"
+                // durante a geracao, e o que evita o clique repetido antes de a
+                // requisicao voltar; com a lista vazia, nao ha o que exportar
+                disabled={exportando || totalItems === 0}
+              >
+                <Download aria-hidden="true" />
+                {exportando ? "Gerando..." : "Baixar lista"}
+              </Button>
+              <Button
+                onClick={() => modals.modalStudentCards.open()}
+                variant="outline"
+                disabled={selectedRows.length === 0}
+              >
+                <IdCard aria-hidden="true" /> Carteirinhas
+              </Button>
             </>
           ) : undefined
         }
       >
-      {/*
+        {/*
         No celular os filtros ficam compactos (size small) e em grade de 2:
         busca e processo na linha inteira, período e status lado a lado.
       */}
-      <div className="grid grid-cols-2 gap-2 border-b border-border px-4 py-3 sm:flex sm:gap-4 sm:items-center sm:justify-between sm:flex-wrap">
-        <Field label="Buscar" className="col-span-2 sm:min-w-[260px] sm:flex-1">
-          <Input
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Nome, matrícula ou email"
-            type="search"
-            maxLength={100}
-            aria-label="Buscar estudante"
-          />
-        </Field>
-        <Field
-          label={acimaDeSm ? "Período Letivo" : "Período"}
-          className="sm:w-auto sm:min-w-[160px]"
-        >
-          <Combobox
-            options={[
-              { value: NENHUM, label: "Todos os períodos" },
-              ...years.map((y) => ({ value: String(y), label: String(y) })),
-            ]}
-            value={selectedYear === null ? NENHUM : String(selectedYear)}
-            onValueChange={(v) => {
-              const novo = v === NENHUM ? null : Number(v);
-              // O Combobox avisa até quando a escolha não muda: sem mudança o
-              // efeito de carga não roda e a lista ficaria vazia.
-              if (novo === selectedYear) return;
-              setSelectedYear(novo);
-              setStudents([]);
-            }}
-            emptyText="Nenhum período letivo encontrado"
-          />
-        </Field>
-        <Field
-          label="Processo Seletivo"
-          className="col-span-2 row-start-3 sm:row-start-auto sm:min-w-[300px] sm:flex-1"
-        >
-          <Combobox
-            options={[
-              { value: NENHUM, label: "Todos os processos" },
-              ...inscriptions.map((i) => ({
-                value: i.id,
-                label:
-                  i.name +
-                  " - " +
-                  formatDate(i.startDate.toString()) +
-                  " - " +
-                  formatDate(i.endDate.toString()),
-              })),
-            ]}
-            value={selectedInscription?.id ?? NENHUM}
-            onValueChange={(v) => {
-              const nova =
-                v === NENHUM ? null : (inscriptions.find((i) => i.id === v) ?? null);
-              if ((nova?.id ?? null) === (selectedInscription?.id ?? null)) return;
-              setSelectedInscription(nova);
-              setStudents([]);
-            }}
-            emptyText="Nenhum processo seletivo encontrado"
-          />
-        </Field>
-        <Field
-          label={acimaDeSm ? "Status de Matrícula" : "Status"}
-          className="sm:w-auto sm:min-w-[220px]"
-        >
-          <Combobox
-            options={[
-              { value: NENHUM, label: "Todos os status" },
-              ...[
-                StatusApplication.Enrolled,
-                StatusApplication.EnrollmentCancelled,
-                StatusApplication.EnrollmentClosed,
-              ].map((st) => ({ value: st, label: st })),
-            ]}
-            value={selectedStatus ?? NENHUM}
-            onValueChange={(v) => {
-              const novo = v === NENHUM ? null : (v as StatusApplication);
-              if (novo === selectedStatus) return;
-              setSelectedStatus(novo);
-              setStudents([]);
-            }}
-          />
-        </Field>
-      </div>
+        <div className="grid grid-cols-2 gap-2 border-b border-border px-4 py-3 sm:flex sm:gap-4 sm:items-center sm:justify-between sm:flex-wrap">
+          <Field
+            label="Buscar"
+            className="col-span-2 sm:min-w-[260px] sm:flex-1"
+          >
+            <Input
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Nome, matrícula ou email"
+              type="search"
+              maxLength={100}
+              aria-label="Buscar estudante"
+            />
+          </Field>
+          <Field
+            label={acimaDeSm ? "Período Letivo" : "Período"}
+            className="sm:w-auto sm:min-w-[160px]"
+          >
+            <Combobox
+              options={[
+                { value: NENHUM, label: "Todos os períodos" },
+                ...years.map((y) => ({ value: String(y), label: String(y) })),
+              ]}
+              value={selectedYear === null ? NENHUM : String(selectedYear)}
+              onValueChange={(v) => {
+                const novo = v === NENHUM ? null : Number(v);
+                // O Combobox avisa até quando a escolha não muda: sem mudança o
+                // efeito de carga não roda e a lista ficaria vazia.
+                if (novo === selectedYear) return;
+                setSelectedYear(novo);
+                setStudents([]);
+              }}
+              emptyText="Nenhum período letivo encontrado"
+            />
+          </Field>
+          <Field
+            label="Processo Seletivo"
+            className="col-span-2 row-start-3 sm:row-start-auto sm:min-w-[300px] sm:flex-1"
+          >
+            <Combobox
+              options={[
+                { value: NENHUM, label: "Todos os processos" },
+                ...inscriptions.map((i) => ({
+                  value: i.id,
+                  label:
+                    i.name +
+                    " - " +
+                    formatDate(i.startDate.toString()) +
+                    " - " +
+                    formatDate(i.endDate.toString()),
+                })),
+              ]}
+              value={selectedInscription?.id ?? NENHUM}
+              onValueChange={(v) => {
+                const nova =
+                  v === NENHUM
+                    ? null
+                    : (inscriptions.find((i) => i.id === v) ?? null);
+                if ((nova?.id ?? null) === (selectedInscription?.id ?? null))
+                  return;
+                setSelectedInscription(nova);
+                setStudents([]);
+              }}
+              emptyText="Nenhum processo seletivo encontrado"
+            />
+          </Field>
+          <Field
+            label={acimaDeSm ? "Status de Matrícula" : "Status"}
+            className="sm:w-auto sm:min-w-[220px]"
+          >
+            <Combobox
+              options={[
+                { value: NENHUM, label: "Todos os status" },
+                ...[
+                  StatusApplication.Enrolled,
+                  StatusApplication.EnrollmentCancelled,
+                  StatusApplication.EnrollmentClosed,
+                ].map((st) => ({ value: st, label: st })),
+              ]}
+              value={selectedStatus ?? NENHUM}
+              onValueChange={(v) => {
+                const novo = v === NENHUM ? null : (v as StatusApplication);
+                if (novo === selectedStatus) return;
+                setSelectedStatus(novo);
+                setStudents([]);
+              }}
+            />
+          </Field>
+        </div>
       </PageHeader>
       {mostrarToggle && (
         <div className="flex justify-end">
           <Switch
-          checked={ocultar}
-          onCheckedChange={setOcultar}
-          label="Ocultar dados sensíveis"
-        />
+            checked={ocultar}
+            onCheckedChange={setOcultar}
+            label="Ocultar dados sensíveis"
+          />
         </div>
       )}
       {!acimaDeSm ? (
@@ -916,9 +1003,13 @@ export function StudentsEnrolled() {
             }}
             sort={sortDaTabela}
             onSortChange={ordenarNoServidor}
-            selection={permissao[Roles.gerenciarEstudantes] ? selectedRows : undefined}
+            selection={
+              permissao[Roles.gerenciarEstudantes] ? selectedRows : undefined
+            }
             onSelectionChange={
-              permissao[Roles.gerenciarEstudantes] ? handleSelectionChange : undefined
+              permissao[Roles.gerenciarEstudantes]
+                ? handleSelectionChange
+                : undefined
             }
             isRowSelectable={selecionavel}
             pagination={{
@@ -936,6 +1027,18 @@ export function StudentsEnrolled() {
         </Card>
       )}
       {ModalInfo()}
+      {detalhes && (
+        <Details
+          student={detalhes}
+          handleClose={() => setDetalhes(null)}
+          mascarar={mascarar}
+          disableDocuments
+          edicao={{
+            podeEditar: podeCorrigir(permissao),
+            onSalvo: aoCorrigir,
+          }}
+        />
+      )}
       {ModalReject()}
       {ModalConfirm()}
       {ModalUpdateClass()}
