@@ -156,6 +156,13 @@ function AnalyticsUsers({
                 title="Usuários por Perfil"
               />
             )}
+            {/* tickets/066: um usuário pode ter vários perfis. */}
+            <p className="px-2 pt-1 text-caption text-muted-foreground">
+              Quem tem mais de um perfil conta em cada um, então a soma pode
+              passar do total de usuários. "Sem perfil" são as contas sem
+              nenhum perfil (contas novas e colaboradores inativos): para a
+              plataforma, alunos.
+            </p>
           </div>
         </div>
         <div className="col-span-12 md:col-span-6 min-w-0">

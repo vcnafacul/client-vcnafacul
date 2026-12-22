@@ -92,6 +92,43 @@ describe("Colaboradores no Dash V2", () => {
     expect(await screen.findByRole("dialog")).toHaveTextContent("detalhe de Ana Lima");
   });
 
+  it("⚠️ 066: colaborador sem perfil não derruba a lista e aparece 'Sem função'", async () => {
+    m.lista.mockResolvedValue([
+      col(),
+      col({
+        id: "c3",
+        actived: false,
+        user: {
+          id: "u3",
+          name: "Carla Dias",
+          email: "carla@x.com",
+          phone: "",
+          lastAccess: null,
+          // como a api 1.16 manda quem foi inativado
+          role: { id: null, name: "Sem perfil" },
+          roles: [],
+        },
+      }),
+      col({
+        id: "c4",
+        user: {
+          id: "u4",
+          name: "Davi Reis",
+          email: "davi@x.com",
+          phone: "",
+          lastAccess: null,
+          role: null,
+        },
+      }),
+    ]);
+    montar();
+    const tabela = await screen.findByRole("table");
+    const linha = (nome: string) => within(tabela).getByText(nome).closest("tr")!;
+    expect(within(linha("Carla Dias")).getByText("Sem função")).toBeInTheDocument();
+    expect(within(linha("Davi Reis")).getByText("Sem função")).toBeInTheDocument();
+    expect(within(linha("Ana Lima")).getByText("Professor")).toBeInTheDocument();
+  });
+
   it("Convites para todos; Nova/Editar Função só para o admin do cursinho", async () => {
     montar();
     await screen.findByRole("table");

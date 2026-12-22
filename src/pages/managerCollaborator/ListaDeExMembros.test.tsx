@@ -48,6 +48,18 @@ describe("ListaDeExMembros", () => {
     expect(getExMembros).toHaveBeenCalledWith("tok", 1, POR_PAGINA);
   });
 
+  it("066/05a: saiu sem perfil recomendado → 'Sem perfil'", async () => {
+    getExMembros.mockResolvedValue({
+      data: [membro({ funcaoDada: null })],
+      totalItems: 1,
+      page: 1,
+      limit: POR_PAGINA,
+    });
+    render(<ListaDeExMembros />);
+
+    expect(await screen.findByText("Sem perfil")).toBeInTheDocument();
+  });
+
   it("vazio explica de onde vêm os ex-membros", async () => {
     getExMembros.mockResolvedValue({ data: [], totalItems: 0, page: 1, limit: 20 });
     render(<ListaDeExMembros />);
