@@ -1,7 +1,12 @@
 import fetchWrapper from "@/utils/fetchWrapper";
 import { convitesColaborador } from "@/services/urls";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { aceitarConvite, buscarConvitePorToken } from "./conviteColaborador";
+import {
+  aceitarConvite,
+  buscarConvitePorToken,
+  criarConvite,
+  trocarFuncaoDoConvite,
+} from "./conviteColaborador";
 
 vi.mock("@/utils/fetchWrapper", () => ({ default: vi.fn() }));
 const mockedFetch = vi.mocked(fetchWrapper);
@@ -43,5 +48,37 @@ describe("conviteColaborador (convite 04)", () => {
     await expect(aceitarConvite("t", "l")).rejects.toThrow(
       "Este convite foi enviado para ana@x.com.",
     );
+  });
+});
+
+describe("conviteColaborador — várias funções (066/08b)", () => {
+  it("⚠️ por-token com a lista: `funcao` vira a frase com todas", async () => {
+    mockedFetch.mockResolvedValue(
+      resposta(200, {
+        funcao: "Coordenador",
+        funcoes: ["Coordenador", "Monitor", "Professor"],
+      }),
+    );
+    const c = await buscarConvitePorToken("t");
+    expect(c.funcao).toBe("Coordenador, Monitor e Professor");
+  });
+
+  it("por-token da api antiga (só `funcao`) continua igual", async () => {
+    mockedFetch.mockResolvedValue(resposta(200, { funcao: "Professor" }));
+    expect((await buscarConvitePorToken("t")).funcao).toBe("Professor");
+  });
+
+  it("criar e trocar mandam roleIds", async () => {
+    mockedFetch.mockResolvedValue(resposta(201, {}));
+    await criarConvite("tk", "a@x.com", ["r1", "r2"]);
+    expect(JSON.parse(mockedFetch.mock.calls[0][1]?.body as string)).toEqual({
+      email: "a@x.com",
+      roleIds: ["r1", "r2"],
+    });
+    mockedFetch.mockResolvedValue(resposta(200, {}));
+    await trocarFuncaoDoConvite("tk", "cv1", ["r2"]);
+    expect(JSON.parse(mockedFetch.mock.calls[1][1]?.body as string)).toEqual({
+      roleIds: ["r2"],
+    });
   });
 });

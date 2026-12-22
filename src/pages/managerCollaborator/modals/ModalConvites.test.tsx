@@ -9,6 +9,9 @@ const svc = vi.hoisted(() => ({
   reenviarConvite: vi.fn(),
   trocarFuncaoDoConvite: vi.fn(),
   cancelarConvite: vi.fn(),
+  // a de verdade: só lê o convite
+  funcoesDoConvite: (c: { funcao: unknown; funcoes?: unknown[] }) =>
+    c.funcoes?.length ? c.funcoes : [c.funcao],
 }));
 vi.mock("@/services/prepCourse/conviteColaborador", () => svc);
 vi.mock("@/store/auth", () => ({
@@ -33,6 +36,13 @@ const convite = (over = {}) => ({
 });
 
 // O Dialog vai para um portal no body: as buscas por atributo partem do document.body.
+const marcar = (container: HTMLElement, grupo: string, nome: string) => {
+  const caixa = [
+    ...container.querySelectorAll(`[data-seletor-funcoes='${grupo}'] label`),
+  ].find((l) => l.textContent === nome);
+  fireEvent.click(caixa!.querySelector("button")!);
+};
+
 const montar = () => ({
   ...render(<ModalConvites isOpen handleClose={vi.fn()} funcoes={FUNCOES} />),
   container: document.body,
@@ -58,20 +68,23 @@ describe("ModalConvites (convite 06)", () => {
     );
   });
 
-  it("⚠️ convidar já escolhendo a FUNÇÃO — o pedido do cursinho", async () => {
+  it("⚠️ 066/08b: convidar com DUAS funções", async () => {
     const { container } = montar();
     await waitFor(() => expect(svc.listarConvites).toHaveBeenCalled());
 
     fireEvent.change(container.querySelector("[data-email]")!, {
       target: { value: " nova@x.com " },
     });
-    fireEvent.change(container.querySelector("[data-funcao]")!, {
-      target: { value: "r-mon" },
-    });
+    marcar(container, "novo", "Monitor");
+    marcar(container, "novo", "Professor");
+    expect(screen.getByText("Funções (2 de 5)")).toBeTruthy();
     fireEvent.submit(container.querySelector("[data-novo-convite]")!);
 
     await waitFor(() =>
-      expect(svc.criarConvite).toHaveBeenCalledWith("tok", "nova@x.com", "r-mon"),
+      expect(svc.criarConvite).toHaveBeenCalledWith("tok", "nova@x.com", [
+        "r-mon",
+        "r-prof",
+      ]),
     );
     // Recarrega a lista em vez de remendar o estado.
     await waitFor(() => expect(svc.listarConvites).toHaveBeenCalledTimes(2));
@@ -87,9 +100,7 @@ describe("ModalConvites (convite 06)", () => {
     fireEvent.change(container.querySelector("[data-email]")!, {
       target: { value: "ana@x.com" },
     });
-    fireEvent.change(container.querySelector("[data-funcao]")!, {
-      target: { value: "r-prof" },
-    });
+    marcar(container, "novo", "Professor");
     fireEvent.submit(container.querySelector("[data-novo-convite]")!);
 
     await waitFor(() =>
@@ -130,19 +141,108 @@ describe("ModalConvites (convite 06)", () => {
     );
   });
 
-  it("trocar a função do pendente", async () => {
+  it("⚠️ 066/08b: sem função marcada, Convidar fica desabilitado", async () => {
+    const { container } = montar();
+    await waitFor(() => expect(svc.listarConvites).toHaveBeenCalled());
+    fireEvent.change(container.querySelector("[data-email]")!, {
+      target: { value: "nova@x.com" },
+    });
+    const convidar = screen.getByRole("button", { name: "Convidar" });
+    expect(convidar).toHaveProperty("disabled", true);
+    marcar(container, "novo", "Monitor");
+    expect(convidar).toHaveProperty("disabled", false);
+  });
+
+  it("066/08b: a linha mostra todas as funções do convite", async () => {
+    svc.listarConvites.mockResolvedValue([
+      convite({
+        funcoes: [
+          { id: "r-mon", nome: "Monitor" },
+          { id: "r-prof", nome: "Professor" },
+        ],
+      }),
+    ]);
     const { container } = montar();
     await waitFor(() =>
-      expect(container.querySelector("[data-trocar-funcao='cv1']")).toBeTruthy(),
+      expect(
+        container.querySelector("[data-funcoes-do-convite='cv1']")?.textContent,
+      ).toBe("Monitor, Professor"),
     );
+  });
 
-    fireEvent.change(container.querySelector("[data-trocar-funcao='cv1']")!, {
-      target: { value: "r-mon" },
-    });
+  it("⚠️ 066/08b: trocar as funções do pendente — parte das atuais, exige 1", async () => {
+    const { container } = montar();
+    await waitFor(() =>
+      expect(container.querySelector("[data-editar-funcoes='cv1']")).toBeTruthy(),
+    );
+    fireEvent.click(container.querySelector("[data-editar-funcoes='cv1']")!);
+
+    const salvar = () => screen.getByRole("button", { name: "Salvar" });
+    expect(screen.getByText("Funções (1 de 5)")).toBeTruthy(); // já marca a atual
+    marcar(container, "cv1", "Professor"); // desmarca: nenhuma
+    expect(salvar()).toHaveProperty("disabled", true);
+    marcar(container, "cv1", "Monitor");
+    marcar(container, "cv1", "Professor");
+    fireEvent.click(salvar());
 
     await waitFor(() =>
-      expect(svc.trocarFuncaoDoConvite).toHaveBeenCalledWith("tok", "cv1", "r-mon"),
+      expect(svc.trocarFuncaoDoConvite).toHaveBeenCalledWith("tok", "cv1", [
+        "r-mon",
+        "r-prof",
+      ]),
     );
+    await waitFor(() =>
+      expect(container.querySelector("[data-trocar-funcao='cv1']")).toBeNull(),
+    );
+  });
+
+  it("066/08b: convite com função que quem está logado não pode dar não tem lápis", async () => {
+    svc.listarConvites.mockResolvedValue([
+      convite({
+        funcoes: [
+          { id: "r-admin", nome: "Administração" },
+          { id: "r-prof", nome: "Professor" },
+        ],
+      }),
+    ]);
+    const { container } = montar();
+    await waitFor(() =>
+      expect(container.querySelector("[data-funcoes-do-convite='cv1']")).toBeTruthy(),
+    );
+    expect(container.querySelector("[data-editar-funcoes='cv1']")).toBeNull();
+    expect(container.querySelector("[data-reenviar='cv1']")).toBeTruthy();
+  });
+
+  it("066/08b: cancelado depois de abrir a edição, a edição some", async () => {
+    const { container } = montar();
+    await waitFor(() =>
+      expect(container.querySelector("[data-editar-funcoes='cv1']")).toBeTruthy(),
+    );
+    fireEvent.click(container.querySelector("[data-editar-funcoes='cv1']")!);
+    expect(container.querySelector("[data-trocar-funcao='cv1']")).toBeTruthy();
+
+    svc.listarConvites.mockResolvedValue([convite({ situacao: "cancelado" })]);
+    fireEvent.click(container.querySelector("[data-cancelar='cv1']")!);
+    fireEvent.click(container.querySelector("[data-confirmar-cancelar='cv1']")!);
+    await waitFor(() =>
+      expect(container.querySelector("[data-trocar-funcao='cv1']")).toBeNull(),
+    );
+  });
+
+  it("066/08b: a troca recusada mantém a edição aberta", async () => {
+    svc.trocarFuncaoDoConvite.mockRejectedValue(new Error("Função de outro cursinho"));
+    const { container } = montar();
+    await waitFor(() =>
+      expect(container.querySelector("[data-editar-funcoes='cv1']")).toBeTruthy(),
+    );
+    fireEvent.click(container.querySelector("[data-editar-funcoes='cv1']")!);
+    marcar(container, "cv1", "Monitor");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Função de outro cursinho"),
+    );
+    expect(container.querySelector("[data-trocar-funcao='cv1']")).toBeTruthy();
   });
 
   it("⚠️ convite que não está pendente não tem ações", async () => {
@@ -157,7 +257,7 @@ describe("ModalConvites (convite 06)", () => {
 
     expect(container.querySelector("[data-reenviar]")).toBeNull();
     expect(container.querySelector("[data-cancelar]")).toBeNull();
-    expect(container.querySelector("[data-trocar-funcao]")).toBeNull();
+    expect(container.querySelector("[data-editar-funcoes]")).toBeNull();
   });
 
   it("sem convites: estado vazio", async () => {

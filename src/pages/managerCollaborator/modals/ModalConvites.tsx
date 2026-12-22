@@ -1,3 +1,5 @@
+import { SeletorDeFuncoes } from "@/components/perfis/SeletorDeFuncoes";
+import { funcoesValidas } from "@/lib/perfis";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,6 +12,7 @@ import {
 import {
   cancelarConvite,
   criarConvite,
+  funcoesDoConvite,
   listarConvites,
   reenviarConvite,
   trocarFuncaoDoConvite,
@@ -22,8 +25,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useCallback, useEffect, useState } from "react";
-import { Check, CircleX, Send, Undo2 } from "lucide-react";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { Check, CircleX, Pencil, Send, Undo2 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { AVISO_REENVIAR, dataCurta, textoDaSituacao } from "./textosDosConvites";
 
@@ -66,7 +69,9 @@ export function ModalConvites({
   const [convites, setConvites] = useState<ConviteDoCursinho[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [email, setEmail] = useState("");
-  const [roleId, setRoleId] = useState("");
+  const [roleIds, setRoleIds] = useState<string[]>([]);
+  /** tickets/066 08b: o convite pendente cujas funções estão sendo trocadas. */
+  const [trocando, setTrocando] = useState<{ id: string; roleIds: string[] } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [confirmarCancelar, setConfirmarCancelar] = useState<string | null>(null);
 
@@ -99,16 +104,16 @@ export function ModalConvites({
 
   const convidar = async (evento: React.FormEvent) => {
     evento.preventDefault();
-    if (!email.trim() || !roleId) return;
+    if (!email.trim() || !funcoesValidas(roleIds)) return;
     setEnviando(true);
     const deu = await agir(
-      () => criarConvite(token, email.trim(), roleId),
+      () => criarConvite(token, email.trim(), roleIds),
       "Convite enviado!",
     );
     setEnviando(false);
     if (deu) {
       setEmail("");
-      setRoleId("");
+      setRoleIds([]);
     }
   };
 
@@ -119,14 +124,15 @@ export function ModalConvites({
         <DialogHeader>
           <DialogTitle>Convites de colaborador</DialogTitle>
           <DialogDescription>
-            Convide por email já escolhendo a função. O convite vale 7 dias.
+            Convide por email já escolhendo as funções (até 5). O convite vale
+            7 dias.
           </DialogDescription>
         </DialogHeader>
         <DialogBody data-modal-convites className="flex flex-col gap-5">
         <form
           data-novo-convite
           onSubmit={convidar}
-          className="grid gap-3 rounded-md border bg-page p-4 sm:grid-cols-[1fr_14rem_auto] sm:items-end"
+          className="flex flex-col gap-3 rounded-md border bg-page p-4"
         >
           <label className="flex flex-col gap-1 text-caption font-medium text-muted-foreground">
             Email
@@ -140,27 +146,16 @@ export function ModalConvites({
               className="h-10 rounded-md border bg-white px-3 text-body"
             />
           </label>
-          <label className="flex flex-col gap-1 text-caption font-medium text-muted-foreground">
-            Função
-            <select
-              data-funcao
-              required
-              value={roleId}
-              onChange={(e) => setRoleId(e.target.value)}
-              className="h-10 rounded-md border bg-white px-2 text-body"
-            >
-              <option value="">Escolha a função</option>
-              {funcoes.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SeletorDeFuncoes
+            idPrefixo="novo"
+            funcoes={funcoes}
+            marcadas={roleIds}
+            onChange={setRoleIds}
+          />
           <Button
             type="submit"
-            className="h-10"
-            disabled={enviando || !email.trim() || !roleId}
+            className="h-10 sm:self-end"
+            disabled={enviando || !email.trim() || !funcoesValidas(roleIds)}
           >
             {enviando ? "Enviando…" : "Convidar"}
           </Button>
@@ -173,19 +168,23 @@ export function ModalConvites({
             Nenhum convite enviado ainda.
           </p>
         ) : (
-          <div className="max-h-[50vh] overflow-auto">
+          <div
+            // celular: o modal rola, sem rolagem dentro de rolagem (066/08b)
+            className="shrink-0 overflow-x-auto sm:max-h-[50vh] sm:overflow-y-auto"
+          >
             <table data-lista-convites className="w-full text-left text-body">
-              <thead className="sticky top-0 bg-white text-caption uppercase tracking-wide text-muted-foreground">
+              <thead className="sticky top-0 z-10 bg-white text-caption uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Convidado</th>
-                  <th className="px-3 py-2 font-semibold">Função</th>
+                  <th className="px-3 py-2 font-semibold">Funções</th>
                   <th className="px-3 py-2 font-semibold">Situação</th>
                   <th className="px-3 py-2 text-right font-semibold">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {convites.map((c) => (
-                  <tr key={c.id} data-convite={c.id} className="border-t align-middle">
+                  <Fragment key={c.id}>
+                  <tr data-convite={c.id} className="border-t align-middle">
                     <td className="max-w-[18rem] px-3 py-3">
                       <p className="truncate font-medium text-foreground" title={c.email}>
                         {c.email}
@@ -195,28 +194,34 @@ export function ModalConvites({
                       </p>
                     </td>
                     <td className="px-3 py-3">
-                      {c.situacao === "pendente" ? (
-                        <select
-                          data-trocar-funcao={c.id}
-                          aria-label={`Função do convite de ${c.email}`}
-                          value={c.funcao.id}
-                          onChange={(e) =>
-                            agir(
-                              () => trocarFuncaoDoConvite(token, c.id, e.target.value),
-                              "Função do convite alterada.",
-                            )
-                          }
-                          className="h-9 w-full min-w-[9rem] rounded-md border bg-white px-2 text-body"
-                        >
-                          {funcoes.map((f) => (
-                            <option key={f.id} value={f.id}>
-                              {f.name}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        c.funcao.nome
-                      )}
+                        <div className="flex items-center gap-1">
+                          <span data-funcoes-do-convite={c.id}>
+                            {funcoesDoConvite(c).map((f) => f.nome).join(", ")}
+                          </span>
+                          {/* ⚠️ Função que quem está logado não pode dar (convite de
+                              admin) não teria caixa no seletor: aí não edita aqui. */}
+                          {c.situacao === "pendente" &&
+                            funcoesDoConvite(c).every((f) =>
+                              funcoes.some((x) => x.id === f.id),
+                            ) && (
+                            <TooltipProvider><Tooltip><TooltipTrigger asChild>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label={`Trocar as funções do convite de ${c.email}`}
+                                data-editar-funcoes={c.id}
+                                onClick={() =>
+                                  setTrocando({
+                                    id: c.id,
+                                    roleIds: funcoesDoConvite(c).map((f) => f.id),
+                                  })
+                                }
+                              >
+                                <Pencil size="1em" />
+                              </Button>
+                            </TooltipTrigger><TooltipContent>Trocar as funções</TooltipContent></Tooltip></TooltipProvider>
+                          )}
+                        </div>
                     </td>
                     <td className="px-3 py-3">
                       <span
@@ -292,6 +297,41 @@ export function ModalConvites({
                         ))}
                     </td>
                   </tr>
+                  {trocando?.id === c.id && c.situacao === "pendente" && (
+                    // ⚠️ Linha inteira, e não dentro da célula: em 360px a célula
+                    // corta os nomes e o Cancelar (tickets/066 08b).
+                    <tr>
+                      <td colSpan={4} className="px-3 pb-3">
+                        <div data-trocar-funcao={c.id} className="sticky left-0 flex w-[calc(100vw-5rem)] max-w-xl flex-col gap-2 rounded-md border bg-page p-3">
+                          <SeletorDeFuncoes
+                            idPrefixo={c.id}
+                            funcoes={funcoes}
+                            marcadas={trocando.roleIds}
+                            onChange={(ids) => setTrocando({ id: c.id, roleIds: ids })}
+                          />
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              disabled={!funcoesValidas(trocando.roleIds)}
+                              onClick={async () => {
+                                const deu = await agir(
+                                  () => trocarFuncaoDoConvite(token, c.id, trocando.roleIds),
+                                  "Funções do convite alteradas.",
+                                );
+                                if (deu) setTrocando(null);
+                              }}
+                            >
+                              Salvar
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => setTrocando(null)}>
+                              Cancelar
+                            </Button>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

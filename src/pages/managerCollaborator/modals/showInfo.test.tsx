@@ -98,6 +98,18 @@ describe("textos da ativação", () => {
         roles: [{ id: "r", name: "Professor" }],
       }),
     ).toBe('Colaborador reativado com a função "Professor".');
+    // tickets/066 08b: com várias, todas na frase
+    expect(
+      mensagemDaAtivacao({
+        actived: true,
+        funcaoRestaurada: true,
+        role: { id: "a", name: "Monitor" },
+        roles: [
+          { id: "a", name: "Monitor" },
+          { id: "b", name: "Professor" },
+        ],
+      }),
+    ).toBe('Colaborador reativado. Agora tem "Monitor" e "Professor".');
     // api anterior ao card 02, ou inativado antes dele: sem função guardada
     expect(mensagemDaAtivacao({ actived: true })).toBe(
       "Colaborador reativado. Escolha a função em Editar Função.",

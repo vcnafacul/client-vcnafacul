@@ -1,3 +1,4 @@
+import { emFrase } from "@/lib/perfis";
 import type { UserRegister } from "@/types/user/userRegister";
 import fetchWrapper from "@/utils/fetchWrapper";
 import { convitesColaborador } from "../urls";
@@ -7,7 +8,10 @@ export type SituacaoDoConvite = "pendente" | "expirado" | "aceito" | "cancelado"
 /** O que a página do link mostra antes do login (cards 04 e 05). */
 export interface ConvitePorToken {
   nomeCursinho: string;
+  /** tickets/066 08b: todas as funções em frase ("Professor e Coordenador"). */
   funcao: string;
+  /** As funções do convite; a api antes do 07b só manda `funcao`. */
+  funcoes?: string[];
   email: string;
   situacao: SituacaoDoConvite;
   expiraEm: string;
@@ -29,7 +33,13 @@ export async function buscarConvitePorToken(
     `${convitesColaborador}/por-token/${encodeURIComponent(token)}`,
     { method: "GET" },
   );
-  if (response.status === 200) return await response.json();
+  if (response.status === 200) {
+    const convite = (await response.json()) as ConvitePorToken;
+    // as telas do link mostram `funcao`: com a lista, vira a frase com todas
+    return convite.funcoes?.length
+      ? { ...convite, funcao: emFrase(convite.funcoes) }
+      : convite;
+  }
   throw new Error(await mensagemDe(response, "Convite não encontrado."));
 }
 
@@ -87,7 +97,10 @@ export async function cadastrarPeloConvite(
 export interface ConviteDoCursinho {
   id: string;
   email: string;
+  /** A principal; sai no 09 (tickets/066). */
   funcao: { id: string; nome: string };
+  /** tickets/066 07b: todas, a principal primeiro; ausente na api antes dele. */
+  funcoes?: { id: string; nome: string }[];
   convidadoPor: string;
   situacao: SituacaoDoConvite;
   expiraEm: string;
@@ -119,15 +132,19 @@ export async function listarConvites(
   return ok(response, "Erro ao buscar os convites.");
 }
 
+/** As funções do convite, com a `funcao` antiga como lista de uma. */
+export const funcoesDoConvite = (c: ConviteDoCursinho) =>
+  c.funcoes?.length ? c.funcoes : [c.funcao];
+
 /** ⚠️ A recusa (já há convite, já é colaborador, outro cursinho) traz o motivo. */
 export async function criarConvite(
   tokenDeLogin: string,
   email: string,
-  roleId: string,
+  roleIds: string[],
 ): Promise<ConviteDoCursinho> {
   const response = await fetchWrapper(convitesColaborador, {
     method: "POST",
-    ...autenticado(tokenDeLogin, { email, roleId }),
+    ...autenticado(tokenDeLogin, { email, roleIds }),
   });
   return ok(response, "Não foi possível enviar o convite.");
 }
@@ -147,11 +164,11 @@ export async function reenviarConvite(
 export async function trocarFuncaoDoConvite(
   tokenDeLogin: string,
   id: string,
-  roleId: string,
+  roleIds: string[],
 ): Promise<ConviteDoCursinho> {
   const response = await fetchWrapper(`${convitesColaborador}/${id}`, {
     method: "PATCH",
-    ...autenticado(tokenDeLogin, { roleId }),
+    ...autenticado(tokenDeLogin, { roleIds }),
   });
   return ok(response, "Não foi possível trocar a função do convite.");
 }
