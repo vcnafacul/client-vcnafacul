@@ -25,7 +25,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Check, CircleX, Pencil, Send, Undo2 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { AVISO_REENVIAR, dataCurta, textoDaSituacao } from "./textosDosConvites";
@@ -168,9 +168,12 @@ export function ModalConvites({
             Nenhum convite enviado ainda.
           </p>
         ) : (
-          <div className="max-h-[50vh] overflow-auto">
+          <div
+            // celular: o modal rola, sem rolagem dentro de rolagem (066/08b)
+            className="shrink-0 overflow-x-auto sm:max-h-[50vh] sm:overflow-y-auto"
+          >
             <table data-lista-convites className="w-full text-left text-body">
-              <thead className="sticky top-0 bg-white text-caption uppercase tracking-wide text-muted-foreground">
+              <thead className="sticky top-0 z-10 bg-white text-caption uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Convidado</th>
                   <th className="px-3 py-2 font-semibold">Funções</th>
@@ -180,7 +183,8 @@ export function ModalConvites({
               </thead>
               <tbody>
                 {convites.map((c) => (
-                  <tr key={c.id} data-convite={c.id} className="border-t align-middle">
+                  <Fragment key={c.id}>
+                  <tr data-convite={c.id} className="border-t align-middle">
                     <td className="max-w-[18rem] px-3 py-3">
                       <p className="truncate font-medium text-foreground" title={c.email}>
                         {c.email}
@@ -190,34 +194,6 @@ export function ModalConvites({
                       </p>
                     </td>
                     <td className="px-3 py-3">
-                      {trocando?.id === c.id ? (
-                        <div data-trocar-funcao={c.id} className="flex min-w-[14rem] flex-col gap-2">
-                          <SeletorDeFuncoes
-                            idPrefixo={c.id}
-                            funcoes={funcoes}
-                            marcadas={trocando.roleIds}
-                            onChange={(ids) => setTrocando({ id: c.id, roleIds: ids })}
-                          />
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              disabled={!funcoesValidas(trocando.roleIds)}
-                              onClick={async () => {
-                                const deu = await agir(
-                                  () => trocarFuncaoDoConvite(token, c.id, trocando.roleIds),
-                                  "Funções do convite alteradas.",
-                                );
-                                if (deu) setTrocando(null);
-                              }}
-                            >
-                              Salvar
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={() => setTrocando(null)}>
-                              Cancelar
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
                         <div className="flex items-center gap-1">
                           <span data-funcoes-do-convite={c.id}>
                             {funcoesDoConvite(c).map((f) => f.nome).join(", ")}
@@ -241,7 +217,6 @@ export function ModalConvites({
                             </TooltipTrigger><TooltipContent>Trocar as funções</TooltipContent></Tooltip></TooltipProvider>
                           )}
                         </div>
-                      )}
                     </td>
                     <td className="px-3 py-3">
                       <span
@@ -317,6 +292,41 @@ export function ModalConvites({
                         ))}
                     </td>
                   </tr>
+                  {trocando?.id === c.id && (
+                    // ⚠️ Linha inteira, e não dentro da célula: em 360px a célula
+                    // corta os nomes e o Cancelar (tickets/066 08b).
+                    <tr>
+                      <td colSpan={4} className="px-3 pb-3">
+                        <div data-trocar-funcao={c.id} className="sticky left-0 flex w-[calc(100vw-5rem)] max-w-xl flex-col gap-2 rounded-md border bg-page p-3">
+                          <SeletorDeFuncoes
+                            idPrefixo={c.id}
+                            funcoes={funcoes}
+                            marcadas={trocando.roleIds}
+                            onChange={(ids) => setTrocando({ id: c.id, roleIds: ids })}
+                          />
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              disabled={!funcoesValidas(trocando.roleIds)}
+                              onClick={async () => {
+                                const deu = await agir(
+                                  () => trocarFuncaoDoConvite(token, c.id, trocando.roleIds),
+                                  "Funções do convite alteradas.",
+                                );
+                                if (deu) setTrocando(null);
+                              }}
+                            >
+                              Salvar
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => setTrocando(null)}>
+                              Cancelar
+                            </Button>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

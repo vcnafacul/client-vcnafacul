@@ -135,7 +135,7 @@ function ItemDeExMembro({ membro, foto }: { membro: ExMembro; foto?: string }) {
         </p>
         <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-muted-foreground">
           <div className="flex gap-1">
-            <dt>
+            <dt className="shrink-0">
               {(membro.funcoesQueTinha?.length ?? 0) > 1
                 ? "Funções que tinha:"
                 : "Função que tinha:"}
