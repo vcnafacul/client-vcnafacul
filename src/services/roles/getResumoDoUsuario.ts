@@ -24,9 +24,8 @@ export interface ResumoDoUsuario {
     ultimoAcesso: string | null;
     emailConfirmado: boolean;
     desativada: boolean;
-    funcao: { id: string; nome: string } | null;
-    /** tickets/066: todos os perfis, o principal primeiro. */
-    funcoes?: { id: string; nome: string }[];
+    /** tickets/066: todos os perfis, em ordem de nome. */
+    funcoes: { id: string; nome: string }[];
   };
   colaborador: {
     cursinho: { id: string; nome: string } | null;

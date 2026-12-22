@@ -20,7 +20,7 @@ const membro = (over = {}) => ({
   foto: null,
   entrada: "2025-02-01T12:00:00Z",
   saida: "2026-06-01T12:00:00Z",
-  funcaoQueTinha: "Professor",
+  funcoesQueTinha: ["Professor"],
   funcaoDada: "Revisor",
   excluidoPor: "Gestor G",
   ...over,

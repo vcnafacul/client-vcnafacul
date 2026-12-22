@@ -136,14 +136,14 @@ function ItemDeExMembro({ membro, foto }: { membro: ExMembro; foto?: string }) {
         <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-muted-foreground">
           <div className="flex gap-1">
             <dt className="shrink-0">
-              {(membro.funcoesQueTinha?.length ?? 0) > 1
+              {membro.funcoesQueTinha.length > 1
                 ? "Funções que tinha:"
                 : "Função que tinha:"}
             </dt>
             <dd className="font-medium">
-              {membro.funcoesQueTinha?.length
+              {membro.funcoesQueTinha.length
                 ? membro.funcoesQueTinha.join(", ")
-                : (membro.funcaoQueTinha ?? "—")}
+                : "—"}
             </dd>
           </div>
           <div className="flex gap-1">

@@ -4,10 +4,10 @@ import { nomeDosPerfis } from "@/lib/perfis";
 
 /**
  * A função na tela de usuários (tickets/066 06): todos os perfis; sem perfil
- * é "Aluno (sem perfil)". Api anterior à lista: o `roleName`.
+ * é "Aluno (sem perfil)".
  */
-export const funcaoDoUsuario = (ur: Pick<UserRole, "roles" | "roleName">) =>
-  ur.roles ? nomeDosPerfis(ur.roles) : ur.roleName || nomeDosPerfis([]);
+export const funcaoDoUsuario = (ur: Pick<UserRole, "roles">) =>
+  nomeDosPerfis(ur.roles);
 import { formatDate } from "../../utils/date";
 
 /** Quando o campo não veio. */
