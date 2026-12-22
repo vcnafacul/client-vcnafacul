@@ -9,9 +9,8 @@ const svc = vi.hoisted(() => ({
   reenviarConvite: vi.fn(),
   trocarFuncaoDoConvite: vi.fn(),
   cancelarConvite: vi.fn(),
-  // a de verdade: só lê o convite
-  funcoesDoConvite: (c: { funcao: unknown; funcoes?: unknown[] }) =>
-    c.funcoes?.length ? c.funcoes : [c.funcao],
+  // a de verdade (066/09a): só a lista
+  funcoesDoConvite: (c: { funcoes: unknown[] }) => c.funcoes,
 }));
 vi.mock("@/services/prepCourse/conviteColaborador", () => svc);
 vi.mock("@/store/auth", () => ({
@@ -27,7 +26,7 @@ const FUNCOES = [
 const convite = (over = {}) => ({
   id: "cv1",
   email: "ana@x.com",
-  funcao: { id: "r-prof", nome: "Professor" },
+  funcoes: [{ id: "r-prof", nome: "Professor" }],
   convidadoPor: "Carla Admin",
   situacao: "pendente",
   expiraEm: "2026-10-01T15:00:00Z",
