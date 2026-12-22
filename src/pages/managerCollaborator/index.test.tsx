@@ -6,6 +6,31 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   permissao: {} as Record<string, boolean>,
   lista: vi.fn(),
+  changeActive: vi.fn(),
+  excluir: vi.fn(),
+  mensagens: [] as string[],
+}));
+vi.mock("@/services/prepCourse/collaborator/change-active", () => ({
+  changeActive: m.changeActive,
+}));
+vi.mock("@/services/prepCourse/collaborator/excluir", () => ({
+  excluirColaborador: m.excluir,
+}));
+// Roda a ação e guarda a mensagem de sucesso, sem toast de verdade.
+vi.mock("@/hooks/useToastAsync", () => ({
+  useToastAsync:
+    () =>
+    async (o: {
+      action: () => Promise<unknown>;
+      successMessage?: string | ((r: unknown) => string);
+      onSuccess?: (r: unknown) => void;
+    }) => {
+      const r = await o.action();
+      m.mensagens.push(
+        typeof o.successMessage === "function" ? o.successMessage(r) : (o.successMessage ?? ""),
+      );
+      o.onSuccess?.(r);
+    },
 }));
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({ data: { token: "tk", permissao: m.permissao } }),
@@ -27,8 +52,20 @@ vi.mock("@/services/prepCourse/collaborator/get-photo", () => ({
   isLegacyPhotoKey: () => false,
 }));
 vi.mock("./modals/showInfo", () => ({
-  ShowInfo: ({ collaborator }: { collaborator: { name: string } }) => (
-    <div role="dialog">detalhe de {collaborator.name}</div>
+  ShowInfo: ({
+    collaborator,
+    handleActive,
+    handleExcluir,
+  }: {
+    collaborator: { id: string; name: string; role: { name: string } | null };
+    handleActive: (id: string, ativo: boolean) => void;
+    handleExcluir: (id: string) => void;
+  }) => (
+    <div role="dialog">
+      detalhe de {collaborator.name} · função {collaborator.role?.name ?? "nenhuma"}
+      <button onClick={() => handleActive(collaborator.id, false)}>inativar</button>
+      <button onClick={() => handleExcluir(collaborator.id)}>excluir</button>
+    </div>
   ),
 }));
 vi.mock("./ListaDeExMembros", () => ({
@@ -123,10 +160,67 @@ describe("Colaboradores no Dash V2", () => {
     ]);
     montar();
     const tabela = await screen.findByRole("table");
+    await within(tabela).findByText("Carla Dias");
     const linha = (nome: string) => within(tabela).getByText(nome).closest("tr")!;
     expect(within(linha("Carla Dias")).getByText("Sem função")).toBeInTheDocument();
     expect(within(linha("Davi Reis")).getByText("Sem função")).toBeInTheDocument();
     expect(within(linha("Ana Lima")).getByText("Professor")).toBeInTheDocument();
+  });
+
+  it("⚠️ 066: inativar (api 1.16: roles []) tira a função da linha e do detalhe", async () => {
+    m.changeActive.mockResolvedValue({
+      actived: false,
+      role: { id: null, name: "Sem perfil" },
+      roles: [],
+      funcaoRestaurada: false,
+    });
+    montar();
+    const tabela = await screen.findByRole("table");
+    fireEvent.click(await within(tabela).findByText("Ana Lima"));
+    fireEvent.click(await screen.findByRole("button", { name: "inativar" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent("função nenhuma"),
+    );
+    const linha = within(tabela).getByText("Ana Lima").closest("tr")!;
+    expect(within(linha).getByText("Sem função")).toBeInTheDocument();
+  });
+
+  it("066: excluir sem perfil recomendado avisa 'Sem perfil'", async () => {
+    m.mensagens = [];
+    m.excluir.mockResolvedValue({ id: "c1", role: { id: null, name: "Sem perfil" } });
+    montar();
+    const tabela = await screen.findByRole("table");
+    fireEvent.click(await within(tabela).findByText("Ana Lima"));
+    fireEvent.click(await screen.findByRole("button", { name: "excluir" }));
+
+    await waitFor(() =>
+      expect(m.mensagens).toContain(
+        "Colaborador excluído. Perfil depois da saída: Sem perfil.",
+      ),
+    );
+  });
+
+  it("066: inativo antigo com o perfil `aluno` continua 'aluno' até o 05b", async () => {
+    m.lista.mockResolvedValue([
+      col({
+        id: "c5",
+        actived: false,
+        user: {
+          id: "u5",
+          name: "Elisa Antiga",
+          email: "elisa@x.com",
+          phone: "",
+          lastAccess: null,
+          role: { id: "r-aluno", name: "aluno" },
+          roles: [{ id: "r-aluno", name: "aluno" }],
+        },
+      }),
+    ]);
+    montar();
+    const tabela = await screen.findByRole("table");
+    const linha = (await within(tabela).findByText("Elisa Antiga")).closest("tr")!;
+    expect(within(linha).getByText("aluno")).toBeInTheDocument();
   });
 
   it("Convites para todos; Nova/Editar Função só para o admin do cursinho", async () => {
