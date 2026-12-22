@@ -63,8 +63,7 @@ const usuario = (id: string, over: Record<string, unknown> = {}) => ({
     useSocialName: false,
     ...over,
   },
-  roleId: "r1",
-  roleName: "aluno",
+  roles: [{ id: "r1", name: "aluno" }],
 });
 
 const campo = () =>
@@ -184,8 +183,6 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
       data: [
         {
           ...usuario("u1"),
-          roleId: "c1",
-          roleName: "Professor do cursinho",
           roles: [{ id: "c1", name: "Professor do cursinho" }],
         },
       ],
@@ -210,7 +207,7 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
       roles: [{ id: "r2", name: "professor" }],
     });
     getUsersRole.mockResolvedValue({
-      data: [{ ...usuario("u1"), roleId: null, roleName: "", roles: [] }],
+      data: [{ ...usuario("u1"), roles: [] }],
       totalItems: 1,
     });
     const { container } = render(<DashRoles />);
@@ -301,12 +298,10 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
     it("a coluna Função lê `roles`: sem perfil, aluno e dois perfis", async () => {
       getUsersRole.mockResolvedValue({
         data: [
-          { ...usuario("u1"), roleId: null, roleName: "", roles: [] },
+          { ...usuario("u1"), roles: [] },
           { ...usuario("u2"), roles: [{ id: "r1", name: "aluno" }] },
           {
             ...usuario("u3"),
-            roleId: "r2",
-            roleName: "professor",
             roles: [
               { id: "r2", name: "professor" },
               { id: "r3", name: "revisor" },

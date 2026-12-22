@@ -397,7 +397,6 @@ export default function ManagerCollaborator() {
             name: col.user.name,
             email: col.user.email,
             phone: col.user.phone,
-            // ⚠️ 066: sem perfil o `role` vem nulo ou `{ id: null }` — lê `roles`.
             role: funcaoDoColaborador(col.user),
             roles: perfisDoColaborador(col.user),
           })),

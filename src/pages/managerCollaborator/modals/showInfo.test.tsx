@@ -89,12 +89,13 @@ describe("ShowInfo — só ativar", () => {
 
 describe("textos da ativação", () => {
   it("mensagem de sucesso conforme a resposta", () => {
-    expect(mensagemDaAtivacao({ actived: false })).toBe("Colaborador inativado.");
+    expect(
+      mensagemDaAtivacao({ actived: false, roles: [], funcaoRestaurada: false }),
+    ).toBe("Colaborador inativado.");
     expect(
       mensagemDaAtivacao({
         actived: true,
         funcaoRestaurada: true,
-        role: { id: "r", name: "Professor" },
         roles: [{ id: "r", name: "Professor" }],
       }),
     ).toBe('Colaborador reativado com a função "Professor".');
@@ -103,15 +104,16 @@ describe("textos da ativação", () => {
       mensagemDaAtivacao({
         actived: true,
         funcaoRestaurada: true,
-        role: { id: "a", name: "Monitor" },
         roles: [
           { id: "a", name: "Monitor" },
           { id: "b", name: "Professor" },
         ],
       }),
     ).toBe('Colaborador reativado. Agora tem "Monitor" e "Professor".');
-    // api anterior ao card 02, ou inativado antes dele: sem função guardada
-    expect(mensagemDaAtivacao({ actived: true })).toBe(
+    // inativado antes de existir a função guardada: nada para devolver
+    expect(
+      mensagemDaAtivacao({ actived: true, roles: [], funcaoRestaurada: false }),
+    ).toBe(
       "Colaborador reativado. Escolha a função em Editar Função.",
     );
   });

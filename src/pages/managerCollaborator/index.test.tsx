@@ -121,7 +121,7 @@ const col = (over: Record<string, unknown> = {}) => ({
     email: "ana@x.com",
     phone: "11999999999",
     lastAccess: null,
-    role: { id: "r1", name: "Professor" },
+    roles: [{ id: "r1", name: "Professor" }],
   },
   ...over,
 });
@@ -142,7 +142,7 @@ describe("Colaboradores no Dash V2", () => {
         id: "c2",
         actived: false,
         createdAt: "2025-08-01T12:00:00Z",
-        user: { id: "u2", name: "Bruno Souza", email: "bruno@x.com", phone: "", lastAccess: null, role: { id: "r2", name: "Monitor" } },
+        user: { id: "u2", name: "Bruno Souza", email: "bruno@x.com", phone: "", lastAccess: null, roles: [{ id: "r2", name: "Monitor" }] },
       }),
     ]);
   });
@@ -174,8 +174,7 @@ describe("Colaboradores no Dash V2", () => {
           email: "carla@x.com",
           phone: "",
           lastAccess: null,
-          // como a api 1.16 manda quem foi inativado
-          role: { id: null, name: "Sem perfil" },
+          // quem foi inativado: lista vazia
           roles: [],
         },
       }),
@@ -187,7 +186,7 @@ describe("Colaboradores no Dash V2", () => {
           email: "davi@x.com",
           phone: "",
           lastAccess: null,
-          role: null,
+          roles: [],
         },
       }),
     ]);
@@ -203,7 +202,6 @@ describe("Colaboradores no Dash V2", () => {
   it("⚠️ 066: inativar (api 1.16: roles []) tira a função da linha e do detalhe", async () => {
     m.changeActive.mockResolvedValue({
       actived: false,
-      role: { id: null, name: "Sem perfil" },
       roles: [],
       funcaoRestaurada: false,
     });
@@ -245,7 +243,6 @@ describe("Colaboradores no Dash V2", () => {
           email: "elisa@x.com",
           phone: "",
           lastAccess: null,
-          role: { id: "r-aluno", name: "aluno" },
           roles: [{ id: "r-aluno", name: "aluno" }],
         },
       }),

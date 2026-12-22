@@ -16,8 +16,7 @@ export const ALUNO_SEM_PERFIL = "Aluno (sem perfil)";
 
 /**
  * Os nomes dos perfis, na ordem da api (o principal primeiro), ou `vazio`
- * quando não há nenhum. ⚠️ Lê `roles`; o `role`/`roleName` antigo da api vem
- * `{ id: null, name: 'Sem perfil' }` sem perfil e sai no card 09.
+ * quando não há nenhum.
  */
 export function nomeDosPerfis(
   roles: PerfilResumo[] | null | undefined,

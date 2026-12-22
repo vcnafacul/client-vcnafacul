@@ -89,13 +89,7 @@ function DashRoles() {
       roleIds,
       token,
     );
-    const principal = perfis[0] ?? null;
-    const updatedUserRole: UserRole = {
-      ...userRoleSelect,
-      roleId: principal?.id ?? null,
-      roleName: principal?.name ?? "",
-      roles: perfis,
-    };
+    const updatedUserRole: UserRole = { ...userRoleSelect, roles: perfis };
     updatedUserRole.user.updatedAt = new Date();
 
     setUsersRole(
@@ -188,12 +182,7 @@ function DashRoles() {
       <ModalRole
         roles={roles.filter((r) => r.name !== "Todos")}
         updateUserRole={handleUpdateUserRole}
-        perfisDaPessoa={
-          userRoleSelect.roles ??
-          (userRoleSelect.roleId
-            ? [{ id: userRoleSelect.roleId, name: userRoleSelect.roleName }]
-            : [])
-        }
+        perfisDaPessoa={userRoleSelect.roles}
         isOpen={modals.modalUserRole.isOpen}
         handleClose={() => modals.modalUserRole.close()}
       />

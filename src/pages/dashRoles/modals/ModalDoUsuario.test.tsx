@@ -34,7 +34,7 @@ const resumo = (over: Record<string, unknown> = {}) => ({
     ultimoAcesso: null,
     emailConfirmado: true,
     desativada: false,
-    funcao: { id: "r1", nome: "aluno" },
+    funcoes: [{ id: "r1", nome: "aluno" }],
   },
   colaborador: null,
   estudante: { atual: [], historico: [] },

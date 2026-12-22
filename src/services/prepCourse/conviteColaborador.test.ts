@@ -17,7 +17,7 @@ beforeEach(() => mockedFetch.mockReset());
 
 describe("conviteColaborador (convite 04)", () => {
   it("por-token é público — sem Authorization", async () => {
-    mockedFetch.mockResolvedValue(resposta(200, { funcao: "Professor" }));
+    mockedFetch.mockResolvedValue(resposta(200, { funcoes: ["Professor"] }));
 
     await buscarConvitePorToken("a/b");
 
@@ -55,7 +55,6 @@ describe("conviteColaborador — várias funções (066/08b)", () => {
   it("⚠️ por-token com a lista: `funcao` vira a frase com todas", async () => {
     mockedFetch.mockResolvedValue(
       resposta(200, {
-        funcao: "Coordenador",
         funcoes: ["Coordenador", "Monitor", "Professor"],
       }),
     );
@@ -63,8 +62,8 @@ describe("conviteColaborador — várias funções (066/08b)", () => {
     expect(c.funcao).toBe("Coordenador, Monitor e Professor");
   });
 
-  it("por-token da api antiga (só `funcao`) continua igual", async () => {
-    mockedFetch.mockResolvedValue(resposta(200, { funcao: "Professor" }));
+  it("por-token com uma função: só ela", async () => {
+    mockedFetch.mockResolvedValue(resposta(200, { funcoes: ["Professor"] }));
     expect((await buscarConvitePorToken("t")).funcao).toBe("Professor");
   });
 

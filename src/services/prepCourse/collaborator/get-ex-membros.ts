@@ -8,9 +8,8 @@ export interface ExMembro {
   foto: string | null;
   entrada: string;
   saida: string;
-  funcaoQueTinha: string | null;
-  /** tickets/066 07c: todas; ausente na api antes dele. */
-  funcoesQueTinha?: string[];
+  /** tickets/066 07c: as funções que tinha, a principal primeiro. */
+  funcoesQueTinha: string[];
   funcaoDada: string | null;
   excluidoPor: string | null;
 }

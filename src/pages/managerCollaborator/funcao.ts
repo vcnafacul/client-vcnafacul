@@ -1,51 +1,36 @@
 import { perfilPrincipal, type PerfilResumo } from "@/lib/perfis";
 
-type PerfilDaApi = { id: string | null; name: string } | null | undefined;
-
 /**
- * A função (perfil principal) de um colaborador, pelo que a api manda
- * (tickets/066 06). `roles` manda: vazio = sem perfil (inativo, 05a). Sem a
- * lista (api antiga), o `role` — que sem perfil vem `null` ou
- * `{ id: null, name: 'Sem perfil' }` e por isso não serve de função.
+ * tickets/066 09a: só a lista `roles` da api (o `role` único saiu); vazio =
+ * sem perfil (inativo, 05a).
  */
-export function funcaoDoColaborador(dados: {
-  role?: PerfilDaApi;
-  roles?: PerfilResumo[];
-}): PerfilResumo | null {
-  if (dados.roles) return perfilPrincipal(dados.roles);
-  return dados.role?.id ? { id: dados.role.id, name: dados.role.name } : null;
+type ComPerfis = { roles?: PerfilResumo[] };
+
+/** A função principal de um colaborador, ou `null` sem perfil. */
+export function funcaoDoColaborador(dados: ComPerfis): PerfilResumo | null {
+  return perfilPrincipal(dados.roles ?? []);
 }
 
 /**
- * A função depois de ativar/inativar: a da resposta; resposta sem nada sobre
- * perfil (api anterior ao card 02 da documentação) mantém a atual.
+ * A função depois de ativar/inativar: a da resposta; resposta sem a lista
+ * mantém a atual.
  */
 export function funcaoDepoisDaAtivacao(
-  r: { role?: PerfilDaApi; roles?: PerfilResumo[] },
+  r: ComPerfis,
   atual: PerfilResumo | null,
 ): PerfilResumo | null {
-  if (r.roles === undefined && r.role === undefined) return atual;
-  return funcaoDoColaborador(r);
+  return r.roles === undefined ? atual : funcaoDoColaborador(r);
 }
 
-/**
- * tickets/066 08a: todos os perfis do colaborador, em ordem de nome (como a api
- * manda). Sem a lista (api antiga), o `role`, se for um perfil de verdade.
- */
-export function perfisDoColaborador(dados: {
-  role?: PerfilDaApi;
-  roles?: PerfilResumo[];
-}): PerfilResumo[] {
-  if (dados.roles) return dados.roles;
-  const principal = funcaoDoColaborador(dados);
-  return principal ? [principal] : [];
+/** tickets/066 08a: todos os perfis do colaborador, em ordem de nome. */
+export function perfisDoColaborador(dados: ComPerfis): PerfilResumo[] {
+  return dados.roles ?? [];
 }
 
-/** Os perfis depois de ativar/inativar; resposta sem perfil mantém os atuais. */
+/** Os perfis depois de ativar/inativar; resposta sem a lista mantém os atuais. */
 export function perfisDepoisDaAtivacao(
-  r: { role?: PerfilDaApi; roles?: PerfilResumo[] },
+  r: ComPerfis,
   atuais: PerfilResumo[],
 ): PerfilResumo[] {
-  if (r.roles === undefined && r.role === undefined) return atuais;
-  return perfisDoColaborador(r);
+  return r.roles === undefined ? atuais : r.roles;
 }

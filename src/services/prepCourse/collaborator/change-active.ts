@@ -4,12 +4,10 @@ import fetchWrapper from "@/utils/fetchWrapper";
 /** Resposta de `PATCH collaborator/:id/active` (tickets-documentacao, 02). */
 export interface ResultadoDaAtivacao {
   actived: boolean;
-  /** A função depois da ação; ausente na api anterior ao card 02. */
-  role?: { id: string | null; name: string } | null;
   /** Todos os perfis depois da ação (066); vazio = sem perfil (inativado). */
-  roles?: { id: string; name: string }[];
-  /** Reativou devolvendo a função de antes da inativação. */
-  funcaoRestaurada?: boolean;
+  roles: { id: string; name: string }[];
+  /** Reativou devolvendo as funções de antes da inativação. */
+  funcaoRestaurada: boolean;
 }
 
 /**
