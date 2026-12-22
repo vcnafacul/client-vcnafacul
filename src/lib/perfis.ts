@@ -27,6 +27,19 @@ export function nomeDosPerfis(
   return nomes.length ? nomes.join(", ") : vazio;
 }
 
+/** tickets/066 07a: no máximo isto de perfis por atribuição (D4). */
+export const MAXIMO_DE_PERFIS = 5;
+
+/** O convite exige de 1 a `MAXIMO_DE_PERFIS` funções (tickets/066 08b). */
+export const funcoesValidas = (ids: string[]) =>
+  ids.length >= 1 && ids.length <= MAXIMO_DE_PERFIS;
+
+/** "A", "A e B", "A, B e C" — nomes numa frase (tickets/066 08b). */
+export function emFrase(nomes: string[]): string {
+  if (nomes.length <= 1) return nomes[0] ?? "";
+  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+}
+
 /** O perfil principal (o primeiro da api), ou `null` sem perfil. */
 export function perfilPrincipal(
   roles: PerfilResumo[] | null | undefined,

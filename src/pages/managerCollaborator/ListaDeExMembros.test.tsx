@@ -48,6 +48,19 @@ describe("ListaDeExMembros", () => {
     expect(getExMembros).toHaveBeenCalledWith("tok", 1, POR_PAGINA);
   });
 
+  it("066/08b: ex-membro com duas funções mostra as duas", async () => {
+    getExMembros.mockResolvedValue({
+      data: [membro({ funcoesQueTinha: ["Monitor", "Professor"] })],
+      totalItems: 1,
+      page: 1,
+      limit: POR_PAGINA,
+    });
+    render(<ListaDeExMembros />);
+
+    expect(await screen.findByText("Monitor, Professor")).toBeInTheDocument();
+    expect(screen.getByText("Funções que tinha:")).toBeInTheDocument();
+  });
+
   it("066/05a: saiu sem perfil recomendado → 'Sem perfil'", async () => {
     getExMembros.mockResolvedValue({
       data: [membro({ funcaoDada: null })],

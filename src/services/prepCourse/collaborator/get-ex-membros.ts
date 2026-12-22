@@ -9,6 +9,8 @@ export interface ExMembro {
   entrada: string;
   saida: string;
   funcaoQueTinha: string | null;
+  /** tickets/066 07c: todas; ausente na api antes dele. */
+  funcoesQueTinha?: string[];
   funcaoDada: string | null;
   excluidoPor: string | null;
 }

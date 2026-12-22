@@ -20,13 +20,10 @@ import {
 import PermissaoSwitch from "@/components/permissoes/PermissaoSwitch";
 import { PermissionGroupResponse } from "@/dtos/roles/permission";
 import { PermissionType } from "@/dtos/roles/permissionHierarchy";
-import type { PerfilResumo } from "@/lib/perfis";
+import { MAXIMO_DE_PERFIS, type PerfilResumo } from "@/lib/perfis";
 import { getRoleNew } from "@/services/roles/getRole";
 import { useAuthStore } from "@/store/auth";
 import { useEffect, useMemo, useState } from "react";
-
-/** tickets/066 07a: no máximo isto de perfis por atribuição (D4). */
-export const MAXIMO_DE_PERFIS = 5;
 
 export interface ModalAtribuirPerfisProps {
   isOpen: boolean;
