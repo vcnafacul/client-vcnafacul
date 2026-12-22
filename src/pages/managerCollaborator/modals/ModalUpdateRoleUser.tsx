@@ -28,7 +28,9 @@ function ModalUpdateRoleUser({
       handleClose={handleClose}
       opcoes={roles}
       perfisDaPessoa={perfisDaPessoa}
-      rotuloDoOutroLado="Também tem (fora deste cursinho)"
+      // ⚠️ Neutro: as opções vêm de `role/atribuiveis`, que tira as funções de
+      // admin para quem não é admin — uma delas, deste cursinho, cai aqui.
+      rotuloDoOutroLado="Outros perfis (não mudam aqui)"
       onSalvar={updateUserRole}
     />
   );

@@ -173,6 +173,38 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
     expect(screen.getByText("resumo@x.com")).toBeTruthy();
   });
 
+  it("⚠️ 066/08a: a troca de plataforma mantém a função de cursinho na linha (usa o que a api devolveu)", async () => {
+    updateUserRole.mockResolvedValue({
+      roles: [
+        { id: "c1", name: "Professor do cursinho" },
+        { id: "r2", name: "professor" },
+      ],
+    });
+    getUsersRole.mockResolvedValue({
+      data: [
+        {
+          ...usuario("u1"),
+          roleId: "c1",
+          roleName: "Professor do cursinho",
+          roles: [{ id: "c1", name: "Professor do cursinho" }],
+        },
+      ],
+      totalItems: 1,
+    });
+    const { container } = render(<DashRoles />);
+    fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+    fireEvent.click(await screen.findByText("u1@x.com"));
+    await screen.findByText("resumo@x.com");
+    fireEvent.click(screen.getByRole("button", { name: "Alterar função" }));
+    fireEvent.click(await screen.findByText("salvar-r2"));
+    await waitFor(() =>
+      expect(container.querySelector("[data-modal-role]")).toBeNull(),
+    );
+    expect(
+      document.querySelector("[data-secao='funcao']")?.textContent,
+    ).toMatch(/Professor do cursinho, professor/);
+  });
+
   it("066: dar perfil a quem não tinha troca 'Aluno (sem perfil)' pelo novo na linha e no modal", async () => {
     updateUserRole.mockResolvedValue({
       roles: [{ id: "r2", name: "professor" }],

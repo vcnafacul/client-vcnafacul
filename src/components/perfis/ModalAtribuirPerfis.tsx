@@ -187,7 +187,8 @@ export function ModalAtribuirPerfis({
           {doOutroLado.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <span className="text-label font-medium text-foreground">
-                {rotuloDoOutroLado}
+                {/* sem opções (lista não carregou) não dá para dizer de que lado é */}
+                {opcoes.length ? rotuloDoOutroLado : "Outros perfis"}
               </span>
               <div className="flex flex-wrap gap-2">
                 {doOutroLado.map((p) => (
@@ -239,8 +240,9 @@ export function ModalAtribuirPerfis({
             </fieldset>
           ) : atuais.length === 0 ? (
             <p className="text-body text-muted-foreground">
-              Sem perfil aqui: só as permissões de aluno. Use Editar para
-              escolher.
+              {doOutroLado.length
+                ? "Nenhum perfil que você possa mudar aqui. Use Editar para dar um."
+                : "Sem perfil: só as permissões de aluno. Use Editar para escolher."}
             </p>
           ) : (
             <Accordion type="multiple">

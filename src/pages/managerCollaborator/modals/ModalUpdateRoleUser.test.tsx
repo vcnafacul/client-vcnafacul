@@ -23,7 +23,7 @@ const montar = (
       handleClose={vi.fn()}
       opcoes={[prof, monitor]}
       perfisDaPessoa={[prof, plataforma]}
-      rotuloDoOutroLado="Também tem (fora deste cursinho)"
+      rotuloDoOutroLado="Outros perfis (não mudam aqui)"
       onSalvar={onSalvar}
       {...over}
     />,
@@ -35,9 +35,20 @@ const editar = () => fireEvent.click(screen.getByRole("button", { name: "Editar"
 const caixa = (nome: string) => screen.getByRole("checkbox", { name: nome });
 
 describe("ModalAtribuirPerfis (066/08a)", () => {
+  it("sem perfil nenhum: só as permissões de aluno", () => {
+    montar({ perfisDaPessoa: [] });
+    expect(screen.getByText(/Sem perfil: só as permissões de aluno/)).toBeInTheDocument();
+  });
+
+  it("sem opções carregadas, o rótulo do outro lado fica neutro", () => {
+    montar({ opcoes: [], rotuloDoOutroLado: "Funções em cursinho" });
+    expect(screen.getByText("Outros perfis")).toBeInTheDocument();
+    expect(screen.queryByText("Funções em cursinho")).toBeNull();
+  });
+
   it("o perfil do outro lado aparece só para leitura, fora das opções", () => {
     montar();
-    expect(screen.getByText("Também tem (fora deste cursinho)")).toBeInTheDocument();
+    expect(screen.getByText("Outros perfis (não mudam aqui)")).toBeInTheDocument();
     expect(screen.getByText("Revisor do projeto")).toBeInTheDocument();
     editar();
     expect(screen.queryByRole("checkbox", { name: "Revisor do projeto" })).toBeNull();
@@ -95,9 +106,10 @@ describe("ModalAtribuirPerfis (066/08a)", () => {
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
   });
 
-  it("sem perfil deste lado: explica e não busca permissões", () => {
+  it("só perfis que não mudam aqui: não diz 'sem perfil' e não busca permissões", () => {
     montar({ perfisDaPessoa: [plataforma] });
-    expect(screen.getByText(/Sem perfil aqui/)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum perfil que você possa mudar aqui/)).toBeInTheDocument();
+    expect(screen.queryByText(/Sem perfil:/)).toBeNull();
     expect(getRoleNew).not.toHaveBeenCalled();
   });
 });
