@@ -5,8 +5,7 @@ import { EditRoleDto } from "@/dtos/roles/editRole";
  * (`RoleService.setRecommended`). `null` = pode.
  */
 export function motivoSemRecomendacao(role: EditRoleDto): string | null {
-  if (role.name === "aluno")
-    return "O perfil aluno já é o padrão de quem sai do cursinho.";
+  // tickets/066 05b: o perfil `aluno` não existe mais (sem perfil é aluno).
   if (role.alterarPermissao)
     return 'Perfis com "Alterar Permissão" não podem ser recomendados: o coordenador poderia criar admins ao indicá-los.';
   return null;
