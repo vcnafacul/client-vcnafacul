@@ -196,6 +196,39 @@ describe("ModalConvites (convite 06)", () => {
     );
   });
 
+  it("066/08b: convite com função que quem está logado não pode dar não tem lápis", async () => {
+    svc.listarConvites.mockResolvedValue([
+      convite({
+        funcoes: [
+          { id: "r-admin", nome: "Administração" },
+          { id: "r-prof", nome: "Professor" },
+        ],
+      }),
+    ]);
+    const { container } = montar();
+    await waitFor(() =>
+      expect(container.querySelector("[data-funcoes-do-convite='cv1']")).toBeTruthy(),
+    );
+    expect(container.querySelector("[data-editar-funcoes='cv1']")).toBeNull();
+    expect(container.querySelector("[data-reenviar='cv1']")).toBeTruthy();
+  });
+
+  it("066/08b: cancelado depois de abrir a edição, a edição some", async () => {
+    const { container } = montar();
+    await waitFor(() =>
+      expect(container.querySelector("[data-editar-funcoes='cv1']")).toBeTruthy(),
+    );
+    fireEvent.click(container.querySelector("[data-editar-funcoes='cv1']")!);
+    expect(container.querySelector("[data-trocar-funcao='cv1']")).toBeTruthy();
+
+    svc.listarConvites.mockResolvedValue([convite({ situacao: "cancelado" })]);
+    fireEvent.click(container.querySelector("[data-cancelar='cv1']")!);
+    fireEvent.click(container.querySelector("[data-confirmar-cancelar='cv1']")!);
+    await waitFor(() =>
+      expect(container.querySelector("[data-trocar-funcao='cv1']")).toBeNull(),
+    );
+  });
+
   it("066/08b: a troca recusada mantém a edição aberta", async () => {
     svc.trocarFuncaoDoConvite.mockRejectedValue(new Error("Função de outro cursinho"));
     const { container } = montar();

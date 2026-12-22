@@ -198,7 +198,12 @@ export function ModalConvites({
                           <span data-funcoes-do-convite={c.id}>
                             {funcoesDoConvite(c).map((f) => f.nome).join(", ")}
                           </span>
-                          {c.situacao === "pendente" && (
+                          {/* ⚠️ Função que quem está logado não pode dar (convite de
+                              admin) não teria caixa no seletor: aí não edita aqui. */}
+                          {c.situacao === "pendente" &&
+                            funcoesDoConvite(c).every((f) =>
+                              funcoes.some((x) => x.id === f.id),
+                            ) && (
                             <TooltipProvider><Tooltip><TooltipTrigger asChild>
                               <Button
                                 size="icon"
@@ -292,7 +297,7 @@ export function ModalConvites({
                         ))}
                     </td>
                   </tr>
-                  {trocando?.id === c.id && (
+                  {trocando?.id === c.id && c.situacao === "pendente" && (
                     // ⚠️ Linha inteira, e não dentro da célula: em 360px a célula
                     // corta os nomes e o Cancelar (tickets/066 08b).
                     <tr>
