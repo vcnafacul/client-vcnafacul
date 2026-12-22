@@ -50,14 +50,14 @@ vi.mock("@/services/prepCourse/atribuirFuncaoColaborador", () => ({
   atribuirFuncaoColaborador: m.atribuir,
 }));
 // O modal real tem teste próprio; aqui ele só salva ["r2"] e mostra o erro.
-vi.mock("./modals/ModalUpdateRoleUser", () => ({
-  default: ({
+vi.mock("./modals/ModalUpdateRoleUser", () => {
+  function ModalFalso({
     isOpen,
     updateUserRole,
   }: {
     isOpen: boolean;
     updateUserRole: (ids: string[]) => Promise<void>;
-  }) => {
+  }) {
     const [erro, setErro] = useState("");
     return isOpen ? (
       <div data-modal-funcoes>
@@ -71,8 +71,9 @@ vi.mock("./modals/ModalUpdateRoleUser", () => ({
         {erro && <p>{erro}</p>}
       </div>
     ) : null;
-  },
-}));
+  }
+  return { default: ModalFalso };
+});
 vi.mock("@/services/prepCourse/getRolesAtribuiveis", () => ({
   getRolesAtribuiveis: vi.fn().mockResolvedValue([{ id: "r2", name: "Monitor" }]),
 }));
