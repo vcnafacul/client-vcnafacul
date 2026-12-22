@@ -10,8 +10,8 @@ describe("perfil recomendado", () => {
     expect(motivoSemRecomendacao(perfil())).toBeNull();
   });
 
-  it("aluno e perfil com Alterar Permissão não podem", () => {
-    expect(motivoSemRecomendacao(perfil({ name: "aluno" }))).toMatch(/aluno/);
+  it("perfil com Alterar Permissão não pode (066/05b: sem regra pelo nome `aluno`)", () => {
+    expect(motivoSemRecomendacao(perfil({ name: "aluno" }))).toBeNull();
     expect(motivoSemRecomendacao(perfil({ alterarPermissao: true }))).toMatch(
       /Alterar Permissão/,
     );
