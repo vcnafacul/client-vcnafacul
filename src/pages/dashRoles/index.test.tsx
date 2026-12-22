@@ -171,6 +171,32 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
     expect(screen.getByText("resumo@x.com")).toBeTruthy();
   });
 
+  it("066: dar perfil a quem não tinha troca 'Aluno (sem perfil)' pelo novo na linha e no modal", async () => {
+    updateUserRole.mockResolvedValue(undefined);
+    getUsersRole.mockResolvedValue({
+      data: [{ ...usuario("u1"), roleId: null, roleName: "", roles: [] }],
+      totalItems: 1,
+    });
+    const { container } = render(<DashRoles />);
+    fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+    fireEvent.click(await screen.findByText("u1@x.com"));
+    await screen.findByText("resumo@x.com");
+    expect(
+      document.querySelector("[data-secao='funcao']")?.textContent,
+    ).toMatch(/Aluno \(sem perfil\)/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Alterar função" }));
+    fireEvent.click(await screen.findByText("salvar-r2"));
+    await waitFor(() =>
+      expect(container.querySelector("[data-modal-role]")).toBeNull(),
+    );
+
+    const secao = document.querySelector("[data-secao='funcao']")?.textContent;
+    expect(secao).toMatch(/professor/);
+    expect(secao).not.toMatch(/sem perfil/);
+    expect(screen.queryAllByText("Aluno (sem perfil)")).toHaveLength(0);
+  });
+
   describe("filtro por cursinho (usuários 06)", () => {
     const selectCursinho = async () =>
       await screen.findByRole("combobox", { name: "Cursinho" });
