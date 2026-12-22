@@ -77,39 +77,38 @@ function DashRoles() {
     modals.modalUserModal.open();
   };
 
-  const handleUpdateUserRole = (roleId: string) => {
+  /**
+   * tickets/066 08a: grava os perfis de plataforma (a api mantém os de
+   * cursinho) e a linha usa o que a api devolveu — todos os perfis. O erro
+   * sobe para o modal mostrar.
+   */
+  const handleUpdateUserRole = async (roleIds: string[]) => {
     if (!userRoleSelect) return;
+    const { roles: perfis } = await updateUserRole(
+      userRoleSelect.user.id,
+      roleIds,
+      token,
+    );
+    const principal = perfis[0] ?? null;
+    const updatedUserRole: UserRole = {
+      ...userRoleSelect,
+      roleId: principal?.id ?? null,
+      roleName: principal?.name ?? "",
+      roles: perfis,
+    };
+    updatedUserRole.user.updatedAt = new Date();
 
-    updateUserRole(userRoleSelect.user.id, roleId, token)
-      .then(() => {
-        const roleName = roles.find((r) => r.id === roleId)?.name ?? "";
-        // A troca de função grava **um** perfil (a tela de vários é o 07a/08a).
-        const updatedUserRole: UserRole = {
-          ...userRoleSelect,
-          roleId,
-          roleName,
-          roles: [{ id: roleId, name: roleName }],
-        };
-        updatedUserRole.user.updatedAt = new Date();
-
-        setUsersRole(
-          usersRole.map((ur) =>
-            ur.user.id === userRoleSelect.user.id ? updatedUserRole : ur,
-          ),
-        );
-        setUserRoleSelect(updatedUserRole);
-        // Fecha só a troca: o modal do usuário fica, já com a função nova.
-        modals.modalUserRole.close();
-
-        toast.success(
-          `Atualização da permissão do usuário ${userRoleSelect.user.firstName} feita com sucesso`,
-        );
-      })
-      .catch((error: Error) => {
-        toast.error(
-          `${error.message} - Usuário ${userRoleSelect.user.firstName}`,
-        );
-      });
+    setUsersRole(
+      usersRole.map((ur) =>
+        ur.user.id === userRoleSelect.user.id ? updatedUserRole : ur,
+      ),
+    );
+    setUserRoleSelect(updatedUserRole);
+    // Fecha só a troca: o modal do usuário fica, já com os perfis novos.
+    modals.modalUserRole.close();
+    toast.success(
+      `Perfis de ${userRoleSelect.user.firstName} atualizados com sucesso`,
+    );
   };
 
   const handleNewRole = (role: Role) => {
@@ -185,16 +184,16 @@ function DashRoles() {
   const ShowUserRole = () => {
     if (!modals.modalUserRole.isOpen || !userRoleSelect) return null;
 
-    const currentRole: Role = {
-      id: userRoleSelect.roleId ?? "",
-      name: userRoleSelect.roleId ? userRoleSelect.roleName : "",
-    };
-
     return (
       <ModalRole
         roles={roles.filter((r) => r.name !== "Todos")}
         updateUserRole={handleUpdateUserRole}
-        role={currentRole}
+        perfisDaPessoa={
+          userRoleSelect.roles ??
+          (userRoleSelect.roleId
+            ? [{ id: userRoleSelect.roleId, name: userRoleSelect.roleName }]
+            : [])
+        }
         isOpen={modals.modalUserRole.isOpen}
         handleClose={() => modals.modalUserRole.close()}
       />

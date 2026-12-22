@@ -25,6 +25,8 @@ export interface ResumoDoUsuario {
     emailConfirmado: boolean;
     desativada: boolean;
     funcao: { id: string; nome: string } | null;
+    /** tickets/066: todos os perfis, o principal primeiro. */
+    funcoes?: { id: string; nome: string }[];
   };
   colaborador: {
     cursinho: { id: string; nome: string } | null;

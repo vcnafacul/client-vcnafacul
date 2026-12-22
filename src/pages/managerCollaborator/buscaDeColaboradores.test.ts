@@ -14,6 +14,7 @@ const pessoa = (
     email,
     phone,
     role: { id: "r", name: funcao },
+    roles: [{ id: "r", name: funcao }],
   }) as unknown as CollaboratorColumns;
 
 const LISTA = [

@@ -1,6 +1,7 @@
 import type { DashColumn } from "@/components/dashV2";
 import { phoneMask } from "@/utils/phoneMask";
 import type { CollaboratorColumns } from ".";
+import { nomeDosPerfis } from "@/lib/perfis";
 
 /** Colaborador sem perfil (inativo, tickets/066 05a). */
 export const TEXTO_SEM_FUNCAO = "Sem função";
@@ -54,8 +55,9 @@ export function colunasDeColaborador(
     {
       id: "funcao",
       header: "Função",
-      sortValue: (c) => c.role?.name,
-      cell: (c) => c.role?.name ?? TEXTO_SEM_FUNCAO,
+      // tickets/066 08a: todas, em ordem de nome
+      sortValue: (c) => nomeDosPerfis(c.roles, TEXTO_SEM_FUNCAO),
+      cell: (c) => nomeDosPerfis(c.roles, TEXTO_SEM_FUNCAO),
     },
     {
       id: "telefone",

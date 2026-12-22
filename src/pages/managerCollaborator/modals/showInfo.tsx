@@ -37,6 +37,7 @@ import { getCollaboratorFrentesEnriched } from "@/services/prepCourse/collaborat
 import { useAuthStore } from "@/store/auth";
 import { CollaboratorColumns } from "..";
 import { TEXTO_SEM_FUNCAO } from "../columns";
+import { nomeDosPerfis } from "@/lib/perfis";
 import { ModalExcluirColaborador } from "./ModalExcluirColaborador";
 
 interface ModalProps {
@@ -250,7 +251,7 @@ export function ShowInfo({
             <div className="bg-primary p-2 rounded-sm shadow-md">
               <PropValue
                 prop="Função"
-                value={collaborator.role?.name ?? TEXTO_SEM_FUNCAO}
+                value={nomeDosPerfis(collaborator.roles, TEXTO_SEM_FUNCAO)}
                 className="text-primary-foreground"
               />
             </div>

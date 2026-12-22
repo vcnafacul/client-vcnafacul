@@ -32,10 +32,15 @@ import { mensagemDaAtivacao } from "./modals/textosDaAtivacao";
 import { ModalConvites } from "./modals/ModalConvites";
 import { Roles } from "@/enums/roles/roles";
 import { buscarColaboradores } from "./buscaDeColaboradores";
-import { funcaoDepoisDaAtivacao, funcaoDoColaborador } from "./funcao";
+import {
+  funcaoDepoisDaAtivacao,
+  funcaoDoColaborador,
+  perfisDepoisDaAtivacao,
+  perfisDoColaborador,
+} from "./funcao";
+import { perfilPrincipal, type PerfilResumo } from "@/lib/perfis";
 
-/** Sem perfil: o modal de troca abre sem função marcada. */
-const SEM_FUNCAO: Role = { id: "", name: "" };
+
 
 export interface CollaboratorColumns {
   id: string;
@@ -54,6 +59,8 @@ export interface CollaboratorColumns {
     id: string;
     name: string;
   } | null;
+  /** tickets/066 08a: todos os perfis, em ordem de nome; vazio = sem perfil. */
+  roles: PerfilResumo[];
 }
 
 export default function ManagerCollaborator() {
@@ -167,42 +174,30 @@ export default function ManagerCollaborator() {
     modals.modalShowInfo.open();
   };
 
-  const handleUpdateUserRole = async (roleId: string) => {
-    await executeAsync({
-      /*
-        ⚠️ Rota do cursinho (card 02 de `convite-de-colaborador`): confere o
-        cursinho e não deixa quem só gerencia colaboradores escalar. O
-        `user/updateRole` ficou só para a plataforma.
-      */
-      action: () =>
-        atribuirFuncaoColaborador(collaboratorSelected!.userId, roleId, token),
-      loadingMessage: "Atualizando permissão...",
-      successMessage: "Permissão atualizada com sucesso!",
-      errorMessage: (error: Error) => error.message,
-      onSuccess: () => {
-        setCollaboratorSelected({
-          ...collaboratorSelected!,
-          role: {
-            id: roleId,
-            name: roles.find((r) => r.id === roleId)?.name || "",
-          },
-        });
-        const updateCollaborator = collaborator.map((c) => {
-          if (c.id === collaboratorSelected?.id) {
-            return {
-              ...c,
-              role: {
-                id: roleId,
-                name: roles.find((r) => r.id === roleId)?.name || "",
-              },
-            };
-          }
-          return c;
-        });
-        setCollaborator(updateCollaborator);
-        modals.modalUserRole.close();
-      },
+  /**
+   * tickets/066 08a: troca as funções do cursinho (a api mantém o perfil de
+   * plataforma — D6) e a linha usa o que a api devolveu. ⚠️ Rota do cursinho
+   * (card 02 de `convite-de-colaborador`): confere o cursinho e não deixa quem
+   * só gerencia colaboradores escalar. O erro sobe para o modal mostrar.
+   */
+  const handleUpdateUserRole = async (roleIds: string[]) => {
+    const alvo = collaboratorSelected!;
+    const { roles: perfis } = await atribuirFuncaoColaborador(
+      alvo.userId,
+      roleIds,
+      token,
+    );
+    const atualiza = (c: CollaboratorColumns) => ({
+      ...c,
+      role: perfilPrincipal(perfis),
+      roles: perfis,
     });
+    setCollaboratorSelected(atualiza(alvo));
+    setCollaborator((prev) =>
+      prev.map((c) => (c.id === alvo.id ? atualiza(c) : c)),
+    );
+    modals.modalUserRole.close();
+    toast.success("Funções atualizadas com sucesso!");
   };
 
   const handleNewRole = (role: Role) => {
@@ -252,7 +247,7 @@ export default function ManagerCollaborator() {
       <ModalUpdateRoleUser
         roles={roles}
         updateUserRole={handleUpdateUserRole}
-        role={collaboratorSelected?.role ?? SEM_FUNCAO}
+        perfisDaPessoa={collaboratorSelected?.roles ?? []}
         isOpen={modals.modalUserRole.isOpen}
         handleClose={() => modals.modalUserRole.close()}
       />
@@ -317,6 +312,7 @@ export default function ManagerCollaborator() {
           actived: r.actived,
           // 066: inativar deixa sem perfil — a função antiga não fica na linha.
           role: funcaoDepoisDaAtivacao(r, c.role),
+          roles: perfisDepoisDaAtivacao(r, c.roles),
         });
         setCollaborator((prev) =>
           prev.map((c) => (c.id === id ? atualiza(c) : c)),
@@ -403,6 +399,7 @@ export default function ManagerCollaborator() {
             phone: col.user.phone,
             // ⚠️ 066: sem perfil o `role` vem nulo ou `{ id: null }` — lê `roles`.
             role: funcaoDoColaborador(col.user),
+            roles: perfisDoColaborador(col.user),
           })),
         );
       })

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ const m = vi.hoisted(() => ({
   lista: vi.fn(),
   changeActive: vi.fn(),
   excluir: vi.fn(),
+  atribuir: vi.fn(),
   mensagens: [] as string[],
 }));
 vi.mock("@/services/prepCourse/collaborator/change-active", () => ({
@@ -44,8 +46,36 @@ vi.mock("@/services/content/getMaterias", () => ({
 vi.mock("@/services/prepCourse/collaborator/get-collaborator-frentes-batch", () => ({
   getCollaboratorFrentesBatch: vi.fn().mockResolvedValue({}),
 }));
+vi.mock("@/services/prepCourse/atribuirFuncaoColaborador", () => ({
+  atribuirFuncaoColaborador: m.atribuir,
+}));
+// O modal real tem teste próprio; aqui ele só salva ["r2"] e mostra o erro.
+vi.mock("./modals/ModalUpdateRoleUser", () => {
+  function ModalFalso({
+    isOpen,
+    updateUserRole,
+  }: {
+    isOpen: boolean;
+    updateUserRole: (ids: string[]) => Promise<void>;
+  }) {
+    const [erro, setErro] = useState("");
+    return isOpen ? (
+      <div data-modal-funcoes>
+        <button
+          onClick={() =>
+            updateUserRole(["r2"]).catch((e: Error) => setErro(e.message))
+          }
+        >
+          salvar-r2
+        </button>
+        {erro && <p>{erro}</p>}
+      </div>
+    ) : null;
+  }
+  return { default: ModalFalso };
+});
 vi.mock("@/services/prepCourse/getRolesAtribuiveis", () => ({
-  getRolesAtribuiveis: vi.fn().mockResolvedValue([]),
+  getRolesAtribuiveis: vi.fn().mockResolvedValue([{ id: "r2", name: "Monitor" }]),
 }));
 vi.mock("@/services/prepCourse/collaborator/get-photo", () => ({
   getPhotoCollaborator: vi.fn().mockRejectedValue(new Error("sem foto")),
@@ -56,15 +86,18 @@ vi.mock("./modals/showInfo", () => ({
     collaborator,
     handleActive,
     handleExcluir,
+    openUpdateRole,
   }: {
     collaborator: { id: string; name: string; role: { name: string } | null };
     handleActive: (id: string, ativo: boolean) => void;
     handleExcluir: (id: string) => void;
+    openUpdateRole: () => void;
   }) => (
     <div role="dialog">
       detalhe de {collaborator.name} · função {collaborator.role?.name ?? "nenhuma"}
       <button onClick={() => handleActive(collaborator.id, false)}>inativar</button>
       <button onClick={() => handleExcluir(collaborator.id)}>excluir</button>
+      <button onClick={openUpdateRole}>trocar-funcoes</button>
     </div>
   ),
 }));
@@ -221,6 +254,42 @@ describe("Colaboradores no Dash V2", () => {
     const tabela = await screen.findByRole("table");
     const linha = (await within(tabela).findByText("Elisa Antiga")).closest("tr")!;
     expect(within(linha).getByText("aluno")).toBeInTheDocument();
+  });
+
+  it("⚠️ 066/08a: trocar as funções usa o que a api devolveu — o perfil de plataforma fica na linha", async () => {
+    m.atribuir.mockResolvedValue({
+      roles: [
+        { id: "r2", name: "Monitor" },
+        { id: "p1", name: "Revisor do projeto" },
+      ],
+    });
+    montar();
+    const tabela = await screen.findByRole("table");
+    fireEvent.click(await within(tabela).findByText("Ana Lima"));
+    fireEvent.click(await screen.findByRole("button", { name: "trocar-funcoes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "salvar-r2" }));
+
+    await waitFor(() =>
+      expect(m.atribuir).toHaveBeenCalledWith("u1", ["r2"], "tk"),
+    );
+    const linha = within(tabela).getByText("Ana Lima").closest("tr")!;
+    await waitFor(() =>
+      expect(
+        within(linha).getByText("Monitor, Revisor do projeto"),
+      ).toBeInTheDocument(),
+    );
+    expect(document.querySelector("[data-modal-funcoes]")).toBeNull();
+  });
+
+  it("066/08a: erro da api fica no modal, que continua aberto", async () => {
+    m.atribuir.mockRejectedValue(new Error("Só o administrador do cursinho pode atribuir uma função de administração."));
+    montar();
+    const tabela = await screen.findByRole("table");
+    fireEvent.click(await within(tabela).findByText("Ana Lima"));
+    fireEvent.click(await screen.findByRole("button", { name: "trocar-funcoes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "salvar-r2" }));
+    expect(await screen.findByText(/Só o administrador do cursinho/)).toBeInTheDocument();
+    expect(document.querySelector("[data-modal-funcoes]")).not.toBeNull();
   });
 
   it("Convites para todos; Nova/Editar Função só para o admin do cursinho", async () => {
