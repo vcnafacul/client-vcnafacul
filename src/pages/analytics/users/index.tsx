@@ -159,9 +159,10 @@ function AnalyticsUsers({
             {/* tickets/066: um usuário pode ter vários perfis. */}
             <p className="px-2 pt-1 text-caption text-muted-foreground">
               Quem tem mais de um perfil conta em cada um, então a soma pode
-              passar do total de usuários. "Sem perfil" são as contas sem
-              nenhum perfil (contas novas e colaboradores inativos): para a
-              plataforma, alunos.
+              passar do total de usuários.
+              {/* A api só manda a linha na visão geral (sem cursinho e sem "base"). */}
+              {dataUserRole.data.some((d) => d.label === "Sem perfil") &&
+                ' "Sem perfil" são as contas sem nenhum perfil (contas novas e colaboradores inativos): para a plataforma, alunos.'}
             </p>
           </div>
         </div>
