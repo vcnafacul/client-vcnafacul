@@ -27,3 +27,25 @@ export function funcaoDepoisDaAtivacao(
   if (r.roles === undefined && r.role === undefined) return atual;
   return funcaoDoColaborador(r);
 }
+
+/**
+ * tickets/066 08a: todos os perfis do colaborador, em ordem de nome (como a api
+ * manda). Sem a lista (api antiga), o `role`, se for um perfil de verdade.
+ */
+export function perfisDoColaborador(dados: {
+  role?: PerfilDaApi;
+  roles?: PerfilResumo[];
+}): PerfilResumo[] {
+  if (dados.roles) return dados.roles;
+  const principal = funcaoDoColaborador(dados);
+  return principal ? [principal] : [];
+}
+
+/** Os perfis depois de ativar/inativar; resposta sem perfil mantém os atuais. */
+export function perfisDepoisDaAtivacao(
+  r: { role?: PerfilDaApi; roles?: PerfilResumo[] },
+  atuais: PerfilResumo[],
+): PerfilResumo[] {
+  if (r.roles === undefined && r.role === undefined) return atuais;
+  return perfisDoColaborador(r);
+}

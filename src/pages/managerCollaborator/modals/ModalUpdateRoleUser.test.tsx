@@ -1,35 +1,103 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const getRoleNew = vi.hoisted(() => vi.fn());
-vi.mock("../../../services/roles/getRole", () => ({ getRoleNew }));
-vi.mock("../../../store/auth", () => ({
+const getRoleNew = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock("@/services/roles/getRole", () => ({ getRoleNew }));
+vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({ data: { token: "tk" } }),
 }));
 
-import ModalUpdateRoleUser from "./ModalUpdateRoleUser";
-import ModalRole from "../../dashRoles/modals/ModalRole";
+import { ModalAtribuirPerfis } from "@/components/perfis/ModalAtribuirPerfis";
 
-const roles = [{ id: "r1", name: "Professor" }];
+const prof = { id: "r1", name: "Professor" };
+const monitor = { id: "r2", name: "Monitor" };
+const plataforma = { id: "p1", name: "Revisor do projeto" };
 
-describe.each([
-  ["colaboradores (ModalUpdateRoleUser)", ModalUpdateRoleUser],
-  ["usuários (ModalRole)", ModalRole],
-])("troca de função de quem não tem perfil — %s (066/06)", (_, Modal) => {
-  it("mostra 'Sem perfil', não fica em 'Carregando...' e não busca perfil vazio", () => {
-    render(
-      <Modal
-        isOpen
-        roles={roles}
-        role={{ id: "", name: "" }}
-        updateUserRole={vi.fn()}
-        handleClose={vi.fn()}
-      />,
-    );
+const montar = (
+  over: Partial<Parameters<typeof ModalAtribuirPerfis>[0]> = {},
+) => {
+  const onSalvar = vi.fn().mockResolvedValue(undefined);
+  render(
+    <ModalAtribuirPerfis
+      isOpen
+      handleClose={vi.fn()}
+      opcoes={[prof, monitor]}
+      perfisDaPessoa={[prof, plataforma]}
+      rotuloDoOutroLado="Também tem (fora deste cursinho)"
+      onSalvar={onSalvar}
+      {...over}
+    />,
+  );
+  return { onSalvar };
+};
 
-    expect(screen.getByText("Sem perfil")).toBeInTheDocument();
-    expect(screen.getByText(/só as permissões de aluno/)).toBeInTheDocument();
-    expect(screen.queryByText("Carregando...")).toBeNull();
+const editar = () => fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+const caixa = (nome: string) => screen.getByRole("checkbox", { name: nome });
+
+describe("ModalAtribuirPerfis (066/08a)", () => {
+  it("o perfil do outro lado aparece só para leitura, fora das opções", () => {
+    montar();
+    expect(screen.getByText("Também tem (fora deste cursinho)")).toBeInTheDocument();
+    expect(screen.getByText("Revisor do projeto")).toBeInTheDocument();
+    editar();
+    expect(screen.queryByRole("checkbox", { name: "Revisor do projeto" })).toBeNull();
+  });
+
+  it("marca 2, mostra o que muda e manda os dois", async () => {
+    const { onSalvar } = montar();
+    editar();
+    expect(caixa("Professor")).toBeChecked();
+    fireEvent.click(caixa("Monitor"));
+    expect(screen.getByText(/Ganha: Monitor/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(onSalvar).toHaveBeenCalledWith(["r1", "r2"]));
+  });
+
+  it("desmarcar todos = sem perfil, e manda lista vazia", async () => {
+    const { onSalvar } = montar();
+    editar();
+    fireEvent.click(caixa("Professor"));
+    expect(screen.getByText(/Perde: Professor/)).toBeInTheDocument();
+    expect(screen.getByText(/fica sem perfil/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(onSalvar).toHaveBeenCalledWith([]));
+  });
+
+  it("sem mudança, Salvar fica desabilitado", () => {
+    montar();
+    editar();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+  });
+
+  it("⚠️ erro da api aparece no modal, que continua aberto em edição", async () => {
+    const onSalvar = vi
+      .fn()
+      .mockRejectedValue(new Error("Todas as funções têm de ser deste cursinho."));
+    montar({ onSalvar });
+    editar();
+    fireEvent.click(caixa("Monitor"));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(
+      await screen.findByText("Todas as funções têm de ser deste cursinho."),
+    ).toBeInTheDocument();
+    expect(caixa("Monitor")).toBeChecked();
+  });
+
+  it("mais de 5 marcados: aviso e Salvar desabilitado", () => {
+    const opcoes = Array.from({ length: 6 }, (_, i) => ({
+      id: `o${i}`,
+      name: `Função ${i}`,
+    }));
+    montar({ opcoes, perfisDaPessoa: [] });
+    editar();
+    opcoes.forEach((o) => fireEvent.click(caixa(o.name)));
+    expect(screen.getByText("No máximo 5 perfis.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+  });
+
+  it("sem perfil deste lado: explica e não busca permissões", () => {
+    montar({ perfisDaPessoa: [plataforma] });
+    expect(screen.getByText(/Sem perfil aqui/)).toBeInTheDocument();
     expect(getRoleNew).not.toHaveBeenCalled();
   });
 });

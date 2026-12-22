@@ -30,7 +30,9 @@ export function buscarColaboradores(
   if (!termo) return colaboradores;
   const digitos = soDigitos(busca);
   return colaboradores.filter((c) => {
-    const texto = normalizar(`${c.name} ${c.email} ${c.role?.name ?? ""}`);
+    // tickets/066 08a: a busca casa com qualquer uma das funções
+    const funcoes = (c.roles ?? []).map((r) => r.name).join(" ");
+    const texto = normalizar(`${c.name} ${c.email} ${funcoes}`);
     if (texto.includes(termo)) return true;
     return (
       digitos.length >= DIGITOS_PARA_TELEFONE &&

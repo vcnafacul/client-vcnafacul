@@ -30,6 +30,7 @@ const colaborador = (actived: boolean): CollaboratorColumns => ({
   email: "ana@x.com",
   phone: "11999999999",
   role: { id: "r-prof", name: "Professor" },
+  roles: [{ id: "r-prof", name: "Professor" }],
 });
 
 const abrir = (actived: boolean, handleActive = vi.fn()) => {
@@ -94,6 +95,7 @@ describe("textos da ativação", () => {
         actived: true,
         funcaoRestaurada: true,
         role: { id: "r", name: "Professor" },
+        roles: [{ id: "r", name: "Professor" }],
       }),
     ).toBe('Colaborador reativado com a função "Professor".');
     // api anterior ao card 02, ou inativado antes dele: sem função guardada

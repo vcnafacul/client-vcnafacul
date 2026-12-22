@@ -42,11 +42,11 @@ vi.mock("./modals/ModalRole", () => ({
     updateUserRole,
   }: {
     isOpen: boolean;
-    updateUserRole: (id: string) => void;
+    updateUserRole: (ids: string[]) => Promise<void>;
   }) =>
     isOpen ? (
       <div data-modal-role>
-        <button onClick={() => updateUserRole("r2")}>salvar-r2</button>
+        <button onClick={() => updateUserRole(["r2"])}>salvar-r2</button>
       </div>
     ) : null,
 }));
@@ -152,7 +152,9 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
   });
 
   it("⚠️ 'Alterar função' abre a troca; ao salvar, a seção muda e o modal fica", async () => {
-    updateUserRole.mockResolvedValue(undefined);
+    updateUserRole.mockResolvedValue({
+      roles: [{ id: "r2", name: "professor" }],
+    });
     const { container } = render(<DashRoles />);
     fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
     fireEvent.click(await screen.findByText("u1@x.com"));
@@ -164,7 +166,7 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
     await waitFor(() =>
       expect(container.querySelector("[data-modal-role]")).toBeNull(),
     );
-    expect(updateUserRole).toHaveBeenCalledWith("u1", "r2", "tok");
+    expect(updateUserRole).toHaveBeenCalledWith("u1", ["r2"], "tok");
     expect(
       document.querySelector("[data-secao='funcao']")?.textContent,
     ).toMatch(/professor/);
@@ -172,7 +174,9 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
   });
 
   it("066: dar perfil a quem não tinha troca 'Aluno (sem perfil)' pelo novo na linha e no modal", async () => {
-    updateUserRole.mockResolvedValue(undefined);
+    updateUserRole.mockResolvedValue({
+      roles: [{ id: "r2", name: "professor" }],
+    });
     getUsersRole.mockResolvedValue({
       data: [{ ...usuario("u1"), roleId: null, roleName: "", roles: [] }],
       totalItems: 1,
