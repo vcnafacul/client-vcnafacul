@@ -2,6 +2,9 @@ import type { DashColumn } from "@/components/dashV2";
 import { phoneMask } from "@/utils/phoneMask";
 import type { CollaboratorColumns } from ".";
 
+/** Colaborador sem perfil (inativo, tickets/066 05a). */
+export const TEXTO_SEM_FUNCAO = "Sem função";
+
 /** "Membro desde": o dia em que a pessoa entrou para o cursinho. */
 export const membroDesde = (c: Pick<CollaboratorColumns, "createdAt">) =>
   c.createdAt ? new Date(c.createdAt).toLocaleDateString("pt-BR") : "—";
@@ -52,7 +55,7 @@ export function colunasDeColaborador(
       id: "funcao",
       header: "Função",
       sortValue: (c) => c.role?.name,
-      cell: (c) => c.role?.name ?? "—",
+      cell: (c) => c.role?.name ?? TEXTO_SEM_FUNCAO,
     },
     {
       id: "telefone",

@@ -32,6 +32,10 @@ import { mensagemDaAtivacao } from "./modals/textosDaAtivacao";
 import { ModalConvites } from "./modals/ModalConvites";
 import { Roles } from "@/enums/roles/roles";
 import { buscarColaboradores } from "./buscaDeColaboradores";
+import { funcaoDepoisDaAtivacao, funcaoDoColaborador } from "./funcao";
+
+/** Sem perfil: o modal de troca abre sem função marcada. */
+const SEM_FUNCAO: Role = { id: "", name: "" };
 
 export interface CollaboratorColumns {
   id: string;
@@ -45,10 +49,11 @@ export interface CollaboratorColumns {
   name: string;
   email: string;
   phone: string;
+  /** O perfil principal; `null` = sem perfil (inativo, tickets/066 05a). */
   role: {
     id: string;
     name: string;
-  };
+  } | null;
 }
 
 export default function ManagerCollaborator() {
@@ -247,7 +252,7 @@ export default function ManagerCollaborator() {
       <ModalUpdateRoleUser
         roles={roles}
         updateUserRole={handleUpdateUserRole}
-        role={collaboratorSelected?.role as Role}
+        role={collaboratorSelected?.role ?? SEM_FUNCAO}
         isOpen={modals.modalUserRole.isOpen}
         handleClose={() => modals.modalUserRole.close()}
       />
@@ -283,7 +288,7 @@ export default function ManagerCollaborator() {
       action: () => excluirColaborador(token, id, roleId),
       loadingMessage: "Excluindo colaborador...",
       successMessage: (r) =>
-        `Colaborador excluído. Perfil depois da saída: ${r.role.name}.`,
+        `Colaborador excluído. Perfil depois da saída: ${r.role?.name ?? "Sem perfil"}.`,
       errorMessage: (err: Error) => err.message,
       onSuccess: () => {
         ok = true;
@@ -310,7 +315,8 @@ export default function ManagerCollaborator() {
         const atualiza = (c: CollaboratorColumns) => ({
           ...c,
           actived: r.actived,
-          role: r.role ?? c.role,
+          // 066: inativar deixa sem perfil — a função antiga não fica na linha.
+          role: funcaoDepoisDaAtivacao(r, c.role),
         });
         setCollaborator((prev) =>
           prev.map((c) => (c.id === id ? atualiza(c) : c)),
@@ -395,10 +401,8 @@ export default function ManagerCollaborator() {
             name: col.user.name,
             email: col.user.email,
             phone: col.user.phone,
-            role: {
-              id: col.user.role.id,
-              name: col.user.role.name,
-            },
+            // ⚠️ 066: sem perfil o `role` vem nulo ou `{ id: null }` — lê `roles`.
+            role: funcaoDoColaborador(col.user),
           })),
         );
       })

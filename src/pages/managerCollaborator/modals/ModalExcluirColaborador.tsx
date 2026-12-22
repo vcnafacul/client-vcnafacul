@@ -16,16 +16,16 @@ import {
 import { useAuthStore } from "@/store/auth";
 import { useEffect, useState } from "react";
 
-/** Valor do seletor que quer dizer "sem perfil: só aluno". */
+/** Valor do seletor que quer dizer "sai sem perfil" (é aluno, tickets/066 05a). */
 export const SO_ALUNO = "";
-// O Radix não aceita item de valor vazio: a opção "só aluno" usa este valor por dentro.
+// O Radix não aceita item de valor vazio: a opção "sem perfil" usa este valor por dentro.
 const VALOR_SO_ALUNO = "__so_aluno__";
 
 interface Props {
   isOpen: boolean;
   handleClose: () => void;
   nome: string;
-  /** `roleId` vazio = só aluno. `true` = deu certo. */
+  /** `roleId` vazio = sai sem perfil. `true` = deu certo. */
   handleExcluir: (roleId?: string) => Promise<boolean>;
 }
 

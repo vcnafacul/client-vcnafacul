@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { CardDash } from "../../components/molecules/cardDash";
 import { DashListTemplate, type DashAction } from "@/components/dashV2";
-import { colunasComAtivo, colunasDeUsuario } from "./columns";
+import {
+  colunasComAtivo,
+  colunasDeUsuario,
+  funcaoDoUsuario,
+} from "./columns";
+import { SEM_PERFIL } from "@/lib/perfis";
 import getPartnerPrepCourse from "@/services/prepCourse/prepCourse/getPartnerPrepCourse";
 import { DashCardContext } from "../../context/dashCardContext";
 import { StatusEnum } from "../../enums/generic/statusEnum";
@@ -62,7 +67,7 @@ function DashRoles() {
     infos: [
       { field: "Email", value: ur.user.email },
       { field: "Telefone", value: ur.user.phone },
-      { field: "Função", value: ur.roleName },
+      { field: "Função", value: funcaoDoUsuario(ur) },
     ],
   });
 
@@ -77,10 +82,13 @@ function DashRoles() {
 
     updateUserRole(userRoleSelect.user.id, roleId, token)
       .then(() => {
+        const roleName = roles.find((r) => r.id === roleId)?.name ?? "";
+        // A troca de função grava **um** perfil (a tela de vários é o 07a/08a).
         const updatedUserRole: UserRole = {
           ...userRoleSelect,
           roleId,
-          roleName: roles.find((r) => r.id === roleId)?.name ?? "",
+          roleName,
+          roles: [{ id: roleId, name: roleName }],
         };
         updatedUserRole.user.updatedAt = new Date();
 
@@ -178,8 +186,8 @@ function DashRoles() {
     if (!modals.modalUserRole.isOpen || !userRoleSelect) return null;
 
     const currentRole: Role = {
-      id: userRoleSelect.roleId,
-      name: userRoleSelect.roleName,
+      id: userRoleSelect.roleId ?? "",
+      name: userRoleSelect.roleId ? userRoleSelect.roleName : "",
     };
 
     return (
@@ -229,6 +237,8 @@ function DashRoles() {
           options: [
             { id: "0", name: "Todos os perfis" },
             ...roles.map((r) => ({ id: r.id, name: r.name })),
+            // tickets/066: quem não tem perfil (contas novas, inativados) é aluno.
+            { id: SEM_PERFIL, name: "Sem perfil" },
           ],
           value: roleFilter,
           setState: setRoleFilter,
@@ -347,7 +357,7 @@ function DashRoles() {
         <ModalDoUsuario
           isOpen
           userId={userRoleSelect.user.id}
-          funcao={userRoleSelect.roleName}
+          funcao={funcaoDoUsuario(userRoleSelect)}
           handleClose={() => modals.modalUserModal.close()}
           openUpdateRole={() => modals.modalUserRole.open()}
         />

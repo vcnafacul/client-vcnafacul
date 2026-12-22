@@ -128,7 +128,7 @@ function ModalUpdateRoleUser({
   };
 
   const selectedRoleName =
-    roles.find((r) => r.id === newRole)?.name ?? role.name;
+    roles.find((r) => r.id === newRole)?.name || role.name || "Sem perfil";
 
   return (
     <Dialog open={isOpen} onOpenChange={(aberto) => !aberto && handleClose()}>
@@ -161,7 +161,12 @@ function ModalUpdateRoleUser({
 
         {/* Permissions */}
         <div className="pr-1">
-          {roleInfo ? (
+          {/* tickets/066: sem perfil não há o que carregar. */}
+          {!newRole ? (
+            <p className="text-body text-muted-foreground text-center py-4">
+              Sem perfil: só as permissões de aluno. Use Editar para escolher um.
+            </p>
+          ) : roleInfo ? (
             <PermissionReadonlyList groups={roleInfo} />
           ) : (
             <p className="text-body text-muted-foreground text-center py-4">

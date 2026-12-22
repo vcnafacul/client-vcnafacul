@@ -5,7 +5,8 @@ import fetchWrapper from "@/utils/fetchWrapper";
 export interface ResultadoDaExclusao {
   id: string;
   /** O perfil que a pessoa recebeu. */
-  role: { id: string; name: string };
+  /** Sem perfil recomendado: `{ id: null, name: 'Sem perfil' }` (066/05a). */
+  role: { id: string | null; name: string } | null;
 }
 
 /**

@@ -36,6 +36,7 @@ import { toast } from "@/lib/toast";
 import { getCollaboratorFrentesEnriched } from "@/services/prepCourse/collaborator/get-collaborator-frentes";
 import { useAuthStore } from "@/store/auth";
 import { CollaboratorColumns } from "..";
+import { TEXTO_SEM_FUNCAO } from "../columns";
 import { ModalExcluirColaborador } from "./ModalExcluirColaborador";
 
 interface ModalProps {
@@ -53,7 +54,7 @@ interface ModalProps {
   onPhotoRemoved?: (collaboratorId: string) => void;
   openUpdateRole: () => void;
   /**
-   * Exclui (tickets/040): `roleId` vazio = só aluno. `true` = deu certo.
+   * Exclui (tickets/040): `roleId` vazio = sai sem perfil. `true` = deu certo.
    * Sem a prop, o botão não aparece.
    */
   handleExcluir?: (id: string, roleId?: string) => Promise<boolean>;
@@ -249,7 +250,7 @@ export function ShowInfo({
             <div className="bg-primary p-2 rounded-sm shadow-md">
               <PropValue
                 prop="Função"
-                value={collaborator.role.name}
+                value={collaborator.role?.name ?? TEXTO_SEM_FUNCAO}
                 className="text-primary-foreground"
               />
             </div>

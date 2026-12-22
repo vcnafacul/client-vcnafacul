@@ -1,5 +1,13 @@
 import { dataOrdenavel, type DashColumn } from "@/components/dashV2";
 import type { UserRole } from "../../types/roles/UserRole";
+import { nomeDosPerfis } from "@/lib/perfis";
+
+/**
+ * A função na tela de usuários (tickets/066 06): todos os perfis; sem perfil
+ * é "Aluno (sem perfil)". Api anterior à lista: o `roleName`.
+ */
+export const funcaoDoUsuario = (ur: Pick<UserRole, "roles" | "roleName">) =>
+  ur.roles ? nomeDosPerfis(ur.roles) : ur.roleName || nomeDosPerfis([]);
 import { formatDate } from "../../utils/date";
 
 /** Quando o campo não veio. */
@@ -42,8 +50,8 @@ export const colunasDeUsuario: DashColumn<UserRole>[] = [
   {
     id: "funcao",
     header: "Função",
-    cell: (ur) => ur.roleName || VAZIO,
-    sortValue: (ur) => ur.roleName || null,
+    cell: (ur) => funcaoDoUsuario(ur),
+    sortValue: (ur) => funcaoDoUsuario(ur).toLocaleLowerCase("pt-BR"),
   },
   {
     id: "cadastro",

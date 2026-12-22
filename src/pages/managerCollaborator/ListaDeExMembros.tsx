@@ -140,7 +140,7 @@ function ItemDeExMembro({ membro, foto }: { membro: ExMembro; foto?: string }) {
           </div>
           <div className="flex gap-1">
             <dt>Perfil depois da saída:</dt>
-            <dd className="font-medium">{membro.funcaoDada ?? "—"}</dd>
+            <dd className="font-medium">{membro.funcaoDada ?? "Sem perfil"}</dd>
           </div>
         </dl>
       </div>
