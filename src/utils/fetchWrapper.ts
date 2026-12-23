@@ -8,20 +8,27 @@ import {
   buildFrontendErrorPayload,
   sendFrontendError,
 } from "./sendFrontendError";
-import { loginComVolta } from "./caminhoDeVolta";
+import { ehTelaComLogin, loginComVolta } from "./caminhoDeVolta";
 import { tokenIsExpired } from "./tokenIsExpired";
 
 /**
  * A sessão caiu no meio do uso (o refresh falhou): encerra no servidor se
- * preciso e vai para o login com volta para a tela onde a pessoa estava
- * (tickets/070-06). Antes ia para o /logoff → home.
+ * preciso e desloga (tickets/070-06). Numa tela com login, vai para o login com
+ * volta para ela; numa página pública (home, cursinho, inscrição — o sino do
+ * cabeçalho chama a api), a pessoa fica onde está, agora sem login. Antes ia
+ * para o /logoff → home.
  */
 async function sessaoCaiu(erro: unknown) {
-  await encerrarSessaoQueNaoRenovou(erro);
+  try {
+    await encerrarSessaoQueNaoRenovou(erro);
+  } catch {
+    // Revogar é o melhor esforço: deslogar e ir para o login acontecem sempre
+  }
   useAuthStore.getState().logout();
   const { pathname, search } = window.location;
-  window.location.href =
-    pathname === LOGIN_PATH ? LOGIN_PATH : loginComVolta(LOGIN_PATH, pathname + search, "sessao");
+  if (ehTelaComLogin(pathname)) {
+    window.location.href = loginComVolta(LOGIN_PATH, pathname + search, "sessao");
+  }
 }
 
 /** Retorna true se o erro é um AbortError (request cancelado intencionalmente). */

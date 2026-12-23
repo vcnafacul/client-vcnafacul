@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { avisoDoLogin, caminhoDeVolta, comVoltar, loginComVolta } from "./caminhoDeVolta";
+import {
+  avisoDoLogin,
+  caminhoDeVolta,
+  comVoltar,
+  ehTelaComLogin,
+  loginComVolta,
+} from "./caminhoDeVolta";
 
 describe("caminhoDeVolta", () => {
   it("devolve o caminho interno do ?voltar=", () => {
@@ -50,4 +56,15 @@ describe("loginComVolta e avisoDoLogin (070-06)", () => {
     expect(avisoDoLogin("?aviso=toString")).toBeNull();
     expect(avisoDoLogin("")).toBeNull();
   });
+});
+
+describe("ehTelaComLogin (070-06)", () => {
+  it.each(["/dashboard", "/dashboard/turmas", "/simulado/responder", "/suporte"])(
+    "%s é tela com login",
+    (p) => expect(ehTelaComLogin(p)).toBe(true),
+  );
+  it.each(["/", "/login", "/cursinho/inscricao/abc", "/dashboardx", "/suporte-x"])(
+    "%s não é",
+    (p) => expect(ehTelaComLogin(p)).toBe(false),
+  );
 });

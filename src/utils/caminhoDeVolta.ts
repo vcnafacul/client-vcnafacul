@@ -1,3 +1,5 @@
+import { DASH, SIMULADO_RESPONDER, SUPORTE } from "../routes/path";
+
 /**
  * O `?voltar=` do login (tickets/065-01): para onde a pessoa volta depois de
  * entrar. ⚠️ Só caminho interno (`/…`): `//site` e `/\site` saem do domínio.
@@ -38,4 +40,14 @@ export function loginComVolta(
 export function avisoDoLogin(search: string): AvisoDoLogin | null {
   const aviso = new URLSearchParams(search).get("aviso");
   return aviso && Object.hasOwn(AVISOS_DO_LOGIN, aviso) ? (aviso as AvisoDoLogin) : null;
+}
+
+/**
+ * As telas atrás do `ProtectedRoute` (PlatformRoutes). Quando a sessão cai numa
+ * delas, a pessoa vai para o login e volta; numa página pública, fica onde está.
+ */
+export function ehTelaComLogin(pathname: string): boolean {
+  return [DASH, SIMULADO_RESPONDER, SUPORTE].some(
+    (tela) => pathname === tela || pathname.startsWith(`${tela}/`),
+  );
 }

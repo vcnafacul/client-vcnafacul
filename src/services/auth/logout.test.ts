@@ -35,6 +35,13 @@ describe("encerrarSessaoQueNaoRenovou", () => {
     },
   );
 
+  it("⚠️ /logout com 502 em HTML (proxy com a api fora): não rejeita", async () => {
+    fetchMock.mockResolvedValue(new Response("<html>502 Bad Gateway</html>", { status: 502 }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(encerrarSessaoQueNaoRenovou(erro(502))).resolves.toBeUndefined();
+  });
+
   it("o /logout falhar não impede ir para o login", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
     vi.spyOn(console, "error").mockImplementation(() => {});

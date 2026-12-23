@@ -20,7 +20,8 @@ export async function logoutService(): Promise<LogoutResponse> {
       console.warn("Falha ao fazer logout no servidor");
     }
 
-    return response.json();
+    // `await` aqui: corpo que não é JSON (502 em HTML do proxy) cai no catch
+    return await response.json();
   } catch (error) {
     console.error("Erro ao fazer logout:", error);
     // Continua o logout mesmo com erro no servidor
@@ -65,5 +66,10 @@ export async function logoutAllService(
  */
 export async function encerrarSessaoQueNaoRenovou(erro: unknown): Promise<void> {
   if (servidorRecusouASessao(erro)) return;
-  await logoutService();
+  try {
+    await logoutService();
+  } catch (falha) {
+    // Revogar é o melhor esforço: nunca impede deslogar e ir para o login
+    console.error("Erro ao encerrar a sessão no servidor:", falha);
+  }
 }

@@ -72,15 +72,31 @@ describe("fetchWrapper — 401", () => {
     expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
   });
 
-  it("a sessão cai no próprio login: vai para o login, sem voltar para ele", async () => {
-    location.pathname = "/login";
-    location.search = "";
+  it.each(["/", "/cursinho/inscricao/abc", "/login"])(
+    "a sessão cai na página pública %s: só desloga, a pessoa fica onde está",
+    async (pathname) => {
+      location.pathname = pathname;
+      location.search = "";
+      await expect(
+        fetchWrapper("https://api/notificacoes", {
+          method: "GET",
+          headers: { Authorization: `Bearer ${TOKEN}` },
+        }),
+      ).rejects.toThrow("Falha ao renovar token");
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(location.href).toBe("/");
+    },
+  );
+
+  it("⚠️ encerrar a sessão no servidor falhar não impede deslogar e ir para o login", async () => {
+    encerrarSessaoQueNaoRenovou.mockRejectedValue(new SyntaxError("Unexpected token <"));
     await expect(
       fetchWrapper("https://api/user/me", {
         method: "GET",
         headers: { Authorization: `Bearer ${TOKEN}` },
       }),
     ).rejects.toThrow();
-    expect(location.href).toBe("/login");
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
   });
 });
