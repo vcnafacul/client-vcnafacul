@@ -53,6 +53,8 @@ function Supporters() {
   const [volunteerPhotos, setVolunteerPhotos] = useState<
     Record<string, string>
   >({});
+  // Foto que não carregou (api e FTP): o cartão sai, como o de quem não tem foto.
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(new Set());
   const [partnerPrepCourses, setPartnerPrepCourses] = useState<Sponsor[]>(
     prepCourse || []
   );
@@ -84,7 +86,7 @@ function Supporters() {
 
   const CardVolunteers = (volunteers: Volunteer[]) =>
     volunteers
-      .filter((volunteer) => volunteer.image)
+      .filter((volunteer) => volunteer.image && !failedPhotos.has(volunteer.image))
       .map((volunteer, index) => (
         <div
           key={index}
@@ -100,6 +102,9 @@ function Supporters() {
                 `${VITE_FTP_PROFILE}/${volunteer.image}`
               }
               alt={volunteer.alt}
+              onError={() =>
+                setFailedPhotos((atual) => new Set(atual).add(volunteer.image))
+              }
             />
           </div>
           <p className="font-base text-foreground text-h3">{volunteer.name}</p>
