@@ -8,7 +8,8 @@ import Login from ".";
   depois de entrar, em vez de cair no dashboard.
 */
 const sessao = vi.hoisted(() => ({ token: "" }));
-vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn() } }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), info: vi.fn() }));
+vi.mock("@/lib/toast", () => ({ toast }));
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({ data: { token: sessao.token } }),
 }));
@@ -47,6 +48,7 @@ const COM_VOLTAR = `?voltar=${encodeURIComponent(INSCRICAO)}`;
 describe("Login — ?voltar= (065-01)", () => {
   beforeEach(() => {
     sessao.token = "";
+    toast.info.mockReset();
   });
 
   it("depois de entrar, volta para a inscrição", () => {
@@ -98,5 +100,25 @@ describe("Login — ?voltar= (065-01)", () => {
     sessao.token = "t";
     montar("?voltar=%2F%2Fsite-malicioso.com");
     expect(screen.getByTestId("onde").textContent).toBe("/dashboard");
+  });
+
+  it("veio de uma tela com login (070-06): avisa e volta para ela depois de entrar", () => {
+    montar("?voltar=%2Fdashboard%2Fturmas&aviso=entrar");
+    expect(toast.info).toHaveBeenCalledWith("Entre para continuar.", expect.anything());
+    fireEvent.click(screen.getByText("entrar"));
+    expect(screen.getByTestId("onde").textContent).toBe("/dashboard/turmas");
+  });
+
+  it("sessão caiu (070-06): aviso de sessão expirada", () => {
+    montar("?voltar=%2Fdashboard&aviso=sessao");
+    expect(toast.info).toHaveBeenCalledWith(
+      "Sua sessão expirou. Entre de novo para continuar.",
+      expect.anything(),
+    );
+  });
+
+  it("sem ?aviso= (link Entrar do cabeçalho): nenhum aviso", () => {
+    montar(COM_VOLTAR);
+    expect(toast.info).not.toHaveBeenCalled();
   });
 });

@@ -3,7 +3,12 @@ import "../../styles/graphism.css";
 
 import EntrarComGoogle from "@/components/molecules/entrarComGoogle";
 import { Button } from "@/components/ui/button";
-import { caminhoDeVolta, comVoltar } from "@/utils/caminhoDeVolta";
+import {
+  AVISOS_DO_LOGIN,
+  avisoDoLogin,
+  caminhoDeVolta,
+  comVoltar,
+} from "@/utils/caminhoDeVolta";
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
@@ -30,6 +35,14 @@ function Login() {
   const erroDoGoogle = new URLSearchParams(search).get("erro");
   // Quem veio de um fluxo (ex.: a inscrição) volta para ele depois de entrar (065-01)
   const voltar = caminhoDeVolta(search);
+  // Veio de uma tela com login (ou a sessão caiu): diz por que está aqui (070-06)
+  const aviso = avisoDoLogin(search);
+
+  useEffect(() => {
+    if (aviso && !token) {
+      toast.info(AVISOS_DO_LOGIN[aviso], { toastId: `login-${aviso}` });
+    }
+  }, [aviso, token]);
 
   useEffect(() => {
     if (erroDoGoogle) {

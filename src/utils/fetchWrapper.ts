@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { LOGOFF_PATH } from "../routes/path";
+import { LOGIN_PATH } from "../routes/path";
 import { refreshToken } from "../services/auth/refresh";
 import { useAuthStore } from "../store/auth";
 import { decoderUser } from "./decodedUser";
@@ -7,7 +7,18 @@ import {
   buildFrontendErrorPayload,
   sendFrontendError,
 } from "./sendFrontendError";
+import { loginComVolta } from "./caminhoDeVolta";
 import { tokenIsExpired } from "./tokenIsExpired";
+
+/**
+ * A sessão caiu no meio do uso (o refresh falhou): login com volta para a tela
+ * onde a pessoa estava (tickets/070-06). Antes ia para o /logoff → home.
+ */
+function irParaOLogin() {
+  const { pathname, search } = window.location;
+  window.location.href =
+    pathname === LOGIN_PATH ? LOGIN_PATH : loginComVolta(LOGIN_PATH, pathname + search, "sessao");
+}
 
 /** Retorna true se o erro é um AbortError (request cancelado intencionalmente). */
 function isAbortError(err: unknown): boolean {
@@ -164,7 +175,7 @@ const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
       processQueue(error as Error, null);
 
       useAuthStore.getState().logout();
-      window.location.href = LOGOFF_PATH;
+      irParaOLogin();
       throw error;
     }
   }
@@ -225,7 +236,7 @@ const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
       processQueue(error as Error, null);
 
       useAuthStore.getState().logout();
-      window.location.href = LOGOFF_PATH;
+      irParaOLogin();
 
       throw error;
     }

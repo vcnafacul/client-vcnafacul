@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LOGOFF_PATH } from "../routes/path";
 import fetchWrapper from "./fetchWrapper";
 
 const refreshToken = vi.hoisted(() => vi.fn());
@@ -15,7 +14,7 @@ const TOKEN = `x.${btoa(JSON.stringify({ exp: 4102444800 }))}.y`;
 
 describe("fetchWrapper — 401", () => {
   const fetchMock = vi.fn();
-  const location = { href: "/" };
+  const location = { href: "/", pathname: "/dashboard/turmas", search: "?p=2" };
 
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
@@ -24,6 +23,8 @@ describe("fetchWrapper — 401", () => {
     refreshToken.mockReset().mockRejectedValue(new Error("Falha ao renovar token"));
     logout.mockReset();
     location.href = "/";
+    location.pathname = "/dashboard/turmas";
+    location.search = "?p=2";
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -37,7 +38,7 @@ describe("fetchWrapper — 401", () => {
     expect(location.href).toBe("/");
   });
 
-  it("com token, renovação falhou → desloga e vai para /logoff", async () => {
+  it("com token, renovação falhou → desloga e vai para o login com volta à tela (070-06)", async () => {
     await expect(
       fetchWrapper("https://api/user/me", {
         method: "GET",
@@ -47,6 +48,18 @@ describe("fetchWrapper — 401", () => {
 
     expect(refreshToken).toHaveBeenCalledTimes(1);
     expect(logout).toHaveBeenCalledTimes(1);
-    expect(location.href).toBe(LOGOFF_PATH);
+    expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
+  });
+
+  it("a sessão cai no próprio login: vai para o login, sem voltar para ele", async () => {
+    location.pathname = "/login";
+    location.search = "";
+    await expect(
+      fetchWrapper("https://api/user/me", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${TOKEN}` },
+      }),
+    ).rejects.toThrow();
+    expect(location.href).toBe("/login");
   });
 });

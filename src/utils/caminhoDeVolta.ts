@@ -13,3 +13,29 @@ export function caminhoDeVolta(search: string): string | null {
 export function comVoltar(caminho: string, voltar?: string | null): string {
   return voltar ? `${caminho}?voltar=${encodeURIComponent(voltar)}` : caminho;
 }
+
+/**
+ * Por que a pessoa foi mandada ao login (tickets/070-06): abriu uma tela com login
+ * sem estar logada (`entrar`) ou a sessão caiu e não renovou (`sessao`).
+ */
+export type AvisoDoLogin = "entrar" | "sessao";
+
+export const AVISOS_DO_LOGIN: Record<AvisoDoLogin, string> = {
+  entrar: "Entre para continuar.",
+  sessao: "Sua sessão expirou. Entre de novo para continuar.",
+};
+
+/** O login com `?voltar=` para o endereço atual e o `?aviso=` do motivo. */
+export function loginComVolta(
+  login: string,
+  voltar: string,
+  aviso: AvisoDoLogin,
+): string {
+  return `${comVoltar(login, voltar)}&aviso=${aviso}`;
+}
+
+/** O `?aviso=` do login, se for um dos conhecidos. */
+export function avisoDoLogin(search: string): AvisoDoLogin | null {
+  const aviso = new URLSearchParams(search).get("aviso");
+  return aviso && Object.hasOwn(AVISOS_DO_LOGIN, aviso) ? (aviso as AvisoDoLogin) : null;
+}
