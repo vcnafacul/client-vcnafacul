@@ -105,6 +105,8 @@ describe("Login — ?voltar= (065-01)", () => {
   it("veio de uma tela com login (070-06): avisa e volta para ela depois de entrar", () => {
     montar("?voltar=%2Fdashboard%2Fturmas&aviso=entrar");
     expect(toast.info).toHaveBeenCalledWith("Entre para continuar.", expect.anything());
+    // ⚠️ o cadastro é o comum: a tela com login mandaria de novo para o login
+    expect(screen.getByText("Não possuo cadastro").getAttribute("href")).toBe("/cadastro");
     fireEvent.click(screen.getByText("entrar"));
     expect(screen.getByTestId("onde").textContent).toBe("/dashboard/turmas");
   });

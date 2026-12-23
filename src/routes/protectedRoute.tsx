@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { encerrarSessaoQueNaoRenovou } from "../services/auth/logout";
 import { refreshToken } from "../services/auth/refresh";
 import { useAuthStore } from "../store/auth";
 import { jwtDecoded } from "../utils/jwt";
@@ -19,11 +20,15 @@ function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
   // Sessão que existia e caiu (venceu e não renovou) × nunca entrou
   const [sessaoCaiu, setSessaoCaiu] = useState(false);
   const { pathname, search } = useLocation();
+  // O token sumir depois de existir (o fetchWrapper deslogou) também é sessão que caiu
+  const teveSessao = useRef(false);
+  if (data.token) teveSessao.current = true;
 
   useEffect(() => {
     const checkAndRefreshToken = async () => {
       // Sem token, não autenticado
       if (!data.token) {
+        if (teveSessao.current) setSessaoCaiu(true);
         setIsAuthenticated(false);
         return;
       }
@@ -51,6 +56,7 @@ function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
           } catch (error) {
             console.error("Erro ao renovar token:", error);
             // Falha ao renovar, faz logout
+            await encerrarSessaoQueNaoRenovou(error);
             setSessaoCaiu(true);
             logout();
             setIsAuthenticated(false);

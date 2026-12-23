@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { LOGIN_PATH } from "../routes/path";
+import { encerrarSessaoQueNaoRenovou } from "../services/auth/logout";
 import { refreshToken } from "../services/auth/refresh";
 import { useAuthStore } from "../store/auth";
 import { decoderUser } from "./decodedUser";
@@ -11,10 +12,13 @@ import { loginComVolta } from "./caminhoDeVolta";
 import { tokenIsExpired } from "./tokenIsExpired";
 
 /**
- * A sessão caiu no meio do uso (o refresh falhou): login com volta para a tela
- * onde a pessoa estava (tickets/070-06). Antes ia para o /logoff → home.
+ * A sessão caiu no meio do uso (o refresh falhou): encerra no servidor se
+ * preciso e vai para o login com volta para a tela onde a pessoa estava
+ * (tickets/070-06). Antes ia para o /logoff → home.
  */
-function irParaOLogin() {
+async function sessaoCaiu(erro: unknown) {
+  await encerrarSessaoQueNaoRenovou(erro);
+  useAuthStore.getState().logout();
   const { pathname, search } = window.location;
   window.location.href =
     pathname === LOGIN_PATH ? LOGIN_PATH : loginComVolta(LOGIN_PATH, pathname + search, "sessao");
@@ -174,8 +178,7 @@ const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
       isRefreshing = false;
       processQueue(error as Error, null);
 
-      useAuthStore.getState().logout();
-      irParaOLogin();
+      await sessaoCaiu(error);
       throw error;
     }
   }
@@ -235,8 +238,7 @@ const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
       isRefreshing = false;
       processQueue(error as Error, null);
 
-      useAuthStore.getState().logout();
-      irParaOLogin();
+      await sessaoCaiu(error);
 
       throw error;
     }

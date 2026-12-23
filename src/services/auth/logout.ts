@@ -1,4 +1,5 @@
 import { logout as logoutUrl, logoutAll as logoutAllUrl } from "../urls";
+import { servidorRecusouASessao } from "./refresh";
 
 interface LogoutResponse {
   message: string;
@@ -55,3 +56,14 @@ export async function logoutAllService(
   }
 }
 
+
+/**
+ * A renovação falhou e a pessoa vai para o login (tickets/070-06): se o servidor
+ * não recusou a sessão (rede, 5xx, 429), o cookie ainda vale — revoga, senão quem
+ * usar a máquina depois entra pela /auth/google. Com 401/403 não chama: o cookie
+ * já foi trocado (outra aba) ou revogado, e o /logout derrubaria a outra aba.
+ */
+export async function encerrarSessaoQueNaoRenovou(erro: unknown): Promise<void> {
+  if (servidorRecusouASessao(erro)) return;
+  await logoutService();
+}

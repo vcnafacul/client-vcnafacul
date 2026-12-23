@@ -76,7 +76,13 @@ function Login() {
             <Link
               // Sem cadastro e vindo de um fluxo: o cadastro é o do próprio fluxo
               // (o da inscrição já vincula a pessoa a ela), não o cadastro comum.
-              to={link === REGISTER_PATH ? (voltar ?? link) : comVoltar(link, voltar)}
+              // Com ?aviso= veio de uma tela com login (070-06): cadastro comum,
+              // senão o link volta para a tela, que manda de novo para o login.
+              to={
+                link === REGISTER_PATH
+                  ? aviso ? link : (voltar ?? link)
+                  : comVoltar(link, voltar)
+              }
             >
               {label}
             </Link>

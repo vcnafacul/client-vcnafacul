@@ -4,6 +4,9 @@ import fetchWrapper from "./fetchWrapper";
 const refreshToken = vi.hoisted(() => vi.fn());
 vi.mock("../services/auth/refresh", () => ({ refreshToken }));
 
+const encerrarSessaoQueNaoRenovou = vi.hoisted(() => vi.fn());
+vi.mock("../services/auth/logout", () => ({ encerrarSessaoQueNaoRenovou }));
+
 const logout = vi.hoisted(() => vi.fn());
 vi.mock("../store/auth", () => ({
   useAuthStore: { getState: () => ({ logout, data: {} }) },
@@ -22,6 +25,7 @@ describe("fetchWrapper — 401", () => {
     fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 401 }));
     refreshToken.mockReset().mockRejectedValue(new Error("Falha ao renovar token"));
     logout.mockReset();
+    encerrarSessaoQueNaoRenovou.mockReset().mockResolvedValue(undefined);
     location.href = "/";
     location.pathname = "/dashboard/turmas";
     location.search = "?p=2";
@@ -47,6 +51,23 @@ describe("fetchWrapper — 401", () => {
     ).rejects.toThrow("Falha ao renovar token");
 
     expect(refreshToken).toHaveBeenCalledTimes(1);
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
+    // o servidor decide se ainda precisa revogar (070-06, precheck 02)
+    expect(encerrarSessaoQueNaoRenovou).toHaveBeenCalledWith(expect.any(Error));
+  });
+
+  it("token já vencido antes da requisição e a renovação falha: nem chama a api, vai para o login", async () => {
+    const VENCIDO = `x.${btoa(JSON.stringify({ exp: 1000000000 }))}.y`;
+    await expect(
+      fetchWrapper("https://api/user/me", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${VENCIDO}` },
+      }),
+    ).rejects.toThrow("Falha ao renovar token");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(encerrarSessaoQueNaoRenovou).toHaveBeenCalledTimes(1);
     expect(logout).toHaveBeenCalledTimes(1);
     expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
   });

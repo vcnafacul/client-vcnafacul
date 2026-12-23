@@ -15,6 +15,8 @@ vi.mock("../store/auth", () => ({
     doAuth: sessao.doAuth,
   }),
 }));
+const encerrarSessaoQueNaoRenovou = vi.hoisted(() => vi.fn());
+vi.mock("../services/auth/logout", () => ({ encerrarSessaoQueNaoRenovou }));
 const refreshToken = vi.hoisted(() => vi.fn());
 vi.mock("../services/auth/refresh", () => ({ refreshToken }));
 
@@ -49,6 +51,7 @@ describe("ProtectedRoute — login com volta (070-06)", () => {
     sessao.token = "";
     sessao.logout.mockReset();
     refreshToken.mockReset();
+    encerrarSessaoQueNaoRenovou.mockReset().mockResolvedValue(undefined);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -77,5 +80,41 @@ describe("ProtectedRoute — login com volta (070-06)", () => {
       ),
     );
     expect(sessao.logout).toHaveBeenCalledTimes(1);
+    expect(encerrarSessaoQueNaoRenovou).toHaveBeenCalledTimes(1);
+  });
+
+  it("token ilegível: desloga e vai para o login com o aviso de sessão", async () => {
+    sessao.token = "lixo";
+    montar("/dashboard");
+    await waitFor(() =>
+      expect(screen.getByTestId("onde").textContent).toBe("/login?voltar=%2Fdashboard&aviso=sessao"),
+    );
+  });
+
+  it("o token some com a tela aberta (o fetchWrapper deslogou): aviso de sessão, não de entrar", async () => {
+    sessao.token = VALIDO;
+    const { rerender } = montar("/dashboard/turmas");
+    expect(screen.getByText("tela com login")).toBeInTheDocument();
+    sessao.token = "";
+    rerender(
+      <MemoryRouter initialEntries={["/dashboard/turmas"]}>
+        <Routes>
+          <Route
+            path="/dashboard/*"
+            element={
+              <ProtectedRoute>
+                <div>tela com login</div>
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Onde />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("onde").textContent).toBe(
+        "/login?voltar=%2Fdashboard%2Fturmas&aviso=sessao",
+      ),
+    );
   });
 });
