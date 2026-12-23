@@ -3,24 +3,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const foto = vi.hoisted(() => ({ get: vi.fn() }));
 const ctx = vi.hoisted(() => ({ volunteers: [] as unknown[] }));
-vi.mock("../../../services/prepCourse/collaborator/get-photo", () => ({
+vi.mock("@/services/prepCourse/collaborator/get-photo", () => ({
   getPhotoCollaborator: foto.get,
 }));
-vi.mock("../../../services/prepCourse/partnerLogos", () => ({
+vi.mock("@/services/prepCourse/partnerLogos", () => ({
   getPartnerPrepCourseLogos: vi.fn().mockResolvedValue([]),
 }));
-vi.mock("../../../context/homeContext", () => ({
+vi.mock("@/context/homeContext", () => ({
   useHomeContext: () => ({
     supporters: { title: "Apoiadores", subtitle: "", sponsors: [] },
     volunteers: ctx.volunteers,
     prepCourse: [],
   }),
 }));
-vi.mock("../../molecules/carousel", () => ({
+vi.mock("@/components/molecules/carousel", () => ({
   default: ({ childrens }: { childrens?: React.ReactNode[] }) => <div>{childrens}</div>,
 }));
 
-import Supporters from ".";
+// O componente fica em components/organisms (pasta congelada pelo guard do DS):
+// o teste mora aqui, na única página que o usa (/home-legacy).
+import Supporters from "@/components/organisms/supporters";
 
 const colaborador = (name: string, image: string) => ({
   name,
