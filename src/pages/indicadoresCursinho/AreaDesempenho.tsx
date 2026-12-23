@@ -17,6 +17,7 @@ import type { Desempenho } from "@/services/indicadores";
 import { explicacoes } from "./explicacoes";
 import { porcentagem } from "./formato";
 import { useNoRecorte } from "./cursinhoDosIndicadores";
+import { pontosDoGrafico } from "./pontosDoGrafico";
 
 const MESES = [
   "jan", "fev", "mar", "abr", "mai", "jun",
@@ -24,8 +25,6 @@ const MESES = [
 ];
 const rotuloDoMes = (mes: string) =>
   `${MESES[Number(mes.slice(5, 7)) - 1]}/${mes.slice(2, 4)}`;
-const diaCurto = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-
 /**
  * Área "Desempenho" (tickets/033, card 09): a curva dos simulados aplicados
  * pelo cursinho e, como apoio, simulados e redação por mês.
@@ -42,9 +41,7 @@ export function AreaDesempenho({
   carregar: () => void;
 }) {
   const noRecorte = useNoRecorte();
-  const pontos = (dados?.aplicacoes ?? [])
-    .filter((a) => a.media !== null)
-    .map((a) => ({ ...a, rotulo: a.em ? diaCurto(a.em) : a.nome }));
+  const pontos = pontosDoGrafico(dados?.aplicacoes ?? []);
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -87,7 +84,9 @@ export function AreaDesempenho({
               >
                 <CartesianGrid vertical={false} stroke={chartColors.grid} />
                 <XAxis
-                  dataKey="rotulo"
+                  dataKey="posicao"
+                  type="category"
+                  tickFormatter={(i: number) => pontos[i]?.rotulo ?? ""}
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: chartColors.axis, fontSize: 12 }}
