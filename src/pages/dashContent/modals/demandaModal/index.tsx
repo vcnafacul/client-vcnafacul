@@ -141,7 +141,6 @@ export default function DemandaModal({
         await executeAsync({
           action: () => getFile(fileId, token),
           loadingMessage: "Carregando documento ...",
-          successMessage: "Documento carregado com sucesso",
           errorMessage: (error: Error) => error.message,
           onSuccess: (b: Blob) => {
             setBlob(b);
@@ -256,7 +255,6 @@ export default function DemandaModal({
     await executeAsync({
       action: () => getFile(file._id, token),
       loadingMessage: "Carregando documento...",
-      successMessage: "Documento carregado",
       errorMessage: (error: Error) => error.message,
       onSuccess: (b: Blob) => {
         b.arrayBuffer().then((buf) => {

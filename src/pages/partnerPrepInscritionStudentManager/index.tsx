@@ -771,7 +771,6 @@ export function PartnerPrepInscritionStudentManager() {
     await executeAsync({
       action: () => getSubscribers(token, inscriptionId!),
       loadingMessage: "Carregando Lista de Alunos...",
-      successMessage: "Lista de alunos carregada com sucesso!",
       errorMessage: "Erro ao carregar lista de alunos",
       onSuccess: (data: XLSXStudentCourseFull[]) => {
         setStudents(

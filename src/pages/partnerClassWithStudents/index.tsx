@@ -405,7 +405,6 @@ export function PartnerClassWithStudents() {
     await executeAsync({
       action: () => getClassById(token, hashClassId!),
       loadingMessage: "Carregando alunos...",
-      successMessage: "Alunos carregados com sucesso!",
       errorMessage: (error: Error) => error.message,
       onSuccess: (res) => {
         setClassEntity(res);
