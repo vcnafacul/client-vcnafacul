@@ -21,9 +21,12 @@ export function VolunteerTile({
     gridRow: `span ${span.rowSpan}`,
   };
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
-  const hasImage = !!volunteer.imageKey;
+  // Foto que não carregou (api e FTP): o cartão fica como sem foto, nada de imagem quebrada.
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const hasImage = !!volunteer.imageKey && !photoFailed;
 
   useEffect(() => {
+    setPhotoFailed(false);
     if (!volunteer.imageKey) return;
     const imageKey = volunteer.imageKey;
     let cancelled = false;
@@ -38,6 +41,8 @@ export function VolunteerTile({
         if (cancelled) return;
         if (VITE_FTP_PROFILE) {
           setPhotoUrl(`${VITE_FTP_PROFILE}/${imageKey}`);
+        } else {
+          setPhotoFailed(true);
         }
       }
     })();
@@ -67,6 +72,7 @@ export function VolunteerTile({
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           loading="lazy"
           decoding="async"
+          onError={() => setPhotoFailed(true)}
         />
       )}
       {!hasImage && (

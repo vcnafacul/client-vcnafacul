@@ -53,6 +53,12 @@ function Supporters() {
   const [volunteerPhotos, setVolunteerPhotos] = useState<
     Record<string, string>
   >({});
+  // false enquanto o loadPhotos não termina: o <img> só aparece com o endereço
+  // definitivo (R2, ou FTP para chave antiga). Antes disso, tentar o FTP fazia
+  // a foto nova (só no R2) falhar e o cartão sumir.
+  const [photosLoaded, setPhotosLoaded] = useState(false);
+  // Foto que não carregou (api e FTP): o cartão sai, como o de quem não tem foto.
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(new Set());
   const [partnerPrepCourses, setPartnerPrepCourses] = useState<Sponsor[]>(
     prepCourse || []
   );
@@ -84,23 +90,30 @@ function Supporters() {
 
   const CardVolunteers = (volunteers: Volunteer[]) =>
     volunteers
-      .filter((volunteer) => volunteer.image)
+      .filter(
+        (volunteer) =>
+          volunteer.image &&
+          !failedPhotos.has(volunteer.image) &&
+          (!photosLoaded || !!volunteerPhotos[volunteer.image]),
+      )
       .map((volunteer, index) => (
         <div
           key={index}
           className="flex flex-col items-center mb-8 select-none"
         >
-          <div className="w-40 h-40 mb-2">
-            <img
-              className={`rounded-full object-cover ${
-                volunteer.actived ? "" : "grayscale"
-              }`}
-              src={
-                volunteerPhotos[volunteer.image] ||
-                `${VITE_FTP_PROFILE}/${volunteer.image}`
-              }
-              alt={volunteer.alt}
-            />
+          <div className="w-40 h-40 mb-2 rounded-full bg-muted">
+            {volunteerPhotos[volunteer.image] && (
+              <img
+                className={`rounded-full object-cover ${
+                  volunteer.actived ? "" : "grayscale"
+                }`}
+                src={volunteerPhotos[volunteer.image]}
+                alt={volunteer.alt}
+                onError={() =>
+                  setFailedPhotos((atual) => new Set(atual).add(volunteer.image))
+                }
+              />
+            )}
           </div>
           <p className="font-base text-foreground text-h3">{volunteer.name}</p>
           <p className="font-normal text-foreground text-prose">
@@ -259,6 +272,7 @@ function Supporters() {
       }
 
       setVolunteerPhotos(photoUrls);
+      setPhotosLoaded(true);
     };
 
     if (volunteers.length > 0) {
