@@ -102,6 +102,16 @@
   max-width: 100% !important;
 }
 
+/* O docx-preview põe cada imagem numa caixa inline-block com width/height fixos em pt
+   (o tamanho do Word). Sem isto, no celular a caixa passa da largura do documento e o
+   section.docx (overflow: hidden) corta a imagem à direita; o max-width da img sozinho
+   não resolve, porque é relativo à caixa. */
+.docx-container div:has(> img),
+.docx-container span:has(> img) {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
 /* Container de imagem: garante centralização e comportamento adequado */
 .docx-container div:has(img),
 .docx-container span:has(img),
