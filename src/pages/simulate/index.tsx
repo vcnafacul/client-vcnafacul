@@ -226,7 +226,8 @@ function Simulate() {
 
   useEffect(() => {
     if (data.questions.length === 0) {
-      navigate(SIMULADO);
+      // Absoluto: "simulado/" relativo a /simulado/responder não existe e caía na 404.
+      navigate(`${DASH}/${SIMULADO}`, { replace: true });
       toast.warn("Não há Simulado a serem respondido", { theme: "dark" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
