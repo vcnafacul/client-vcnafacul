@@ -98,7 +98,6 @@ export function PartnerClass() {
     executeAsync({
       action: () => getCoursePeriods(token, currentPage, limit),
       loadingMessage: "Buscando períodos letivos...",
-      successMessage: "Períodos letivos buscados com sucesso!",
       errorMessage: (error: Error) => error.message,
       onSuccess: (res: Paginate<CoursePeriodEntity>) => {
         setEntities(res.data);

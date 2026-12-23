@@ -43,7 +43,6 @@ export function CursinhoCard({ monitoring }: CursinhoCardProps) {
     await executeAsync({
       action: async () => await getDetailed(monitoring.studentId, token),
       loadingMessage: "Buscando detalhes do estudante...",
-      successMessage: () => "Detalhes do estudante buscados com sucesso!",
       errorMessage: (error: Error) => error.message,
       onSuccess: (res: XLSXStudentCourseFull) => {
         setStudentDetails(res);

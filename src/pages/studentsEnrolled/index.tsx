@@ -259,7 +259,6 @@ export function StudentsEnrolled() {
             buscaRef.current,
           ),
         loadingMessage: "Buscando alunos matriculados...",
-        successMessage: "Alunos matriculados encontrados com sucesso!",
         errorMessage: "Erro ao buscar alunos matriculados",
         onSuccess: (res) => {
           setName(res.name);

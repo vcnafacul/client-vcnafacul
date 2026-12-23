@@ -82,7 +82,6 @@ function DashQuestionNew() {
         action: () =>
           getAllQuestions(token, filters, page, limitCards),
         loadingMessage: "Carregando questões...",
-        successMessage: "Questões carregadas com sucesso",
         errorMessage: (error) => error.message,
         onSuccess: (res) => {
           setQuestions(res.data);
