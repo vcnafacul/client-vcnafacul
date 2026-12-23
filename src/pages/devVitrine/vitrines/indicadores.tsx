@@ -190,8 +190,9 @@ export const vitrineIndicadoresAdmin: Vitrine = {
     { slug: "colaborador", titulo: "Colaborador comum", rotas: rotas(), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
     { slug: "com-futuro", titulo: "Todos, com período futuro", rotas: rotas({ comFuturo: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
     { slug: "nenhum-em-andamento", titulo: "Todos, fim do ano", rotas: rotas({ semAberto: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
-    // tickets/070: comparativo com o ano embaixo do nome e o período encerrado mais claro
+    // tickets/070: cada simulado com o seu balão, mesmo no mesmo dia
     { slug: "simulados-no-mesmo-dia", titulo: "Simulados do cursinho: os dois últimos no mesmo dia (12/10)", rotas: rotas({ simuladosNoMesmoDia: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
+    // tickets/070: comparativo com o ano embaixo do nome e o período encerrado mais claro
     { slug: "nomes-repetidos", titulo: "Todos, dois períodos 'Extensivo' (2025 encerrado, 2026, 2027 futuro)", rotas: rotas({ comFuturo: true, nomesRepetidos: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
   ],
 };
