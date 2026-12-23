@@ -118,23 +118,34 @@ const cursinhos = [
   { id: "saojose", name: "Pré-Vestibular Comunitário São José dos Campos", logoUrl: "" },
 ];
 
+/** tickets/070 — o caso real: dois períodos chamados só "Extensivo", de anos diferentes. */
+const tirarAno = <T,>(corpo: T): T =>
+  JSON.parse(JSON.stringify(corpo).replace(/Extensivo \d{4}/g, "Extensivo"));
+
 const rotas = (
-  opcoes: { semCursinhoProprio?: boolean; semAberto?: boolean; comFuturo?: boolean } = {},
-): RotaFalsa[] => [
+  opcoes: {
+    semCursinhoProprio?: boolean;
+    semAberto?: boolean;
+    comFuturo?: boolean;
+    nomesRepetidos?: boolean;
+  } = {},
+): RotaFalsa[] => {
+  const nomes = <T,>(corpo: T): T => (opcoes.nomesRepetidos ? tirarAno(corpo) : corpo);
+  return [
   { caminho: /\/partner-prep-course\/logos$/, resposta: { corpo: cursinhos } },
   {
     caminho: /\/indicadores\/periodos$/,
     resposta: opcoes.semCursinhoProprio
       ? { status: 404, corpo: { message: "Cursinho não encontrado" } }
       : {
-          corpo: {
+          corpo: nomes({
             periodos: [
               ...(opcoes.comFuturo ? [futuro] : []),
               ...(opcoes.semAberto ? [] : [periodo]),
               antigo,
             ],
             turmasSemPeriodo: 0,
-          },
+          }),
         },
   },
   { caminho: /\/indicadores\/cursinho\/[^/]+\/periodos$/, resposta: { corpo: { periodos: [periodo], turmasSemPeriodo: 1 } } },
@@ -144,11 +155,12 @@ const rotas = (
     resposta: (url) =>
       url.searchParams.get("periodoId")
         ? { corpo: indicadores }
-        : { corpo: todos(!opcoes.semAberto, opcoes.comFuturo) },
+        : { corpo: nomes(todos(!opcoes.semAberto, opcoes.comFuturo)) },
   },
   { caminho: /\/desempenho$/, resposta: { corpo: { aplicacoes: [], porTurma: [], porMes: [] } } },
   { caminho: /\/sumindo$/, resposta: { corpo: [] } },
-];
+  ];
+};
 
 export const vitrineIndicadoresAdmin: Vitrine = {
   slug: "indicadores-admin",
@@ -160,5 +172,7 @@ export const vitrineIndicadoresAdmin: Vitrine = {
     { slug: "colaborador", titulo: "Colaborador comum", rotas: rotas(), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
     { slug: "com-futuro", titulo: "Todos, com período futuro", rotas: rotas({ comFuturo: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
     { slug: "nenhum-em-andamento", titulo: "Todos, fim do ano", rotas: rotas({ semAberto: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
+    // tickets/070: comparativo com o ano embaixo do nome e o período encerrado mais claro
+    { slug: "nomes-repetidos", titulo: "Todos, dois períodos 'Extensivo' (2025 encerrado, 2026, 2027 futuro)", rotas: rotas({ comFuturo: true, nomesRepetidos: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
   ],
 };
