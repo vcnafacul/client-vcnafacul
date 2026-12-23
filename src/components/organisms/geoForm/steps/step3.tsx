@@ -2,6 +2,7 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import leaflet, { LatLngTuple } from "leaflet";
 import { useEffect, useState } from "react";
+import { useCepDoMapa } from "@/hooks/useCepDoMapa";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useForm } from "react-hook-form";
 import { Marker, useMap, useMapEvents } from "react-leaflet";
@@ -27,13 +28,20 @@ function Step3Geo({
   updateData,
   handleBack,
   dataGeo,
+  localizacaoManual,
+  aoMudarLocalizacaoManual,
 }: EachStepProps) {
   const [selectedPosition, setSelectedPosition] = useState<number[]>([
     dataGeo?.latitude || 0,
     dataGeo?.longitude || 0,
   ]);
-  const [useCep, setUseCep] = useState(false);
-  const [clicou, setClicou] = useState(false);
+  // A caixa "Definir localização manualmente" começa como estava (o GeoForm
+  // guarda): voltar de etapa desmontava esta etapa e ela voltava desmarcada.
+  const [useCep, setUseCepLocal] = useState(localizacaoManual ?? false);
+  const setUseCep = (marcada: boolean) => {
+    setUseCepLocal(marcada);
+    aoMudarLocalizacaoManual?.(marcada);
+  };
 
   const schema = yup
     .object()
@@ -124,23 +132,26 @@ function Step3Geo({
     }
   };
 
-  useEffect(() => {
-    if (!clicou && cep && cep.length === 8) {
-      fetchAddressByCep(cep).then((data) => setAddressFromCep(data));
-    }
-    setClicou(false);
-  }, [cep]);
+  const { marcarCepConhecido, novaConsultaDoMapa } = useCepDoMapa(
+    cep,
+    dataGeo?.cep,
+    (digitado) => {
+      fetchAddressByCep(digitado).then((data) => data && setAddressFromCep(data));
+    },
+  );
 
   const MapEvents = () => {
     useMapEvents({
       click: (e) => {
-        setClicou(true);
         const { lat, lng } = e.latlng;
         setSelectedPosition([lat, lng]);
 
         if (!useCep) {
+          const ehAtual = novaConsultaDoMapa();
           getCepByLatAndLon(lat, lng)
             .then((res) => {
+              if (!ehAtual()) return;
+              marcarCepConhecido(res.address.postcode?.replace("-", "") || "");
               setAddressFromMap(res);
             })
             .catch((error) => {

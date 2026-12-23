@@ -32,6 +32,7 @@ import { vitrineLoginForm } from "./loginForm";
 import { vitrinePaginaNaoEncontrada } from "./paginaNaoEncontrada";
 import { vitrineFotoDeColaborador } from "./fotoDeColaborador";
 import { vitrineDocxPreview } from "./docxPreview";
+import { vitrineLocalizaMapa } from "./localizaMapa";
 
 /** Para pôr um componente na vitrine: criar o arquivo nesta pasta e listar aqui. */
 export const vitrines: Vitrine[] = [
@@ -66,4 +67,5 @@ export const vitrines: Vitrine[] = [
   vitrinePaginaNaoEncontrada,
   vitrineFotoDeColaborador,
   vitrineDocxPreview,
+  vitrineLocalizaMapa,
 ];

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useToastAsync } from "@/hooks/useToastAsync";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createGeolocation } from "../../../services/geolocation/createGeolocation";
 import { CreateGeolocation } from "../../../types/geolocation/geolocation";
 import type { FormFieldInput } from "@/components/formulario/tipos";
@@ -22,6 +22,9 @@ export interface EachStepProps extends StepProps {
   /** Recebe o que já foi digitado na etapa, para não perder ao voltar. */
   handleBack?: (data?: any) => void;
   dataGeo?: CreateGeolocation;
+  /** Caixa "Definir localização manualmente" ao abrir a etapa do endereço (guardada entre as etapas). */
+  localizacaoManual?: boolean;
+  aoMudarLocalizacaoManual?: (marcada: boolean) => void;
 }
 
 export interface GeoFormProps {
@@ -52,6 +55,11 @@ function GeoForm({ formData, nomeInicial }: GeoFormProps) {
   const [dataGeo, setDataGeo] = useState<CreateGeolocation>(
     () => (nomeInicial ? { name: nomeInicial } : {}) as CreateGeolocation,
   );
+
+  // Fora do dataGeo (ele vai inteiro para a api no cadastro) e em ref, não em
+  // estado: re-renderizar o GeoForm remonta a etapa (StepCurrently é criado
+  // aqui dentro) e perderia o que foi digitado e o ponto marcado.
+  const localizacaoManual = useRef(false);
 
   const executeAsync = useToastAsync();
 
@@ -84,6 +92,7 @@ function GeoForm({ formData, nomeInicial }: GeoFormProps) {
   const resetForm = () => {
     setStepCurrently(Step.CourseData);
     setDataGeo({} as CreateGeolocation);
+    localizacaoManual.current = false;
   };
 
   const StepCurrently = ({ step }: { step: number }) => {
@@ -95,6 +104,10 @@ function GeoForm({ formData, nomeInicial }: GeoFormProps) {
             updateData={updateData}
             handleBack={back}
             dataGeo={dataGeo}
+            localizacaoManual={localizacaoManual.current}
+            aoMudarLocalizacaoManual={(marcada) => {
+              localizacaoManual.current = marcada;
+            }}
           />
         );
       case Step.Contact:
