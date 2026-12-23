@@ -19,8 +19,8 @@ import {
   type Metricas,
 } from "@/services/indicadores";
 import { evasao, frequencia } from "./formato";
-import { anoDoPeriodo, nomeComAno } from "./rotuloDoPeriodo";
-import { hojeEmSaoPaulo, situacaoDoPeriodo } from "./turmasDaVisao";
+import { anoDoPeriodo, ehEncerrado, nomeComAno } from "./rotuloDoPeriodo";
+import { hojeEmSaoPaulo } from "./turmasDaVisao";
 
 /** Período encerrado: a barra fica mais clara, na mesma cor (tickets/070). */
 const OPACIDADE_ENCERRADO = 0.45;
@@ -113,8 +113,7 @@ export function ComparativoEntrePeriodos({
     ano: anoDoPeriodo(p.nome, p.inicio, p.fim),
     titulo: nomeComAno(p.nome, p.inicio, p.fim),
     emAndamento: p.emAndamento,
-    // futuro não desbota: só quem já passou do fim (e a api não diz que está em andamento)
-    encerrado: !p.emAndamento && situacaoDoPeriodo(p, hoje) === "vencido",
+    encerrado: ehEncerrado(p, hoje),
     valor: medida.valor(p.metricas),
   }));
   const temEncerrado = barras.some((b) => b.encerrado);

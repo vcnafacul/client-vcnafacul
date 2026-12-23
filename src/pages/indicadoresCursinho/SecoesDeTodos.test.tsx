@@ -59,6 +59,27 @@ afterAll(() => vi.useRealTimers());
 const montar = (d: IndicadoresDeTodos) =>
   render(<SecoesDosIndicadores dados={d} />, { wrapper: MemoryRouter });
 
+describe("Comparativo entre períodos (tickets/070)", () => {
+  const LEGENDA = "Barras mais claras: períodos encerrados.";
+
+  it("com período encerrado (2025): mostra a legenda das barras mais claras", () => {
+    montar(todos(true));
+    expect(screen.getByText(LEGENDA)).toBeInTheDocument();
+  });
+
+  it("sem período encerrado (só em andamento e futuro): sem legenda", () => {
+    const d = todos(true);
+    montar({
+      ...d,
+      comparativo: [
+        d.comparativo[1],
+        { ...d.comparativo[1], periodoId: "p3", nome: "Extensivo 2027", inicio: "2027-02-01", fim: "2027-12-10", emAndamento: false },
+      ],
+    });
+    expect(screen.queryByText(LEGENDA)).toBeNull();
+  });
+});
+
 describe("Seções na visão de todos os períodos (046)", () => {
   it("matrículas somadas, ativos só dos em andamento, comparativo e coluna Período", () => {
     montar(todos(true));
