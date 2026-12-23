@@ -42,7 +42,12 @@ function LoginForm({
 
   return (
     <div className="w-full flex justify-start items-center flex-col mx-auto">
-      <div className="mt-20 max-w-[500px] flex flex-col items-center">
+      {/*
+        Mesma largura do "Entrar com Google" e dos links abaixo (max-w-[500px]
+        com px-4): sem `w-full`, a coluna encolhia até o conteúdo e os campos
+        ficavam mais estreitos que o resto.
+      */}
+      <div className="mt-20 flex w-full max-w-[500px] flex-col items-center px-4">
         <h1 className="text-h1 text-foreground mb-6 text-center">{title}</h1>
         <p className="text-body text-foreground text-center my-5">
           {subtitle}
