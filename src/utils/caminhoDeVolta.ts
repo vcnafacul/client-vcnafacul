@@ -39,7 +39,8 @@ export function loginComVolta(
 /** O `?aviso=` do login, se for um dos conhecidos. */
 export function avisoDoLogin(search: string): AvisoDoLogin | null {
   const aviso = new URLSearchParams(search).get("aviso");
-  return aviso && Object.hasOwn(AVISOS_DO_LOGIN, aviso) ? (aviso as AvisoDoLogin) : null;
+  // Comparação direta: `Object.hasOwn` não existe no Safari < 15.4 (alvo do build)
+  return aviso === "entrar" || aviso === "sessao" ? aviso : null;
 }
 
 /**

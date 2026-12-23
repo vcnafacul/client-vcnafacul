@@ -55,11 +55,11 @@ function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
             setIsAuthenticated(true);
           } catch (error) {
             console.error("Erro ao renovar token:", error);
-            // Falha ao renovar, faz logout
-            await encerrarSessaoQueNaoRenovou(error);
+            // Falha ao renovar, faz logout; revogar no servidor não segura a tela
             setSessaoCaiu(true);
             logout();
             setIsAuthenticated(false);
+            void encerrarSessaoQueNaoRenovou(error);
           } finally {
             setIsRefreshing(false);
           }

@@ -14,6 +14,8 @@ export async function logoutService(): Promise<LogoutResponse> {
     const response = await fetch(logoutUrl, {
       method: "POST",
       credentials: "include", // ✅ Envia cookie automaticamente
+      // Termina mesmo se a página for trocada logo depois (window.location.href)
+      keepalive: true,
     });
 
     if (!response.ok) {
@@ -58,6 +60,9 @@ export async function logoutAllService(
 }
 
 
+/** Quanto a ida para o login espera o /logout (mesmo limite do push ao sair). */
+export const LIMITE_DO_LOGOUT_MS = 2000;
+
 /**
  * A renovação falhou e a pessoa vai para o login (tickets/070-06): se o servidor
  * não recusou a sessão (rede, 5xx, 429), o cookie ainda vale — revoga, senão quem
@@ -67,7 +72,12 @@ export async function logoutAllService(
 export async function encerrarSessaoQueNaoRenovou(erro: unknown): Promise<void> {
   if (servidorRecusouASessao(erro)) return;
   try {
-    await logoutService();
+    // Espera no máximo LIMITE_DO_LOGOUT_MS: api travada não segura a ida para o login
+    // (o keepalive deixa o /logout terminar depois da navegação)
+    await Promise.race([
+      logoutService(),
+      new Promise((r) => setTimeout(r, LIMITE_DO_LOGOUT_MS)),
+    ]);
   } catch (falha) {
     // Revogar é o melhor esforço: nunca impede deslogar e ir para o login
     console.error("Erro ao encerrar a sessão no servidor:", falha);

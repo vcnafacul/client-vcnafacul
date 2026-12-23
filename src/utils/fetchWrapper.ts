@@ -19,12 +19,14 @@ import { tokenIsExpired } from "./tokenIsExpired";
  * para o /logoff → home.
  */
 async function sessaoCaiu(erro: unknown) {
+  // Desloga antes de revogar: sem o token velho no store, as requisições que
+  // chegam enquanto o /logout responde não tentam renovar de novo
+  useAuthStore.getState().logout();
   try {
     await encerrarSessaoQueNaoRenovou(erro);
   } catch {
-    // Revogar é o melhor esforço: deslogar e ir para o login acontecem sempre
+    // Revogar é o melhor esforço: ir para o login acontece sempre
   }
-  useAuthStore.getState().logout();
   const { pathname, search } = window.location;
   if (ehTelaComLogin(pathname)) {
     window.location.href = loginComVolta(LOGIN_PATH, pathname + search, "sessao");

@@ -55,6 +55,10 @@ describe("fetchWrapper — 401", () => {
     expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
     // o servidor decide se ainda precisa revogar (070-06, precheck 02)
     expect(encerrarSessaoQueNaoRenovou).toHaveBeenCalledWith(expect.any(Error));
+    // desloga antes de revogar: sem token velho no store enquanto o /logout responde
+    expect(logout.mock.invocationCallOrder[0]).toBeLessThan(
+      encerrarSessaoQueNaoRenovou.mock.invocationCallOrder[0],
+    );
   });
 
   it("token já vencido antes da requisição e a renovação falha: nem chama a api, vai para o login", async () => {
