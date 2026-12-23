@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { LOGOFF_PATH } from "../routes/path";
+import { LOGIN_PATH } from "../routes/path";
+import { encerrarSessaoQueNaoRenovou } from "../services/auth/logout";
 import { refreshToken } from "../services/auth/refresh";
 import { useAuthStore } from "../store/auth";
 import { decoderUser } from "./decodedUser";
@@ -7,7 +8,30 @@ import {
   buildFrontendErrorPayload,
   sendFrontendError,
 } from "./sendFrontendError";
+import { ehTelaComLogin, loginComVolta } from "./caminhoDeVolta";
 import { tokenIsExpired } from "./tokenIsExpired";
+
+/**
+ * A sessão caiu no meio do uso (o refresh falhou): encerra no servidor se
+ * preciso e desloga (tickets/070-06). Numa tela com login, vai para o login com
+ * volta para ela; numa página pública (home, cursinho, inscrição — o sino do
+ * cabeçalho chama a api), a pessoa fica onde está, agora sem login. Antes ia
+ * para o /logoff → home.
+ */
+async function sessaoCaiu(erro: unknown) {
+  // Desloga antes de revogar: sem o token velho no store, as requisições que
+  // chegam enquanto o /logout responde não tentam renovar de novo
+  useAuthStore.getState().logout();
+  try {
+    await encerrarSessaoQueNaoRenovou(erro);
+  } catch {
+    // Revogar é o melhor esforço: ir para o login acontece sempre
+  }
+  const { pathname, search } = window.location;
+  if (ehTelaComLogin(pathname)) {
+    window.location.href = loginComVolta(LOGIN_PATH, pathname + search, "sessao");
+  }
+}
 
 /** Retorna true se o erro é um AbortError (request cancelado intencionalmente). */
 function isAbortError(err: unknown): boolean {
@@ -163,8 +187,7 @@ const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
       isRefreshing = false;
       processQueue(error as Error, null);
 
-      useAuthStore.getState().logout();
-      window.location.href = LOGOFF_PATH;
+      await sessaoCaiu(error);
       throw error;
     }
   }
@@ -224,8 +247,7 @@ const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
       isRefreshing = false;
       processQueue(error as Error, null);
 
-      useAuthStore.getState().logout();
-      window.location.href = LOGOFF_PATH;
+      await sessaoCaiu(error);
 
       throw error;
     }

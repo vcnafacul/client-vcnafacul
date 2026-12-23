@@ -1,10 +1,12 @@
 import { DateTime } from "luxon";
-import React, { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { encerrarSessaoQueNaoRenovou } from "../services/auth/logout";
 import { refreshToken } from "../services/auth/refresh";
 import { useAuthStore } from "../store/auth";
 import { jwtDecoded } from "../utils/jwt";
-import { HOME_PATH } from "./path";
+import { loginComVolta } from "../utils/caminhoDeVolta";
+import { LOGIN_PATH } from "./path";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -15,11 +17,18 @@ function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
   const { data, doAuth, logout } = useAuthStore();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(true);
+  // Sessão que existia e caiu (venceu e não renovou) × nunca entrou
+  const [sessaoCaiu, setSessaoCaiu] = useState(false);
+  const { pathname, search } = useLocation();
+  // O token sumir depois de existir (o fetchWrapper deslogou) também é sessão que caiu
+  const teveSessao = useRef(false);
+  if (data.token) teveSessao.current = true;
 
   useEffect(() => {
     const checkAndRefreshToken = async () => {
       // Sem token, não autenticado
       if (!data.token) {
+        if (teveSessao.current) setSessaoCaiu(true);
         setIsAuthenticated(false);
         return;
       }
@@ -46,15 +55,18 @@ function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
             setIsAuthenticated(true);
           } catch (error) {
             console.error("Erro ao renovar token:", error);
-            // Falha ao renovar, faz logout
+            // Falha ao renovar, faz logout; revogar no servidor não segura a tela
+            setSessaoCaiu(true);
             logout();
             setIsAuthenticated(false);
+            void encerrarSessaoQueNaoRenovou(error);
           } finally {
             setIsRefreshing(false);
           }
         }
       } catch (error) {
         console.error("Erro ao verificar token:", error);
+        setSessaoCaiu(true);
         logout();
         setIsAuthenticated(false);
       }
@@ -68,9 +80,12 @@ function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
     return <div>Renovando sessão...</div>;
   }
 
-  // Se não está autenticado, redireciona
+  // Sem login: vai para o login e, depois de entrar, volta para este endereço (070-06)
   if (!isAuthenticated) {
-    return <Navigate to={redirectTo || HOME_PATH} replace />;
+    const destino =
+      redirectTo ||
+      loginComVolta(LOGIN_PATH, pathname + search, sessaoCaiu ? "sessao" : "entrar");
+    return <Navigate to={destino} replace />;
   }
 
   return children;

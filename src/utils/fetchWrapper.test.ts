@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LOGOFF_PATH } from "../routes/path";
 import fetchWrapper from "./fetchWrapper";
 
 const refreshToken = vi.hoisted(() => vi.fn());
 vi.mock("../services/auth/refresh", () => ({ refreshToken }));
+
+const encerrarSessaoQueNaoRenovou = vi.hoisted(() => vi.fn());
+vi.mock("../services/auth/logout", () => ({ encerrarSessaoQueNaoRenovou }));
 
 const logout = vi.hoisted(() => vi.fn());
 vi.mock("../store/auth", () => ({
@@ -15,7 +17,7 @@ const TOKEN = `x.${btoa(JSON.stringify({ exp: 4102444800 }))}.y`;
 
 describe("fetchWrapper — 401", () => {
   const fetchMock = vi.fn();
-  const location = { href: "/" };
+  const location = { href: "/", pathname: "/dashboard/turmas", search: "?p=2" };
 
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
@@ -23,7 +25,10 @@ describe("fetchWrapper — 401", () => {
     fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 401 }));
     refreshToken.mockReset().mockRejectedValue(new Error("Falha ao renovar token"));
     logout.mockReset();
+    encerrarSessaoQueNaoRenovou.mockReset().mockResolvedValue(undefined);
     location.href = "/";
+    location.pathname = "/dashboard/turmas";
+    location.search = "?p=2";
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -37,7 +42,7 @@ describe("fetchWrapper — 401", () => {
     expect(location.href).toBe("/");
   });
 
-  it("com token, renovação falhou → desloga e vai para /logoff", async () => {
+  it("com token, renovação falhou → desloga e vai para o login com volta à tela (070-06)", async () => {
     await expect(
       fetchWrapper("https://api/user/me", {
         method: "GET",
@@ -47,6 +52,55 @@ describe("fetchWrapper — 401", () => {
 
     expect(refreshToken).toHaveBeenCalledTimes(1);
     expect(logout).toHaveBeenCalledTimes(1);
-    expect(location.href).toBe(LOGOFF_PATH);
+    expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
+    // o servidor decide se ainda precisa revogar (070-06, precheck 02)
+    expect(encerrarSessaoQueNaoRenovou).toHaveBeenCalledWith(expect.any(Error));
+    // desloga antes de revogar: sem token velho no store enquanto o /logout responde
+    expect(logout.mock.invocationCallOrder[0]).toBeLessThan(
+      encerrarSessaoQueNaoRenovou.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("token já vencido antes da requisição e a renovação falha: nem chama a api, vai para o login", async () => {
+    const VENCIDO = `x.${btoa(JSON.stringify({ exp: 1000000000 }))}.y`;
+    await expect(
+      fetchWrapper("https://api/user/me", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${VENCIDO}` },
+      }),
+    ).rejects.toThrow("Falha ao renovar token");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(encerrarSessaoQueNaoRenovou).toHaveBeenCalledTimes(1);
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
+  });
+
+  it.each(["/", "/cursinho/inscricao/abc", "/login"])(
+    "a sessão cai na página pública %s: só desloga, a pessoa fica onde está",
+    async (pathname) => {
+      location.pathname = pathname;
+      location.search = "";
+      await expect(
+        fetchWrapper("https://api/notificacoes", {
+          method: "GET",
+          headers: { Authorization: `Bearer ${TOKEN}` },
+        }),
+      ).rejects.toThrow("Falha ao renovar token");
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(location.href).toBe("/");
+    },
+  );
+
+  it("⚠️ encerrar a sessão no servidor falhar não impede deslogar e ir para o login", async () => {
+    encerrarSessaoQueNaoRenovou.mockRejectedValue(new SyntaxError("Unexpected token <"));
+    await expect(
+      fetchWrapper("https://api/user/me", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${TOKEN}` },
+      }),
+    ).rejects.toThrow();
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
   });
 });

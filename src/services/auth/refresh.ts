@@ -17,9 +17,21 @@ export async function refreshToken(): Promise<RefreshTokenResponse> {
   });
 
   if (!response.ok) {
-    throw new Error("Falha ao renovar token");
+    // O status diz se o servidor recusou a sessão (401/403) ou só falhou (5xx, 429)
+    throw Object.assign(new Error("Falha ao renovar token"), {
+      status: response.status,
+    });
   }
 
   return response.json();
 }
 
+
+/**
+ * O servidor recusou o refresh token (401/403): a sessão já acabou lá. Erro de
+ * rede, 5xx ou 429 não dizem isso — o cookie pode continuar valendo.
+ */
+export function servidorRecusouASessao(erro: unknown): boolean {
+  const status = (erro as { status?: number } | null)?.status;
+  return status === 401 || status === 403;
+}

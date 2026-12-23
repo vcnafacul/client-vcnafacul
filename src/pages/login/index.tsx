@@ -3,7 +3,12 @@ import "../../styles/graphism.css";
 
 import EntrarComGoogle from "@/components/molecules/entrarComGoogle";
 import { Button } from "@/components/ui/button";
-import { caminhoDeVolta, comVoltar } from "@/utils/caminhoDeVolta";
+import {
+  AVISOS_DO_LOGIN,
+  avisoDoLogin,
+  caminhoDeVolta,
+  comVoltar,
+} from "@/utils/caminhoDeVolta";
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "@/lib/toast";
@@ -30,6 +35,14 @@ function Login() {
   const erroDoGoogle = new URLSearchParams(search).get("erro");
   // Quem veio de um fluxo (ex.: a inscrição) volta para ele depois de entrar (065-01)
   const voltar = caminhoDeVolta(search);
+  // Veio de uma tela com login (ou a sessão caiu): diz por que está aqui (070-06)
+  const aviso = avisoDoLogin(search);
+
+  useEffect(() => {
+    if (aviso && !token) {
+      toast.info(AVISOS_DO_LOGIN[aviso], { toastId: `login-${aviso}` });
+    }
+  }, [aviso, token]);
 
   useEffect(() => {
     if (erroDoGoogle) {
@@ -63,7 +76,13 @@ function Login() {
             <Link
               // Sem cadastro e vindo de um fluxo: o cadastro é o do próprio fluxo
               // (o da inscrição já vincula a pessoa a ela), não o cadastro comum.
-              to={link === REGISTER_PATH ? (voltar ?? link) : comVoltar(link, voltar)}
+              // Com ?aviso= veio de uma tela com login (070-06): cadastro comum,
+              // senão o link volta para a tela, que manda de novo para o login.
+              to={
+                link === REGISTER_PATH
+                  ? aviso ? link : (voltar ?? link)
+                  : comVoltar(link, voltar)
+              }
             >
               {label}
             </Link>
