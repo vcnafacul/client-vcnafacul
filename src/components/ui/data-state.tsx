@@ -15,18 +15,40 @@ export interface EmptyStateProps {
   /** Por exemplo "Limpar filtros" ou "Nova prova". */
   action?: React.ReactNode
   className?: string
+  /**
+   * Tag do título. `h1` é o estado que ocupa a página inteira (ex.: 404): título,
+   * ícone e dica maiores. Nas listas fica o `p` de sempre.
+   */
+  titleAs?: "p" | "h1" | "h2" | "h3"
 }
 
 /** O que falta + por quê + uma ação (§6). */
-function EmptyState({ icon: Icon = Inbox, title, hint, action, className }: EmptyStateProps) {
+function EmptyState({
+  icon: Icon = Inbox,
+  title,
+  hint,
+  action,
+  className,
+  titleAs: Title = "p",
+}: EmptyStateProps) {
+  const pagina = Title === "h1"
   return (
     <div
       data-slot="empty-state"
       className={cn("flex flex-col items-center gap-2 px-4 py-10 text-center", className)}
     >
-      <Icon aria-hidden="true" className="size-8 text-muted-foreground" />
-      <p className="text-h4 text-foreground">{title}</p>
-      {hint ? <p className="text-body-sm text-muted-foreground">{hint}</p> : null}
+      <Icon
+        aria-hidden="true"
+        className={cn("text-muted-foreground", pagina ? "size-12" : "size-8")}
+      />
+      <Title className={cn("text-foreground", pagina ? "text-h2 font-bold" : "text-h4")}>
+        {title}
+      </Title>
+      {hint ? (
+        <p className={cn("text-muted-foreground", pagina ? "text-body" : "text-body-sm")}>
+          {hint}
+        </p>
+      ) : null}
       {action ? <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div> : null}
     </div>
   )

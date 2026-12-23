@@ -12,6 +12,7 @@ import RichTextRenderer from "@/components/atoms/richTextRenderer/RichTextRender
 import { ImpactCard } from "@/components/molecules/impactCard";
 import { Section } from "@/components/templates/homeSection/Section";
 import { VolunteersSection } from "@/pages/homeV2/sections/VolunteersSection";
+import PaginaNaoEncontrada from "@/pages/paginaNaoEncontrada";
 import {
   getLinksInternos,
   getPaginaPublica,
@@ -101,16 +102,7 @@ export default function PaginaCursinhoPublica() {
 
   if (pagina === null) {
     return (
-      <BaseTemplate solid position="relative">
-        <div className="max-w-xl mx-auto px-6 py-24 text-center">
-          <h1 className="text-h1 font-extrabold text-foreground mb-3">
-            Página não encontrada
-          </h1>
-          <p className="text-muted-foreground">
-            Este endereço não existe ou a página do cursinho não está ativa.
-          </p>
-        </div>
-      </BaseTemplate>
+      <PaginaNaoEncontrada dica="Este endereço não existe ou a página do cursinho não está ativa." />
     );
   }
 

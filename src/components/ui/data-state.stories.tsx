@@ -24,6 +24,15 @@ export const EmptyWithAction: Story = {
     action: <Button variant="outline">Limpar filtros</Button>,
   },
 }
+export const EmptyPage: Story = {
+  args: {
+    icon: SearchX,
+    titleAs: "h1",
+    title: "Página não encontrada",
+    hint: "O endereço pode estar errado ou a página não existe mais.",
+    action: <Button>Ir para a página inicial</Button>,
+  },
+}
 export const Error: Story = {
   render: () => <ErrorState onRetry={() => {}} />,
 }

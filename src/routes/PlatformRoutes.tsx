@@ -7,6 +7,7 @@ import ConviteColaborador from "@/pages/conviteColaborador";
 import ManagerCollaborator from "@/pages/managerCollaborator";
 import PaginaCursinhoEdicao from "@/pages/paginaCursinhoEdicao";
 import PaginaCursinhoPublica from "@/pages/paginaCursinhoPublica";
+import PaginaNaoEncontrada from "@/pages/paginaNaoEncontrada";
 import { PartnerClass } from "@/pages/partnerClass";
 import { PartnerClassWithStudents } from "@/pages/partnerClassWithStudents";
 import PartnerPrepForm from "@/pages/partnerPrepForm";
@@ -29,7 +30,7 @@ import EssayReviewList from "../pages/essayReviewList";
 import EssayReviewDetail from "../pages/essayReviewDetail";
 import EssayViewDetail from "../pages/essayViewDetail";
 import ReviewSingle from "../pages/essayViewDetail/ReviewSingle";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import DashTemplate from "../components/templates/dashTemplate";
 import { Roles } from "../enums/roles/roles";
 import Account from "../pages/account";
@@ -615,10 +616,11 @@ export function PlatformRoutes() {
           }
         />
       )}
-      <Route
-        path="*"
-        element={<Navigate to={data.token ? DASH : HOME_PATH} replace />}
-      />
+      {/* Endereço que não existe: 404 no lugar, sem trocar a URL (tickets/070).
+          Dentro do BaseRoutes porque o BaseTemplate lê o cabeçalho e o rodapé dele. */}
+      <Route element={<BaseRoutes />}>
+        <Route path="*" element={<PaginaNaoEncontrada />} />
+      </Route>
     </Routes>
   );
 }
