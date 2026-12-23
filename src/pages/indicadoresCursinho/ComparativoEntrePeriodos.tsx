@@ -3,6 +3,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -18,6 +19,50 @@ import {
   type Metricas,
 } from "@/services/indicadores";
 import { evasao, frequencia } from "./formato";
+import { anoDoPeriodo, ehEncerrado, nomeComAno } from "./rotuloDoPeriodo";
+import { hojeEmSaoPaulo } from "./turmasDaVisao";
+
+/** Período encerrado: a barra fica mais clara, na mesma cor (tickets/070). */
+const OPACIDADE_ENCERRADO = 0.45;
+
+type Barra = {
+  nome: string;
+  ano: string | null;
+  /** Nome com o ano, para o tooltip. */
+  titulo: string;
+  emAndamento: boolean;
+  encerrado: boolean;
+  valor: number | null;
+};
+
+/** Eixo em duas linhas: o nome (cortado) e o ano embaixo, que nunca é cortado. */
+function TickDoPeriodo({
+  x,
+  y,
+  payload,
+  barras,
+}: {
+  x?: number;
+  y?: number;
+  payload?: { index: number };
+  barras: Barra[];
+}) {
+  const b = payload ? barras[payload.index] : undefined;
+  if (!b) return null;
+  const nome = b.nome.length > 14 ? `${b.nome.slice(0, 13)}…` : b.nome;
+  return (
+    <text x={x} y={y} textAnchor="middle" fill={chartColors.axis} fontSize={12}>
+      <tspan x={x} dy="0.71em">
+        {nome}
+      </tspan>
+      {b.ano && (
+        <tspan x={x} dy="1.2em">
+          {b.ano}
+        </tspan>
+      )}
+    </text>
+  );
+}
 
 interface Medida {
   chave: string;
@@ -62,11 +107,17 @@ export function ComparativoEntrePeriodos({
 }) {
   const [chave, setChave] = useState(MEDIDAS[0].chave);
   const medida = MEDIDAS.find((m) => m.chave === chave) ?? MEDIDAS[0];
-  const barras = comparativo.map((p) => ({
+  const hoje = hojeEmSaoPaulo();
+  const barras: Barra[] = comparativo.map((p) => ({
     nome: p.nome,
+    ano: anoDoPeriodo(p.nome, p.inicio, p.fim),
+    titulo: nomeComAno(p.nome, p.inicio, p.fim),
     emAndamento: p.emAndamento,
+    encerrado: ehEncerrado(p, hoje),
     valor: medida.valor(p.metricas),
   }));
+  const temEncerrado = barras.some((b) => b.encerrado);
+  const comAno = barras.some((b) => b.ano);
   const fmt = (v: number) =>
     medida.porcentagem ? `${v.toLocaleString("pt-BR")}%` : String(v);
 
@@ -86,66 +137,82 @@ export function ComparativoEntrePeriodos({
       {comparativo.length === 0 ? (
         <EmptyState>Nenhum período letivo cadastrado.</EmptyState>
       ) : (
-        <div className="h-[240px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={barras}
-              margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
-            >
-              <CartesianGrid vertical={false} stroke={chartColors.grid} />
-              <XAxis
-                dataKey="nome"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: chartColors.axis, fontSize: 12 }}
-                tickMargin={8}
-                interval={0}
-                tickFormatter={(n: string) =>
-                  n.length > 14 ? `${n.slice(0, 13)}…` : n
-                }
-              />
-              <YAxis
-                allowDecimals={false}
-                tickFormatter={(v) => fmt(v)}
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: chartColors.axis, fontSize: 12 }}
-              />
-              <Tooltip
-                cursor={{ fill: chartColors.grid, opacity: 0.4 }}
-                content={({ active, payload }) => {
-                  const b = payload?.[0]?.payload as
-                    | (typeof barras)[number]
-                    | undefined;
-                  if (!active || !b) return null;
-                  return (
-                    <ChartTooltip
-                      title={b.nome + (b.emAndamento ? " · em andamento" : "")}
-                    >
-                      {b.valor === null ? (
-                        "sem dados"
-                      ) : (
-                        <>
-                          <strong className="tabular-nums lining-nums">
-                            {fmt(b.valor)}
-                          </strong>{" "}
-                          {medida.legenda}
-                        </>
-                      )}
-                    </ChartTooltip>
-                  );
-                }}
-              />
-              <Bar
-                dataKey="valor"
-                fill={chartColors.primary}
-                radius={[4, 4, 0, 0]}
-                maxBarSize={56}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <>
+          <div className={comAno ? "h-[256px] w-full" : "h-[240px] w-full"}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={barras}
+                margin={{ top: 8, right: 8, left: -16, bottom: comAno ? 8 : 0 }}
+              >
+                <CartesianGrid vertical={false} stroke={chartColors.grid} />
+                <XAxis
+                  dataKey="nome"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={<TickDoPeriodo barras={barras} />}
+                  tickMargin={8}
+                  interval={0}
+                  height={comAno ? 44 : 30}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tickFormatter={(v) => fmt(v)}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: chartColors.axis, fontSize: 12 }}
+                />
+                <Tooltip
+                  cursor={{ fill: chartColors.grid, opacity: 0.4 }}
+                  content={({ active, payload }) => {
+                    const b = payload?.[0]?.payload as
+                      | Barra
+                      | undefined;
+                    if (!active || !b) return null;
+                    return (
+                      <ChartTooltip
+                        title={
+                          b.titulo +
+                          (b.emAndamento ? " · em andamento" : "") +
+                          (b.encerrado ? " · encerrado" : "")
+                        }
+                      >
+                        {b.valor === null ? (
+                          "sem dados"
+                        ) : (
+                          <>
+                            <strong className="tabular-nums lining-nums">
+                              {fmt(b.valor)}
+                            </strong>{" "}
+                            {medida.legenda}
+                          </>
+                        )}
+                      </ChartTooltip>
+                    );
+                  }}
+                />
+                <Bar
+                  dataKey="valor"
+                  fill={chartColors.primary}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={56}
+                  isAnimationActive={false}
+                >
+                  {barras.map((b, i) => (
+                    <Cell
+                      key={i}
+                      fillOpacity={b.encerrado ? OPACIDADE_ENCERRADO : 1}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          {temEncerrado && (
+            <p className="mt-2 text-caption text-muted-foreground">
+              Barras mais claras: períodos encerrados.
+            </p>
+          )}
+        </>
       )}
     </Panel>
   );
