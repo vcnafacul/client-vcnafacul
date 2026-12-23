@@ -23,6 +23,7 @@ import { Marker, useMap, useMapEvents } from "react-leaflet";
 
 import { stateOptions } from "@/pages/register/data";
 import { fetchAddressByCep } from "@/services/geolocation/fetchAddressByCep";
+import { useCepDoMapa } from "@/hooks/useCepDoMapa";
 import {
   AddressResponse,
   getCepByLatAndLon,
@@ -57,7 +58,6 @@ function ModalEditDashGeo({
   ]);
   const [geo, setGeo] = useState<Geolocation>({ type: type } as Geolocation);
   const [useCep, setUseCep] = useState<boolean>(false);
-  const [clicked, setClicked] = useState<boolean>(false);
 
   const schema = yup.object().shape({
     name: yup.string().required("Nome é obrigatório"),
@@ -108,7 +108,7 @@ function ModalEditDashGeo({
   } = useAuthStore();
 
   // Ao digitar cep
-  const setAddressFromCep = (data: any) => {
+  const setAddressFromCep = (data: any, cep: string) => {
     const street = data.street || "";
     const neighborhood = data.neighborhood || "";
     const city = data.city || "";
@@ -142,16 +142,19 @@ function ModalEditDashGeo({
     setGeo(newGeo);
   };
 
-  useEffect(() => {
-    if (!clicked && cep && cep.length === 8) {
-      fetchAddressByCep(cep)
-        .then((data) => setAddressFromCep(data))
+  // Só o CEP digitado busca o endereço (e, sem localização manual, move o pin):
+  // o do clique no mapa e o da busca do Google não (useCepDoMapa).
+  const { marcarCepConhecido, novaConsultaDoMapa } = useCepDoMapa(
+    cep,
+    undefined,
+    (digitado, ehAtual) => {
+      fetchAddressByCep(digitado)
+        .then((data) => ehAtual() && setAddressFromCep(data, digitado))
         .catch((err) => {
           toast.error(err.message || "Erro ao buscar endereço pelo CEP.");
         });
-    }
-    setClicked(false);
-  }, [cep]);
+    },
+  );
 
   const setAddressFromMap = (data: AddressResponse) => {
     const cep = data.address.postcode.replace("-", "") || "";
@@ -181,12 +184,15 @@ function ModalEditDashGeo({
   const MapEvents = () => {
     useMapEvents({
       click: (e) => {
-        setClicked(true);
         const { lat, lng } = e.latlng;
         setSelectedPosition([lat, lng]);
+        // Mesmo com a localização manual, o clique descarta a busca de CEP pendente.
+        const ehAtual = novaConsultaDoMapa();
         if (!useCep) {
           getCepByLatAndLon(lat, lng)
             .then((res) => {
+              if (!ehAtual()) return;
+              marcarCepConhecido(res.address.postcode?.replace("-", "") || "");
               setAddressFromMap(res);
             })
             .catch((error) => {
@@ -301,6 +307,8 @@ function ModalEditDashGeo({
       };
 
       put("name", placeDetails.name);
+      // o ponto do Google é mais preciso que o centro do CEP: não mover o pin
+      if (placeDetails.cep) marcarCepConhecido(placeDetails.cep);
       put("cep", placeDetails.cep);
       put("street", placeDetails.street);
       put("number", placeDetails.number);

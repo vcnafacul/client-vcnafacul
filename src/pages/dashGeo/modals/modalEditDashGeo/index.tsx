@@ -39,6 +39,7 @@ import { PrepCourseInfo } from "./Fields/prepCourseInfo";
 import { Checkbox } from "@/components/ui/checkbox";
 import { stateOptions } from "@/pages/register/data";
 import { fetchAddressByCep } from "@/services/geolocation/fetchAddressByCep";
+import { useCepDoMapa } from "@/hooks/useCepDoMapa";
 import {
   AddressResponse,
   getCepByLatAndLon,
@@ -99,7 +100,6 @@ function ModalEditDashGeo({
   const [modified, setModified] = useState<boolean>(false);
   const [comeBack, setComeback] = useState<boolean>(false);
   const [useCep, setUseCep] = useState<boolean>(false);
-  const [clicked, setClicked] = useState<boolean>(false);
   const [geo, setGeo] = useState<Geolocation>(rawGeo);
 
   const schema = yup.object().shape({
@@ -178,6 +178,20 @@ function ModalEditDashGeo({
     resolver: yupResolver(schema),
   });
   const cep = watch("cep");
+
+  // Abrir a edição recarrega o CEP salvo: isso não é "digitar" e não move o pin
+  // (antes ia para o centro do CEP e salvar qualquer campo gravava o ponto errado).
+  const { marcarCepConhecido, novaConsultaDoMapa } = useCepDoMapa(
+    cep,
+    rawGeo.cep,
+    (digitado, ehAtual) => {
+      fetchAddressByCep(digitado)
+        .then((data) => ehAtual() && setAddressFromCep(data, digitado))
+        .catch((err) => {
+          toast.error(err.message || "Erro ao buscar endereço pelo CEP.");
+        });
+    },
+  );
 
   const {
     data: { token },
@@ -313,13 +327,16 @@ function ModalEditDashGeo({
   const MapEvents = () => {
     useMapEvents({
       click: (e) => {
-        setClicked(true);
         const { lat, lng } = e.latlng;
         setSelectedPosition([lat, lng]);
+        // Mesmo com a localização manual, o clique descarta a busca de CEP pendente.
+        const ehAtual = novaConsultaDoMapa();
 
         if (!useCep) {
           getCepByLatAndLon(lat, lng)
             .then((res) => {
+              if (!ehAtual()) return;
+              marcarCepConhecido(res.address.postcode?.replace("-", "") || "");
               setAddressFromMap(res);
             })
             .catch((error) => {
@@ -381,7 +398,7 @@ function ModalEditDashGeo({
     );
   };
 
-  const setAddressFromCep = (data: any) => {
+  const setAddressFromCep = (data: any, cep: string) => {
     const street = data.street || "";
     const neighborhood = data.neighborhood || "";
     const city = data.city || "";
@@ -438,6 +455,8 @@ function ModalEditDashGeo({
               variant="destructive"
               onClick={() => {
                 reset();
+                // o CEP salvo volta sem a pessoa digitar: não mover o pin
+                marcarCepConhecido(rawGeo.cep);
                 setComeback(false);
                 setModified(false);
                 setEditing(false);
@@ -519,16 +538,6 @@ function ModalEditDashGeo({
     }
   }, [geo, setValue]);
 
-  useEffect(() => {
-    if (!clicked && cep && cep.length === 8) {
-      fetchAddressByCep(cep)
-        .then((data) => setAddressFromCep(data))
-        .catch((err) => {
-          toast.error(err.message || "Erro ao buscar endereço pelo CEP.");
-        });
-    }
-    setClicked(false);
-  }, [cep]);
 
   return (
     <div>
