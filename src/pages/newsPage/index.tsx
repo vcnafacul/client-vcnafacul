@@ -86,7 +86,9 @@ function NewsPage() {
     <BaseTemplate solid headerShadow>
       <div className="relative pt-6 sm:pt-8 pb-12 sm:pb-16 min-h-[1000px]">
         <div className="container mx-auto px-3 sm:px-4">
-          <div className="flex flex-col lg:flex-row gap-8 items-start">
+          {/* items-start só no lg: empilhado, a coluna precisa esticar até a largura da tela,
+              senão a imagem do .docx (largura fixa em pt) alarga a página */}
+          <div className="flex flex-col lg:flex-row gap-8 lg:items-start">
             {/* Left: Vertical selector */}
             <div className="w-full lg:w-72 lg:sticky lg:top-24 shrink-0 pt-4">
               <NewsSelector
