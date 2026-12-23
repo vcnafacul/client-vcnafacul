@@ -118,6 +118,14 @@ const cursinhos = [
   { id: "saojose", name: "Pré-Vestibular Comunitário São José dos Campos", logoUrl: "" },
 ];
 
+/** tickets/070 — os dois últimos simulados no mesmo dia (12/10): cada um com o seu balão. */
+const simuladosNoMesmoDia = [
+  { simuladoId: "s1", nome: "Simulado ENEM 1", em: "2026-08-10T13:00:00Z", media: 48, participantes: 61 },
+  { simuladoId: "s2", nome: "Simulado ENEM 2", em: "2026-09-14T13:00:00Z", media: 55, participantes: 58 },
+  { simuladoId: "s3", nome: "Simulado Humanas", em: "2026-10-12T13:00:00Z", media: 62, participantes: 40 },
+  { simuladoId: "s4", nome: "Simulado Exatas", em: "2026-10-12T17:00:00Z", media: 41, participantes: 37 },
+];
+
 /** tickets/070 — o caso real: dois períodos chamados só "Extensivo", de anos diferentes. */
 const tirarAno = <T,>(corpo: T): T =>
   JSON.parse(JSON.stringify(corpo).replace(/Extensivo \d{4}/g, "Extensivo"));
@@ -128,6 +136,7 @@ const rotas = (
     semAberto?: boolean;
     comFuturo?: boolean;
     nomesRepetidos?: boolean;
+    simuladosNoMesmoDia?: boolean;
   } = {},
 ): RotaFalsa[] => {
   const nomes = <T,>(corpo: T): T => (opcoes.nomesRepetidos ? tirarAno(corpo) : corpo);
@@ -157,7 +166,16 @@ const rotas = (
         ? { corpo: indicadores }
         : { corpo: nomes(todos(!opcoes.semAberto, opcoes.comFuturo)) },
   },
-  { caminho: /\/desempenho$/, resposta: { corpo: { aplicacoes: [], porTurma: [], porMes: [] } } },
+  {
+    caminho: /\/desempenho$/,
+    resposta: {
+      corpo: {
+        aplicacoes: opcoes.simuladosNoMesmoDia ? simuladosNoMesmoDia : [],
+        porTurma: [],
+        porMes: [],
+      },
+    },
+  },
   { caminho: /\/sumindo$/, resposta: { corpo: [] } },
   ];
 };
@@ -173,6 +191,7 @@ export const vitrineIndicadoresAdmin: Vitrine = {
     { slug: "com-futuro", titulo: "Todos, com período futuro", rotas: rotas({ comFuturo: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
     { slug: "nenhum-em-andamento", titulo: "Todos, fim do ano", rotas: rotas({ semAberto: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
     // tickets/070: comparativo com o ano embaixo do nome e o período encerrado mais claro
+    { slug: "simulados-no-mesmo-dia", titulo: "Simulados do cursinho: os dois últimos no mesmo dia (12/10)", rotas: rotas({ simuladosNoMesmoDia: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
     { slug: "nomes-repetidos", titulo: "Todos, dois períodos 'Extensivo' (2025 encerrado, 2026, 2027 futuro)", rotas: rotas({ comFuturo: true, nomesRepetidos: true }), render: () => <TelaDosIndicadores podeVerOutros={false} /> },
   ],
 };

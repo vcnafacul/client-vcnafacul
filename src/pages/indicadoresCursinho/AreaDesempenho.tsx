@@ -44,7 +44,13 @@ export function AreaDesempenho({
   const noRecorte = useNoRecorte();
   const pontos = (dados?.aplicacoes ?? [])
     .filter((a) => a.media !== null)
-    .map((a) => ({ ...a, rotulo: a.em ? diaCurto(a.em) : a.nome }));
+    // A chave do eixo é a posição: dois simulados no mesmo dia tinham o mesmo
+    // rótulo e o balão do último mostrava o do penúltimo (tickets/070).
+    .map((a, posicao) => ({
+      ...a,
+      posicao,
+      rotulo: a.em ? diaCurto(a.em) : a.nome,
+    }));
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -87,7 +93,9 @@ export function AreaDesempenho({
               >
                 <CartesianGrid vertical={false} stroke={chartColors.grid} />
                 <XAxis
-                  dataKey="rotulo"
+                  dataKey="posicao"
+                  type="category"
+                  tickFormatter={(i: number) => pontos[i]?.rotulo ?? ""}
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: chartColors.axis, fontSize: 12 }}
