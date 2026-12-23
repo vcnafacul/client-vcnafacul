@@ -23,7 +23,7 @@ describe("useCepDoMapa (pin do Localiza Cursinho)", () => {
     rerender({ cep: "01310100" });
     rerender({ cep: "01310100" });
     expect(aoDigitar).toHaveBeenCalledTimes(1);
-    expect(aoDigitar).toHaveBeenCalledWith("01310100");
+    expect(aoDigitar).toHaveBeenCalledWith("01310100", expect.any(Function));
   });
 
   it("CEP preenchido pelo clique no mapa não conta como digitado", () => {
@@ -39,5 +39,22 @@ describe("useCepDoMapa (pin do Localiza Cursinho)", () => {
     const segundo = result.current.novaConsultaDoMapa();
     expect(primeiro()).toBe(false);
     expect(segundo()).toBe(true);
+  });
+
+  it("clique depois de digitar: a resposta do CEP digitado é descartada", () => {
+    const { result, rerender, aoDigitar } = montar();
+    rerender({ cep: "01310100" });
+    const ehAtualDoCep = aoDigitar.mock.calls[0][1] as () => boolean;
+    expect(ehAtualDoCep()).toBe(true);
+    result.current.novaConsultaDoMapa();
+    expect(ehAtualDoCep()).toBe(false);
+  });
+
+  it("CEP digitado depois de um clique: a resposta do clique é descartada", () => {
+    const { result, rerender, aoDigitar } = montar();
+    const ehAtualDoClique = result.current.novaConsultaDoMapa();
+    rerender({ cep: "01310100" });
+    expect(aoDigitar).toHaveBeenCalledTimes(1);
+    expect(ehAtualDoClique()).toBe(false);
   });
 });

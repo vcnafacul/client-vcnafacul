@@ -108,7 +108,7 @@ function ModalEditDashGeo({
   } = useAuthStore();
 
   // Ao digitar cep
-  const setAddressFromCep = (data: any) => {
+  const setAddressFromCep = (data: any, cep: string) => {
     const street = data.street || "";
     const neighborhood = data.neighborhood || "";
     const city = data.city || "";
@@ -147,9 +147,9 @@ function ModalEditDashGeo({
   const { marcarCepConhecido, novaConsultaDoMapa } = useCepDoMapa(
     cep,
     undefined,
-    (digitado) => {
+    (digitado, ehAtual) => {
       fetchAddressByCep(digitado)
-        .then((data) => setAddressFromCep(data))
+        .then((data) => ehAtual() && setAddressFromCep(data, digitado))
         .catch((err) => {
           toast.error(err.message || "Erro ao buscar endereço pelo CEP.");
         });
@@ -186,8 +186,9 @@ function ModalEditDashGeo({
       click: (e) => {
         const { lat, lng } = e.latlng;
         setSelectedPosition([lat, lng]);
+        // Mesmo com a localização manual, o clique descarta a busca de CEP pendente.
+        const ehAtual = novaConsultaDoMapa();
         if (!useCep) {
-          const ehAtual = novaConsultaDoMapa();
           getCepByLatAndLon(lat, lng)
             .then((res) => {
               if (!ehAtual()) return;

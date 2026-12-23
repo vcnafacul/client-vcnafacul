@@ -8,11 +8,14 @@ import { useEffect, useRef } from "react";
  * digitado: o CEP que já veio carregado (voltar de etapa, abrir a edição no
  * painel) e o que o clique no mapa preencheu — antes, os dois moviam o pin para
  * o centro do CEP e a marcação da pessoa se perdia.
+ *
+ * CEP digitado e clique no mapa dividem o mesmo contador de consultas: a resposta
+ * que chega depois de uma ação mais nova (outro clique, outro CEP) é descartada.
  */
 export function useCepDoMapa(
   cep: string | undefined,
   cepInicial: string | undefined,
-  aoDigitarCep: (cep: string) => void,
+  aoDigitarCep: (cep: string, ehAtual: () => boolean) => void,
 ) {
   const cepConhecido = useRef(cepInicial ?? "");
   const consulta = useRef(0);
@@ -22,7 +25,8 @@ export function useCepDoMapa(
   useEffect(() => {
     if (!cep || cep.length !== 8 || cep === cepConhecido.current) return;
     cepConhecido.current = cep;
-    aoDigitar.current(cep);
+    const id = ++consulta.current;
+    aoDigitar.current(cep, () => id === consulta.current);
   }, [cep]);
 
   return {
@@ -32,8 +36,8 @@ export function useCepDoMapa(
     },
     /**
      * Começa uma consulta do endereço de um clique no mapa. A função devolvida diz
-     * se ela ainda é a mais nova: com dois cliques seguidos, a resposta do
-     * primeiro não pode sobrescrever o endereço do segundo.
+     * se ela ainda é a mais nova: a resposta de um clique (ou de um CEP digitado)
+     * anterior não pode sobrescrever o endereço nem mover o pin do clique novo.
      */
     novaConsultaDoMapa: () => {
       const id = ++consulta.current;

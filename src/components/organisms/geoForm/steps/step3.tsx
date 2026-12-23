@@ -135,8 +135,10 @@ function Step3Geo({
   const { marcarCepConhecido, novaConsultaDoMapa } = useCepDoMapa(
     cep,
     dataGeo?.cep,
-    (digitado) => {
-      fetchAddressByCep(digitado).then((data) => data && setAddressFromCep(data));
+    (digitado, ehAtual) => {
+      fetchAddressByCep(digitado).then(
+        (data) => data && ehAtual() && setAddressFromCep(data),
+      );
     },
   );
 
@@ -145,9 +147,10 @@ function Step3Geo({
       click: (e) => {
         const { lat, lng } = e.latlng;
         setSelectedPosition([lat, lng]);
+        // Mesmo com a localização manual, o clique descarta a busca de CEP pendente.
+        const ehAtual = novaConsultaDoMapa();
 
         if (!useCep) {
-          const ehAtual = novaConsultaDoMapa();
           getCepByLatAndLon(lat, lng)
             .then((res) => {
               if (!ehAtual()) return;

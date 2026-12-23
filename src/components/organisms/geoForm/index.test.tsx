@@ -7,10 +7,28 @@ const { createGeolocation, etapa } = vi.hoisted(() => {
   // Cada etapa vira um dublê: mostra o título e o que já foi preenchido, e tem os botões com o campo dela.
   const etapa =
     (campo: string) =>
-    ({ title, updateData, handleBack, dataGeo, reset }: any) => (
+    ({
+      title,
+      updateData,
+      handleBack,
+      dataGeo,
+      reset,
+      localizacaoManual,
+      aoMudarLocalizacaoManual,
+    }: any) => (
       <div>
         <h1>{title}</h1>
         <pre data-testid="dados">{JSON.stringify(dataGeo ?? {})}</pre>
+        {aoMudarLocalizacaoManual && (
+          <label>
+            <input
+              type="checkbox"
+              defaultChecked={!!localizacaoManual}
+              onChange={(e) => aoMudarLocalizacaoManual(e.target.checked)}
+            />
+            manual
+          </label>
+        )}
         {updateData && (
           <button onClick={() => updateData({ [campo]: `${campo}-ok` })}>
             avançar
@@ -114,5 +132,21 @@ describe("GeoForm — Dados Pessoais por último (card 11)", () => {
     fireEvent.click(screen.getByText("novo"));
     expect(titulo()).toBe("Dados do Cursinho");
     expect(dados()).toEqual({});
+  });
+
+  it("a caixa de localização manual continua marcada ao avançar e voltar; 'novo' desmarca", async () => {
+    render(<GeoForm formData={formData} />);
+    avancar(); // Endereço
+    fireEvent.click(screen.getByLabelText("manual"));
+    avancar(); // Contatos
+    fireEvent.click(screen.getByText("voltar"));
+    expect(titulo()).toBe("Endereço");
+    expect(screen.getByLabelText("manual")).toBeChecked();
+
+    for (let i = 0; i < 4; i++) avancar();
+    await waitFor(() => expect(titulo()).toBe("Sucesso"));
+    fireEvent.click(screen.getByText("novo"));
+    avancar(); // Endereço
+    expect(screen.getByLabelText("manual")).not.toBeChecked();
   });
 });
