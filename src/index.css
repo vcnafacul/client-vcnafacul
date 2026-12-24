@@ -10,6 +10,24 @@
   html:has([role="dialog"][data-state="open"]) {
     scroll-behavior: auto;
   }
+}
+
+/*
+  Trava de rolagem do Radix (Select, Dialog, Popover modal): o react-remove-scroll põe
+  `overflow: hidden` no body. Aqui quem rola é o html (o `overflow-x: hidden` do normalize.css
+  o torna o elemento de rolagem) e o body tem a altura da tela (o `h-screen` do App.tsx), com o
+  conteúdo transbordando. Com o body cortando o transbordo, a página encolhe para a altura da
+  tela e a rolagem volta ao topo — abrir um select no fim do formulário jogava a pessoa para cima.
+  A trava passa para o html, que guarda a posição; o body não corta nada.
+  `html body[...]` ganha do `body[data-scroll-locked]` injetado em tempo de execução.
+*/
+html:has(body[data-scroll-locked]) {
+  overflow: hidden;
+}
+html body[data-scroll-locked] {
+  overflow: visible !important;
+}
+@layer base {
   #about-us,
   #map,
   #supporters {
