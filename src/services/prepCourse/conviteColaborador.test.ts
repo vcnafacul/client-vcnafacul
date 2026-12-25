@@ -15,7 +15,24 @@ const resposta = (status: number, corpo: unknown = {}) =>
 
 beforeEach(() => mockedFetch.mockReset());
 
+const dados = {
+  firstName: "Ana",
+  lastName: "Souza",
+  useSocialName: false,
+  phone: "11988880000",
+};
+
 describe("conviteColaborador (convite 04)", () => {
+  it("a lista de erros da validação vira uma frase só", async () => {
+    mockedFetch.mockResolvedValue(
+      resposta(400, { message: ["dados.Informe o nome", "dados.Informe o telefone"] }),
+    );
+
+    await expect(aceitarConvite("t", "l", dados)).rejects.toThrow(
+      "dados.Informe o nome. dados.Informe o telefone",
+    );
+  });
+
   it("por-token é público — sem Authorization", async () => {
     mockedFetch.mockResolvedValue(resposta(200, { funcoes: ["Professor"] }));
 
@@ -30,14 +47,17 @@ describe("conviteColaborador (convite 04)", () => {
     // O token do convite não autentica nada (card 01).
     mockedFetch.mockResolvedValue(resposta(201));
 
-    await aceitarConvite("do-convite", "do-login");
+    await aceitarConvite("do-convite", "do-login", dados);
 
     const [url, init] = mockedFetch.mock.calls[0];
     expect(url).toBe(`${convitesColaborador}/aceitar`);
     expect((init?.headers as Record<string, string>).Authorization).toBe(
       "Bearer do-login",
     );
-    expect(JSON.parse(init?.body as string)).toEqual({ token: "do-convite" });
+    expect(JSON.parse(init?.body as string)).toEqual({
+      token: "do-convite",
+      dados,
+    });
   });
 
   it("a recusa traz a mensagem do servidor", async () => {
@@ -45,7 +65,7 @@ describe("conviteColaborador (convite 04)", () => {
       resposta(403, { message: "Este convite foi enviado para ana@x.com." }),
     );
 
-    await expect(aceitarConvite("t", "l")).rejects.toThrow(
+    await expect(aceitarConvite("t", "l", dados)).rejects.toThrow(
       "Este convite foi enviado para ana@x.com.",
     );
   });

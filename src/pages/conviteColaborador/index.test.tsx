@@ -34,7 +34,18 @@ const estado = vi.hoisted(() => ({
 }));
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({
-    data: { token: estado.token, user: { email: estado.email } },
+    data: {
+      token: estado.token,
+      // a conta tem os dados: o formulário não pode puxá-los
+      user: {
+        email: estado.email,
+        firstName: "Conta",
+        lastName: "Antiga",
+        useSocialName: true,
+        socialName: "Social",
+        phone: "(21) 97777-0000",
+      },
+    },
     doAuth: estado.doAuth,
   }),
 }));
@@ -49,12 +60,30 @@ const convite = (over = {}) => ({
   ...over,
 });
 
-const montar = (search = "?token=abc") =>
-  render(
-    <MemoryRouter initialEntries={[`/convite-colaborador${search}`]}>
-      <ConviteColaborador />
-    </MemoryRouter>,
-  );
+const pagina = (search = "?token=abc") => (
+  <MemoryRouter initialEntries={[`/convite-colaborador${search}`]}>
+    <ConviteColaborador />
+  </MemoryRouter>
+);
+const montar = (search?: string) => render(pagina(search));
+
+const digitar = (campo: RegExp, valor: string) =>
+  fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } });
+
+const preencher = async () => {
+  await screen.findByText("Seus dados como colaborador");
+  digitar(/^Nome\*?$/, " Ana ");
+  digitar(/^Sobrenome/, "Souza");
+  digitar(/^Telefone/, "+55 11 98888-0000");
+};
+const enviar = () => fireEvent.click(screen.getByText("Aceitar convite"));
+
+const dados = {
+  firstName: "Ana",
+  lastName: "Souza",
+  useSocialName: false,
+  phone: "11988880000",
+};
 
 describe("ConviteColaborador (convite 04)", () => {
   beforeEach(() => {
@@ -78,10 +107,11 @@ describe("ConviteColaborador (convite 04)", () => {
   it("⚠️ aceitar renova a sessão — o menu de colaborador aparece sem relogar", async () => {
     const { container } = montar();
 
-    fireEvent.click(await screen.findByText("Aceitar convite"));
+    await preencher();
+    enviar();
 
     await screen.findByText("Convite aceito!");
-    expect(aceitarConvite).toHaveBeenCalledWith("abc", "login");
+    expect(aceitarConvite).toHaveBeenCalledWith("abc", "login", dados);
     expect(refreshToken).toHaveBeenCalled();
     expect(estado.doAuth).toHaveBeenCalledWith({ token: "novo" });
     expect(container.querySelector("[data-erro]")).toBeNull();
@@ -136,15 +166,90 @@ describe("ConviteColaborador (convite 04)", () => {
     expect(container.querySelector("[data-aceitar]")).toBeNull();
   });
 
-  it("recusa do servidor aparece na tela", async () => {
+  it("recusa do servidor aparece na tela, sem apagar o que foi digitado", async () => {
     aceitarConvite.mockRejectedValue(new Error("Você já é colaborador deste cursinho."));
     montar();
 
-    fireEvent.click(await screen.findByText("Aceitar convite"));
+    await preencher();
+    enviar();
 
     expect(
       await screen.findByText("Você já é colaborador deste cursinho."),
     ).toBeTruthy();
+    expect(screen.getByLabelText(/^Sobrenome/)).toHaveProperty("value", "Souza");
+    expect(screen.getByLabelText(/^Telefone/)).toHaveProperty(
+      "value",
+      "(11) 98888-0000",
+    );
+  });
+
+  describe("dados do colaborador (074/03)", () => {
+    it("⚠️ começa vazio, e vazio não envia: o erro fica em cada campo", async () => {
+      montar();
+      await screen.findByText("Seus dados como colaborador");
+      expect(screen.getByLabelText(/^Nome\*?$/)).toHaveProperty("value", "");
+      expect(screen.getByLabelText(/^Sobrenome/)).toHaveProperty("value", "");
+      expect(screen.getByLabelText(/^Telefone/)).toHaveProperty("value", "");
+      expect(
+        screen.getByLabelText("Usar nome social").getAttribute("aria-checked"),
+      ).toBe("false");
+
+      enviar();
+
+      expect(await screen.findByText("Informe seu nome.")).toBeTruthy();
+      expect(screen.getByText("Informe seu sobrenome.")).toBeTruthy();
+      expect(screen.getByText(/Informe (seu|o) telefone/)).toBeTruthy();
+      expect(aceitarConvite).not.toHaveBeenCalled();
+    });
+
+    it("marcar nome social exige o nome social; desmarcar não o envia", async () => {
+      montar();
+      await preencher();
+      const usar = screen.getByLabelText("Usar nome social");
+      fireEvent.click(usar);
+      enviar();
+      expect(await screen.findByText("Informe seu nome social.")).toBeTruthy();
+      expect(aceitarConvite).not.toHaveBeenCalled();
+
+      digitar(/^Nome social/, "Nina");
+      aceitarConvite.mockRejectedValueOnce(new Error("Tente de novo."));
+      enviar();
+      await screen.findByText("Tente de novo.");
+      expect(aceitarConvite).toHaveBeenLastCalledWith("abc", "login", {
+        ...dados,
+        useSocialName: true,
+        socialName: "Nina",
+      });
+
+      fireEvent.click(usar);
+      enviar();
+      await screen.findByText("Convite aceito!");
+      expect(aceitarConvite).toHaveBeenLastCalledWith("abc", "login", dados);
+    });
+
+    it("⚠️ entrar pelo login da página cai no formulário, sem aceitar sozinho", async () => {
+      estado.token = "";
+      const { container, rerender } = montar();
+      await waitFor(() =>
+        expect(container.querySelector("[data-login-form]")).toBeTruthy(),
+      );
+
+      estado.token = "login"; // o store recebe o login com a página montada
+      rerender(pagina());
+
+      expect(await screen.findByText("Seus dados como colaborador")).toBeTruthy();
+      expect(container.querySelector("[data-login-form]")).toBeNull();
+      expect(aceitarConvite).not.toHaveBeenCalled();
+    });
+
+    it("telefone sem DDD não envia", async () => {
+      montar();
+      await preencher();
+      digitar(/^Telefone/, "98888-0000");
+      enviar();
+      expect(await screen.findByText(/telefone com DDD/)).toBeTruthy();
+      expect(aceitarConvite).not.toHaveBeenCalled();
+    });
   });
 
   it("link sem token ou inexistente: mensagem", async () => {

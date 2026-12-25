@@ -1,3 +1,5 @@
+import type { DadosDoColaborador } from "@/components/colaborador/dadosDoColaborador";
+import { FormDadosDoColaborador } from "@/components/colaborador/FormDadosDoColaborador";
 import EntrarComGoogle from "@/components/molecules/entrarComGoogle";
 import LoginForm from "@/components/organisms/loginForm";
 import { useCaminhoAtual } from "@/hooks/useCaminhoAtual";
@@ -40,7 +42,6 @@ export default function ConviteColaborador() {
 
   const [convite, setConvite] = useState<ConvitePorToken | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [aceitando, setAceitando] = useState(false);
   const [aceito, setAceito] = useState(false);
 
   useEffect(() => {
@@ -53,11 +54,10 @@ export default function ConviteColaborador() {
       .catch((e: Error) => setErro(e.message));
   }, [token]);
 
-  const aceitar = async () => {
-    setAceitando(true);
+  const aceitar = async (dados: DadosDoColaborador) => {
     setErro(null);
     try {
-      await aceitarConvite(token, tokenDeLogin);
+      await aceitarConvite(token, tokenDeLogin, dados);
       /*
         ⚠️ **As permissões novas vão no token de login** — sem renovar, a
         pessoa entra e não vê o menu de colaborador até relogar. O refresh
@@ -68,8 +68,6 @@ export default function ConviteColaborador() {
       setAceito(true);
     } catch (e) {
       setErro((e as Error).message);
-    } finally {
-      setAceitando(false);
     }
   };
 
@@ -185,14 +183,28 @@ export default function ConviteColaborador() {
     return (
       <>
         {titulo}
-        <Button data-aceitar disabled={aceitando} onClick={aceitar}>
-          {aceitando ? "Aceitando…" : "Aceitar convite"}
-        </Button>
-        {erro && (
-          <p data-erro className="text-destructive">
-            {erro}
-          </p>
-        )}
+        {/* ⚠️ Começa vazio de propósito: a conta vai deixar de ter esses dados (tickets/073). */}
+        <section data-aceitar className="flex w-full flex-col gap-4 text-left">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-h3 font-bold text-foreground">
+              Seus dados como colaborador
+            </h2>
+            <p className="text-body text-muted-foreground">
+              O cursinho vê esses dados. Seu nome e sua foto também podem aparecer
+              na página pública dele.
+            </p>
+          </div>
+          <FormDadosDoColaborador
+            textoDoBotao="Aceitar convite"
+            onSubmit={aceitar}
+          >
+            {erro && (
+              <p data-erro role="alert" className="text-body text-destructive">
+                {erro}
+              </p>
+            )}
+          </FormDadosDoColaborador>
+        </section>
       </>
     );
   }
