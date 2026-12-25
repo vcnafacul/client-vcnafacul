@@ -101,7 +101,7 @@ describe("Novo Registro (tickets-documentacao, 11)", () => {
         { id: "s2", name: "Ana", cod_enrolled: "2" },
       ],
     });
-    svc.criar.mockResolvedValue({ id: "r1" });
+    svc.criar.mockResolvedValue({ id: "r1", registeredBy: { name: "Nina Reis" } });
     abrir();
     const joao = await screen.findByRole("radiogroup", { name: "João" });
     expect(
@@ -116,6 +116,34 @@ describe("Novo Registro (tickets-documentacao, 11)", () => {
     // A data enviada é o dia de São Paulo de hoje.
     expect(formatarData(svc.criar.mock.calls[0][2], "yyyy-MM-dd")).toBe(
       formatarData(new Date(), "yyyy-MM-dd"),
+    );
+  });
+
+  it("⚠️ a chamada nova entra no histórico com o nome da resposta, não o do login", async () => {
+    svc.alunos.mockResolvedValue({
+      students: [{ id: "s1", name: "João", cod_enrolled: "1" }],
+    });
+    const chamada = {
+      id: "r1",
+      createdAt: "2026-01-02T10:00:00Z",
+      updatedAt: "2026-01-02T10:00:00Z",
+      registeredAt: "2026-01-02T03:00:00Z",
+      period: "NOITE",
+    };
+    svc.criar.mockResolvedValue({ ...chamada, registeredBy: { name: "Nina Reis" } });
+    const nova = vi.fn();
+    render(
+      <NewAttendanceRecordModal
+        isOpen
+        handleClose={vi.fn()}
+        classId="t1"
+        handleNewAttendanceRecord={nova}
+      />,
+    );
+    await screen.findByRole("radiogroup", { name: "João" });
+    fireEvent.click(screen.getByRole("button", { name: "Registrar chamada" }));
+    await waitFor(() =>
+      expect(nova).toHaveBeenCalledWith({ ...chamada, registeredBy: "Nina Reis" }),
     );
   });
 

@@ -1,5 +1,6 @@
 import { attendanceRecord } from "@/services/urls";
 import { AttendancePeriod } from "@/types/partnerPrepCourse/attendancePeriod";
+import { AttendanceRecordHistory } from "@/types/partnerPrepCourse/attendanceRecordHistory";
 import fetchWrapper from "@/utils/fetchWrapper";
 import { toBrazilStartOfDayISOString } from "@/utils/toBrazilISOString";
 
@@ -9,8 +10,7 @@ export async function createAttendanceRecord(
   date: Date,
   period: AttendancePeriod,
   studentIds: string[]
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Promise<any> {
+): Promise<AttendanceRecordHistory> {
   const dateBR = toBrazilStartOfDayISOString(date);
   const body = JSON.stringify({ classId, date: dateBR, period, studentIds });
   const response = await fetchWrapper(attendanceRecord, {

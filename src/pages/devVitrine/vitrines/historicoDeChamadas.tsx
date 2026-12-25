@@ -17,13 +17,7 @@ function chamadas(n: number) {
       createdAt: new Date(dia).toISOString(),
       updatedAt: new Date(dia).toISOString(),
       period: PERIODOS[i % PERIODOS.length],
-      // Formato da api; o serviço junta em "Nome Sobrenome".
-      registeredBy: {
-        user: {
-          firstName: QUEM[i % QUEM.length].split(" ")[0],
-          lastName: QUEM[i % QUEM.length].split(" ").slice(1).join(" "),
-        },
-      },
+      registeredBy: { name: QUEM[i % QUEM.length] },
     };
   });
 }

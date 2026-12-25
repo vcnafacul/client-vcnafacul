@@ -52,7 +52,14 @@ const turma = (
     caminho: /\/attendance-record$/,
     resposta: {
       atraso: 600,
-      corpo: { id: "registro-vitrine", createdAt: new Date(), updatedAt: new Date(), registeredAt: new Date() },
+      corpo: {
+        id: "registro-vitrine",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        registeredAt: new Date(),
+        period: "NOITE",
+        registeredBy: { name: "Nina Lima" },
+      },
     },
   },
 ];

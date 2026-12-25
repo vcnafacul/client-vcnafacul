@@ -11,7 +11,17 @@ export type UserMe = Auth & {
   complement?: string;
   neighborhood?: string;
   postalCode?: string;
+  /** Também `true` para o inativo: ver `dadosDoColaborador.ativo`. */
   collaborator: boolean;
+  /** tickets/074: nome e telefone do cadastro de colaborador, não da conta. */
+  dadosDoColaborador?: {
+    firstName: string;
+    lastName: string;
+    socialName?: string | null;
+    useSocialName: boolean;
+    phone: string;
+    ativo: boolean;
+  };
   collaboratorDescription?: string | null;
   collaboratorPhoto?: string | null;
   collaboratorFrentes?: string[]; // IDs das frentes selecionadas

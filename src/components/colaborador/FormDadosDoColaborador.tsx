@@ -3,7 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FormLegend } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { yupResolver } from "@hookform/resolvers/yup";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   mascaraDoTelefone,
@@ -14,9 +14,14 @@ import {
 
 interface Props {
   /** Sem ele, o formulário começa vazio. */
-  inicial?: DadosDoColaborador;
+  inicial?: Omit<DadosDoColaborador, "socialName"> & {
+    socialName?: string | null;
+  };
   textoDoBotao: string;
-  onSubmit: (dados: DadosDoColaborador) => Promise<void> | void;
+  /** `true` = salvou: o que está na tela passa a ser o valor de partida. */
+  onSubmit: (dados: DadosDoColaborador) => Promise<boolean | void> | void;
+  /** Edição: avisa se há mudança sem salvar, e sem mudança não se salva. */
+  onChangesChange?: (temMudancas: boolean) => void;
   /** Entre os campos e o botão — por exemplo, a recusa da api. */
   children?: ReactNode;
 }
@@ -30,6 +35,7 @@ export function FormDadosDoColaborador({
   inicial,
   textoDoBotao,
   onSubmit,
+  onChangesChange,
   children,
 }: Props) {
   const {
@@ -37,7 +43,8 @@ export function FormDadosDoColaborador({
     register,
     handleSubmit,
     watch,
-    formState: { errors, isSubmitting },
+    reset,
+    formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: yupResolver(schemaDosDados),
     defaultValues: {
@@ -49,11 +56,18 @@ export function FormDadosDoColaborador({
     },
   });
 
+  useEffect(() => {
+    onChangesChange?.(isDirty);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDirty]);
+
   return (
     <form
       // a validação é a do schema, com o erro no campo
       noValidate
-      onSubmit={handleSubmit((valores) => onSubmit(paraEnvio(valores)))}
+      onSubmit={handleSubmit(async (valores) => {
+        if ((await onSubmit(paraEnvio(valores))) === true) reset(valores);
+      })}
       className="flex w-full flex-col gap-4 text-left"
     >
       <FormLegend />
@@ -104,7 +118,12 @@ export function FormDadosDoColaborador({
         )}
       />
       {children}
-      <Button type="submit" loading={isSubmitting} className="w-full">
+      <Button
+        type="submit"
+        loading={isSubmitting}
+        disabled={!!onChangesChange && !isDirty}
+        className="w-full"
+      >
         {textoDoBotao}
       </Button>
     </form>

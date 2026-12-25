@@ -36,7 +36,7 @@ export async function getAttendanceRecord(token: string, page: number, limit: nu
       updatedAt: item.updatedAt,
       registeredAt: item.registeredAt,
       period: item.period,
-      registeredBy: item.registeredBy.user.firstName + " " + item.registeredBy.user.lastName
+      registeredBy: item.registeredBy.name
     })),
     page: res.page,
     limit: res.limit,

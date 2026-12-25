@@ -71,10 +71,7 @@ export function NewAttendanceRecordModal({
   const [alerta, setAlerta] = useState<AlertaEvasaoDaTurma | null>(null);
 
   const {
-    data: {
-      token,
-      user: { firstName, lastName },
-    },
+    data: { token },
   } = useAuthStore();
 
   const executeAsync = useToastAsync();
@@ -133,15 +130,14 @@ export function NewAttendanceRecordModal({
       loadingMessage: "Registrando presença...",
       successMessage: "Presença registrada com sucesso!",
       errorMessage: (error: Error) => error.message,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      onSuccess: (res: any) => {
+      onSuccess: (res) => {
         handleNewAttendanceRecord({
           id: res.id,
           createdAt: res.createdAt,
           updatedAt: res.updatedAt,
           registeredAt: res.registeredAt,
-          period: res.period ?? period,
-          registeredBy: firstName + " " + lastName,
+          period: res.period,
+          registeredBy: res.registeredBy.name,
         });
         handleClose();
       },

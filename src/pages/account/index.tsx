@@ -21,6 +21,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { changeImageProfileCollaborator } from "../../services/auth/changeImageProfileCollaborator";
+import type { DadosDoColaborador } from "@/components/colaborador/dadosDoColaborador";
+import { FormDadosDoColaborador } from "@/components/colaborador/FormDadosDoColaborador";
+import { updateMyCollaboratorData } from "@/services/prepCourse/collaborator/update-my-data";
 import { me } from "../../services/auth/me";
 import { removeImageProfileCollaborator } from "../../services/auth/removeImageProfileCollaborator";
 import { updateUser } from "../../services/auth/updateUser";
@@ -54,6 +57,7 @@ function Account() {
   const VITE_FTP_PROFILE = import.meta.env.VITE_FTP_PROFILE;
   const [imagePreview, setImagePreview] = useState<any>(null);
   const [dadosSujos, setDadosSujos] = useState(false);
+  const [colaboradorSujo, setColaboradorSujo] = useState(false);
   const [params, setParams] = useSearchParams();
 
   const loadCollaboratorPhoto = async (photoKey: string) => {
@@ -109,7 +113,8 @@ function Account() {
       successMessage: "Upload feito com sucesso",
       errorMessage: (error: Error) => error.message,
       onSuccess: async (fileName) => {
-        setUserAccount({ ...userAccount!, collaboratorPhoto: fileName });
+        // parte do estado atual: o nome pode ter sido salvo durante o envio
+        setUserAccount((atual) => ({ ...atual!, collaboratorPhoto: fileName }));
         updateAccount({ ...userAccount! });
         // Carregar a nova foto usando getPhotoCollaborator
         await loadCollaboratorPhoto(fileName);
@@ -132,7 +137,7 @@ function Account() {
         .then((res) => {
           if (res) {
             updateAccount({ ...userAccount! });
-            setUserAccount({ ...userAccount!, collaboratorPhoto: "" });
+            setUserAccount((atual) => ({ ...atual!, collaboratorPhoto: "" }));
             setImagePreview(null);
           } else {
             toast.error("Não foi possível remover sua imagem");
@@ -159,7 +164,7 @@ function Account() {
       errorMessage: (error: Error) => error.message,
       onSuccess: () => {
         updateAccount({ ...userAccount!, ...authUpdate });
-        setUserAccount({ ...userAccount!, ...authUpdate });
+        setUserAccount((atual) => ({ ...atual!, ...authUpdate }));
         onSuccess?.();
       },
       onError: () => {
@@ -205,6 +210,24 @@ function Account() {
     } catch (error) {
       onError?.();
     }
+  };
+
+  const salvarDadosDoColaborador = async (dados: DadosDoColaborador) => {
+    let salvou = false;
+    await executeAsync({
+      action: () => updateMyCollaboratorData(token, dados),
+      loadingMessage: "Salvando dados de colaborador...",
+      successMessage: "Dados de colaborador salvos",
+      errorMessage: (error: Error) => error.message,
+      onSuccess: (salvos) => {
+        salvou = true;
+        setUserAccount((atual) => ({
+          ...atual!,
+          dadosDoColaborador: { ...atual!.dadosDoColaborador!, ...salvos },
+        }));
+      },
+    });
+    return salvou;
   };
 
   const handleSaveFrentes = async (frentesIds: string[]) => {
@@ -273,7 +296,11 @@ function Account() {
   }, [token]);
 
   const ehColaborador = !!userAccount?.collaborator;
-  const secoes = secoesDoPerfil(ehColaborador);
+  // `collaborator` também vem `true` para o inativo
+  const dadosDoColaborador = userAccount?.dadosDoColaborador?.ativo
+    ? userAccount.dadosDoColaborador
+    : undefined;
+  const secoes = secoesDoPerfil(ehColaborador, !!dadosDoColaborador);
   const secao = secaoDaUrl(params.get("secao"), secoes);
   const escolher = (s: SecaoDoPerfil) => {
     const proximos = new URLSearchParams(params);
@@ -281,9 +308,12 @@ function Account() {
     else proximos.set("secao", s);
     setParams(proximos, { replace: true });
   };
-  const nome = userAccount?.useSocialName
-    ? userAccount?.socialName
-    : userAccount?.firstName;
+  // Quem é colaborador aparece aqui com o nome que o cursinho vê.
+  const pessoa = dadosDoColaborador ?? userAccount;
+  const nome =
+    pessoa?.useSocialName && pessoa.socialName
+      ? pessoa.socialName
+      : pessoa?.firstName;
 
   /** Foto pequena, nome e função: sempre visíveis, em qualquer seção. */
   const identidade = (
@@ -303,7 +333,7 @@ function Account() {
       )}
       <div className="min-w-0">
         <p className="truncate font-semibold text-foreground">
-          {nome} {userAccount?.lastName}
+          {nome} {pessoa?.lastName}
         </p>
         {ehColaborador && userAccount?.collaboratorDescription && (
           <p className="truncate text-caption text-muted-foreground">
@@ -340,37 +370,74 @@ function Account() {
           atual={secao}
           onEscolher={escolher}
           identidade={identidade}
-          dadosSujos={dadosSujos}
+          naoSalvas={[
+            ...(dadosSujos ? (["dados"] as const) : []),
+            ...(colaboradorSujo ? (["colaborador"] as const) : []),
+          ]}
         />
         <div className="min-w-0 flex-1 sm:max-w-[720px]">
           {userAccount &&
             painel(
               "dados",
               <>
-                {ehColaborador && (
-                  <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-white p-4 sm:flex-row sm:gap-6">
-                    {/* shrink-0: na linha, o flex espremia a foto num oval */}
-                    <div className="shrink-0">
-                      <ImageProfile
-                        deleteImage={modals.deleteImage.open}
-                        onChange={handleImageChange}
-                        src={imagePreview}
-                      />
-                    </div>
-                    <div className="text-center text-body text-muted-foreground sm:text-left">
-                      <p className="font-medium text-foreground">Foto de perfil</p>
-                      <p>
-                        Aparece para o cursinho e na página pública. JPG ou PNG,
-                        até 1 MB. Salva assim que você escolhe.
-                      </p>
-                    </div>
-                  </div>
+                {dadosDoColaborador && (
+                  <p className="text-body text-muted-foreground">
+                    São os dados da sua conta. O nome e o telefone que o
+                    cursinho usa ficam em Colaborador.
+                  </p>
                 )}
                 <AccountForm
                   update={update}
                   userAccount={userAccount}
                   onChangesChange={setDadosSujos}
                 />
+              </>,
+            )}
+          {dadosDoColaborador &&
+            painel(
+              "colaborador",
+              <>
+                <p className="text-body text-muted-foreground">
+                  É como o cursinho conhece você: o nome aparece para a equipe e
+                  na página pública; o telefone, só para a gestão. Mudar aqui
+                  não muda seus Dados pessoais.
+                </p>
+                <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-white p-4 sm:flex-row sm:gap-6">
+                  {/* shrink-0: na linha, o flex espremia a foto num oval */}
+                  <div className="shrink-0">
+                    <ImageProfile
+                      deleteImage={modals.deleteImage.open}
+                      onChange={handleImageChange}
+                      src={imagePreview}
+                    />
+                  </div>
+                  <div className="text-center text-body text-muted-foreground sm:text-left">
+                    <p className="font-medium text-foreground">Foto de perfil</p>
+                    <p>
+                      Aparece para o cursinho e na página pública. JPG ou PNG,
+                      até 1 MB. Salva assim que você escolhe.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-4 rounded-xl border border-border bg-white p-4">
+                  {userAccount?.collaboratorDescription && (
+                    <div className="text-body text-muted-foreground">
+                      <p className="font-medium text-foreground">Descrição</p>
+                      <p className="break-words">
+                        {userAccount.collaboratorDescription}
+                      </p>
+                      <p className="text-caption">
+                        Definida por quem gerencia os colaboradores.
+                      </p>
+                    </div>
+                  )}
+                  <FormDadosDoColaborador
+                    inicial={dadosDoColaborador}
+                    textoDoBotao="Salvar"
+                    onSubmit={salvarDadosDoColaborador}
+                    onChangesChange={setColaboradorSujo}
+                  />
+                </div>
               </>,
             )}
           {userAccount &&
