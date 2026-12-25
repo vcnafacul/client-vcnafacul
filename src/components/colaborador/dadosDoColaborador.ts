@@ -53,18 +53,18 @@ const soDigitos = (valor?: string) => (valor ?? "").replace(/\D/g, "");
  * A máscara de sempre, sem o 55 do código do país — ela cortaria o fim do
  * número, e não ele.
  *
- * ⚠️ 55 também é DDD (Santa Maria/RS). Com 12 dígitos, `55 9…` é o celular de
- * lá com um dígito a mais, que é só ignorado; o resto é o código do país sendo
- * digitado. O "+" só chega aqui ao colar: a máscara o tira do campo.
+ * ⚠️ 55 também é DDD (Santa Maria/RS). Com 12 dígitos, `55 9…` pode ser o
+ * celular de lá com um dígito a mais ou o código do país antes de um DDD 9X:
+ * não adivinha. Fica sem máscara, o schema recusa, e o 13º dígito desfaz a
+ * dúvida. O "+" só chega aqui ao colar: a máscara o tira do campo.
  */
 export function mascaraDoTelefone(valor: string): string {
   const digitos = soDigitos(valor);
-  const temCodigoDoPais =
-    digitos.startsWith("55") &&
-    (digitos.length > 12 ||
-      (digitos.length === 12 &&
-        (valor.trim().startsWith("+") || digitos[2] !== "9")));
-  return phoneMask(temCodigoDoPais ? digitos.slice(2) : digitos);
+  if (digitos.length < 12 || !digitos.startsWith("55")) return phoneMask(digitos);
+
+  const ambiguo =
+    digitos.length === 12 && digitos[2] === "9" && !valor.trim().startsWith("+");
+  return ambiguo ? digitos : phoneMask(digitos.slice(2));
 }
 
 export function paraEnvio(valores: ValoresDosDados): DadosDoColaborador {
