@@ -1,4 +1,5 @@
 import { emFrase } from "@/lib/perfis";
+import type { DadosDoColaborador } from "@/components/colaborador/dadosDoColaborador";
 import type { UserRegister } from "@/types/user/userRegister";
 import fetchWrapper from "@/utils/fetchWrapper";
 import { convitesColaborador } from "../urls";
@@ -20,7 +21,9 @@ export interface ConvitePorToken {
 
 const mensagemDe = async (response: Response, padrao: string) => {
   const corpo = await response.json().catch(() => ({}));
-  return (corpo as { message?: string }).message ?? padrao;
+  // a validação da api devolve uma lista
+  const { message } = corpo as { message?: string | string[] };
+  return (Array.isArray(message) ? message.join(". ") : message) ?? padrao;
 };
 
 /**
@@ -42,7 +45,8 @@ export async function buscarConvitePorToken(
 }
 
 /**
- * Aceita o convite com a conta LOGADA (card 04).
+ * Aceita o convite com a conta LOGADA (card 04), com o nome e o telefone que a
+ * pessoa informou como colaboradora (tickets/074 03).
  *
  * ⚠️ O token do convite vai no CORPO, e não como Bearer: ele não autentica
  * nada — quem autentica é o login.
@@ -50,6 +54,7 @@ export async function buscarConvitePorToken(
 export async function aceitarConvite(
   token: string,
   tokenDeLogin: string,
+  dados: DadosDoColaborador,
 ): Promise<void> {
   const response = await fetchWrapper(`${convitesColaborador}/aceitar`, {
     method: "POST",
@@ -57,7 +62,7 @@ export async function aceitarConvite(
       "Content-Type": "application/json",
       Authorization: `Bearer ${tokenDeLogin}`,
     },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify({ token, dados }),
   });
   if (response.status === 201 || response.status === 200) return;
   throw new Error(await mensagemDe(response, "Não foi possível aceitar o convite."));
