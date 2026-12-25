@@ -234,4 +234,58 @@ describe("Meu perfil — menu lateral", () => {
     fireEvent.change(nome, { target: { value: "Beatriz" } });
     await waitFor(() => expect(naSecao().getByRole("button", { name: "Salvar" })).toBeEnabled());
   });
+
+  const comNomeSocial = (useSocialName: boolean) => {
+    const u = usuario(true);
+    return {
+      ...u,
+      dadosDoColaborador: { ...u.dadosDoColaborador!, socialName: "Bela", useSocialName },
+    } as unknown as ReturnType<typeof usuario>;
+  };
+
+  it("nome social: vale no cabeçalho e vai no envio", async () => {
+    m.salvar.mockResolvedValue({
+      firstName: "Bia",
+      lastName: "Reis",
+      socialName: "Belinha",
+      useSocialName: true,
+      phone: "11988887777",
+    });
+    await abrirColaborador(comNomeSocial(true));
+    expect(screen.getAllByText("Bela Reis").length).toBeGreaterThan(0);
+    const social = naSecao().getByRole("textbox", { name: /Nome social/ });
+    expect(social).toHaveValue("Bela");
+    fireEvent.change(social, { target: { value: "Belinha" } });
+    const salvar = naSecao().getByRole("button", { name: "Salvar" });
+    await waitFor(() => expect(salvar).toBeEnabled());
+    fireEvent.click(salvar);
+    await waitFor(() => expect(screen.getAllByText("Belinha Reis").length).toBeGreaterThan(0));
+    expect(m.salvar.mock.calls[0][1]).toMatchObject({ socialName: "Belinha", useSocialName: true });
+  });
+
+  it("⚠️ nome social guardado e sem uso: mudar o telefone não o apaga; e os campos travam no envio", async () => {
+    let responder!: (v: unknown) => void;
+    m.salvar.mockReturnValue(new Promise((r) => (responder = r)));
+    await abrirColaborador(comNomeSocial(false));
+    expect(screen.getAllByText("Bia Reis").length).toBeGreaterThan(0);
+    const telefone = naSecao().getByRole("textbox", { name: /Telefone/ });
+    fireEvent.change(telefone, { target: { value: "11977776666" } });
+    const salvar = naSecao().getByRole("button", { name: "Salvar" });
+    await waitFor(() => expect(salvar).toBeEnabled());
+    fireEvent.click(salvar);
+
+    await waitFor(() => expect(telefone).toBeDisabled());
+    const enviado = {
+      firstName: "Bia",
+      lastName: "Reis",
+      socialName: "Bela",
+      useSocialName: false,
+      phone: "11977776666",
+    };
+    expect(m.salvar).toHaveBeenCalledWith("tk", enviado);
+    responder(enviado);
+    await waitFor(() => expect(telefone).toBeEnabled());
+    expect(telefone).toHaveValue("(11) 97777-6666");
+    expect(salvar).toBeDisabled();
+  });
 });

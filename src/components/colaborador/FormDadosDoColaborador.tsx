@@ -3,7 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FormLegend } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   mascaraDoTelefone,
@@ -56,6 +56,9 @@ export function FormDadosDoColaborador({
     },
   });
 
+  // Só durante o envio, não na validação: campo desabilitado não recebe o foco do erro.
+  const [enviando, setEnviando] = useState(false);
+
   useEffect(() => {
     onChangesChange?.(isDirty);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,57 +69,66 @@ export function FormDadosDoColaborador({
       // a validação é a do schema, com o erro no campo
       noValidate
       onSubmit={handleSubmit(async (valores) => {
-        if ((await onSubmit(paraEnvio(valores))) === true) reset(valores);
+        setEnviando(true);
+        try {
+          if ((await onSubmit(paraEnvio(valores, !!inicial))) === true)
+            reset(valores);
+        } finally {
+          setEnviando(false);
+        }
       })}
       className="flex w-full flex-col gap-4 text-left"
     >
-      <FormLegend />
-      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-        <Field label="Nome" required error={errors.firstName?.message}>
-          <Input autoComplete="given-name" {...register("firstName")} />
-        </Field>
-        <Field label="Sobrenome" required error={errors.lastName?.message}>
-          <Input autoComplete="family-name" {...register("lastName")} />
-        </Field>
-      </div>
-      <Controller
-        name="useSocialName"
-        control={control}
-        render={({ field: { value, onChange, ref, onBlur } }) => (
-          <Checkbox
-            ref={ref}
-            label="Usar nome social"
-            checked={value}
-            onBlur={onBlur}
-            onCheckedChange={(marcado) => onChange(marcado === true)}
-          />
-        )}
-      />
-      {watch("useSocialName") && (
-        <Field label="Nome social" required error={errors.socialName?.message}>
-          <Input {...register("socialName")} />
-        </Field>
-      )}
-      <Controller
-        name="phone"
-        control={control}
-        render={({ field }) => (
-          <Field
-            label="Telefone"
-            required
-            hint="Com DDD."
-            error={errors.phone?.message}
-          >
-            <Input
-              {...field}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel-national"
-              onChange={(e) => field.onChange(mascaraDoTelefone(e.target.value))}
+      {/* display: contents mantém o espaçamento; o que fosse digitado durante o envio se perderia */}
+      <fieldset disabled={enviando} className="contents">
+        <FormLegend />
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <Field label="Nome" required error={errors.firstName?.message}>
+            <Input autoComplete="given-name" {...register("firstName")} />
+          </Field>
+          <Field label="Sobrenome" required error={errors.lastName?.message}>
+            <Input autoComplete="family-name" {...register("lastName")} />
+          </Field>
+        </div>
+        <Controller
+          name="useSocialName"
+          control={control}
+          render={({ field: { value, onChange, ref, onBlur } }) => (
+            <Checkbox
+              ref={ref}
+              label="Usar nome social"
+              checked={value}
+              onBlur={onBlur}
+              onCheckedChange={(marcado) => onChange(marcado === true)}
             />
+          )}
+        />
+        {watch("useSocialName") && (
+          <Field label="Nome social" required error={errors.socialName?.message}>
+            <Input {...register("socialName")} />
           </Field>
         )}
-      />
+        <Controller
+          name="phone"
+          control={control}
+          render={({ field }) => (
+            <Field
+              label="Telefone"
+              required
+              hint="Com DDD."
+              error={errors.phone?.message}
+            >
+              <Input
+                {...field}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                onChange={(e) => field.onChange(mascaraDoTelefone(e.target.value))}
+              />
+            </Field>
+          )}
+        />
+      </fieldset>
       {children}
       <Button
         type="submit"
