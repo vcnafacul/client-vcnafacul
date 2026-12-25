@@ -6,7 +6,7 @@ export interface DadosDoColaborador {
   firstName: string;
   lastName: string;
   useSocialName: boolean;
-  /** Só quando `useSocialName`. */
+  /** No aceite, só quando `useSocialName`; na edição, sempre que houver. */
   socialName?: string;
   /** Só dígitos, com DDD. */
   phone: string;
@@ -67,13 +67,20 @@ export function mascaraDoTelefone(valor: string): string {
   return ambiguo ? digitos : phoneMask(digitos.slice(2));
 }
 
-export function paraEnvio(valores: ValoresDosDados): DadosDoColaborador {
+/**
+ * ⚠️ Na edição o nome social guardado vai mesmo sem uso: a api grava `null`
+ * quando ele falta, e a pessoa o perderia ao corrigir só o telefone.
+ */
+export function paraEnvio(
+  valores: ValoresDosDados,
+  edicao = false,
+): DadosDoColaborador {
   const { firstName, lastName, useSocialName, socialName, phone } = valores;
   return {
     firstName,
     lastName,
     useSocialName,
-    ...(useSocialName && { socialName }),
+    ...((useSocialName || (edicao && socialName)) && { socialName }),
     phone: soDigitos(phone),
   };
 }

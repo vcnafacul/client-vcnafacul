@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useEffect, useRef } from "react";
 import { ROTULO_DA_SECAO, type SecaoDoPerfil } from "./secoes";
 
 type Props = {
@@ -7,8 +8,8 @@ type Props = {
   onEscolher: (s: SecaoDoPerfil) => void;
   /** Foto pequena, nome e função — sempre visíveis. */
   identidade: React.ReactNode;
-  /** Dados não salvos na seção de dados: ponto no item. */
-  dadosSujos?: boolean;
+  /** Seções com alteração não salva: ponto no item. */
+  naoSalvas?: SecaoDoPerfil[];
 };
 
 /**
@@ -20,8 +21,21 @@ export function MenuDoPerfil({
   atual,
   onEscolher,
   identidade,
-  dadosSujos,
+  naoSalvas = [],
 }: Props) {
+  // As abas não cabem todas no celular: a ativa rola para dentro da faixa.
+  const faixa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const aba = faixa.current?.querySelector<HTMLElement>(
+      '[aria-selected="true"]',
+    );
+    if (!faixa.current || !aba) return;
+    const f = faixa.current.getBoundingClientRect();
+    const a = aba.getBoundingClientRect();
+    if (a.left < f.left) faixa.current.scrollLeft -= f.left - a.left;
+    else if (a.right > f.right) faixa.current.scrollLeft += a.right - f.right;
+  }, [atual, secoes.length]);
+
   const item = (s: SecaoDoPerfil, celular: boolean) => {
     const ativo = s === atual;
     return (
@@ -50,7 +64,7 @@ export function MenuDoPerfil({
           />
         )}
         {ROTULO_DA_SECAO[s]}
-        {s === "dados" && dadosSujos && (
+        {naoSalvas.includes(s) && (
           <span
             aria-label="alterações não salvas"
             className="h-2 w-2 rounded-full bg-cta"
@@ -66,6 +80,7 @@ export function MenuDoPerfil({
       <div className="sticky top-0 z-raised -mx-4 border-b border-border bg-white px-4 pb-2 pt-3 sm:hidden">
         {identidade}
         <div
+          ref={faixa}
           role="tablist"
           aria-label="Seções do perfil"
           className="mt-2 flex gap-1 overflow-x-auto"

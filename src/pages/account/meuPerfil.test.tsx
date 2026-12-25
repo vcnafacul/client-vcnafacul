@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   me: vi.fn(),
   upload: vi.fn(),
+  salvar: vi.fn(),
   push: true,
 }));
 vi.mock("@/store/auth", async (orig) => ({
@@ -13,6 +14,9 @@ vi.mock("@/store/auth", async (orig) => ({
   useAuthStore: () => ({ data: { token: "tk", permissao: {} }, updateAccount: vi.fn() }),
 }));
 vi.mock("../../services/auth/me", () => ({ me: m.me }));
+vi.mock("@/services/prepCourse/collaborator/update-my-data", () => ({
+  updateMyCollaboratorData: m.salvar,
+}));
 vi.mock("../../services/auth/changeImageProfileCollaborator", () => ({
   changeImageProfileCollaborator: m.upload,
 }));
@@ -43,7 +47,7 @@ vi.mock("./components/CollaboratorFrentesDisplay", () => ({
 
 import Account from ".";
 
-const usuario = (colaborador: boolean) => ({
+const usuario = (colaborador: boolean, ativo = true) => ({
   id: "u1",
   firstName: "Ana",
   lastName: "Lima",
@@ -57,6 +61,17 @@ const usuario = (colaborador: boolean) => ({
   city: "São Paulo",
   about: "",
   collaborator: colaborador,
+  // diferente da conta: as telas têm de mostrar este (tickets/074)
+  dadosDoColaborador: colaborador
+    ? {
+        firstName: "Bia",
+        lastName: "Reis",
+        socialName: null,
+        useSocialName: false,
+        phone: "11988887777",
+        ativo,
+      }
+    : undefined,
   collaboratorDescription: colaborador ? "Professora de Matemática" : null,
   collaboratorPhoto: colaborador ? "collaborators/a.png" : null,
   collaboratorFrentes: [],
@@ -83,13 +98,20 @@ describe("Meu perfil — menu lateral", () => {
     URL.revokeObjectURL = vi.fn();
   });
 
-  it("colaborador: três seções, abre em Dados pessoais com a foto e o formulário", async () => {
+  it("colaborador: quatro seções, abre em Dados pessoais; a foto fica em Colaborador", async () => {
     m.me.mockResolvedValue(usuario(true));
     montar();
     expect(await screen.findByRole("heading", { name: "Dados pessoais" })).toBeInTheDocument();
     const itens = within(menuLateral()).getAllByRole("tab").map((t) => t.textContent);
-    expect(itens).toEqual(["Dados pessoais", "Frentes de afinidade", "Notificações"]);
-    expect(screen.getByText("Foto de perfil")).toBeInTheDocument();
+    expect(itens).toEqual([
+      "Dados pessoais",
+      "Colaborador",
+      "Frentes de afinidade",
+      "Notificações",
+    ]);
+    expect(screen.getByText("Foto de perfil")).not.toBeVisible();
+    fireEvent.click(within(menuLateral()).getByRole("tab", { name: "Colaborador" }));
+    expect(screen.getByText("Foto de perfil")).toBeVisible();
     expect(screen.getAllByText("Professora de Matemática").length).toBeGreaterThan(0);
   });
 
@@ -140,5 +162,130 @@ describe("Meu perfil — menu lateral", () => {
     fireEvent.click(within(menuLateral()).getByRole("tab", { name: "Notificações" }));
     // o formulário só se esconde: continua montado
     expect(screen.getByRole("button", { name: "formulário (digitar)", hidden: true })).toBeInTheDocument();
+  });
+
+  const naSecao = () => within(document.getElementById("secao-colaborador")!);
+  const abrirColaborador = async (dados = usuario(true)) => {
+    m.me.mockResolvedValue(dados);
+    montar("/meu-perfil?secao=colaborador");
+    await screen.findByRole("heading", { name: "Colaborador" });
+  };
+
+  it("⚠️ colaborador inativo: sem a seção, mesmo com `collaborator: true`", async () => {
+    m.me.mockResolvedValue(usuario(true, false));
+    montar("/meu-perfil?secao=colaborador");
+    await screen.findByRole("heading", { name: "Dados pessoais" });
+    expect(within(menuLateral()).queryByRole("tab", { name: "Colaborador" })).toBeNull();
+    expect(screen.queryByText("Foto de perfil")).toBeNull();
+    // e aparece com o nome da conta
+    expect(screen.getAllByText("Ana Lima").length).toBeGreaterThan(0);
+  });
+
+  it("Colaborador: parte dos dados do colaborador, salva e atualiza o cabeçalho", async () => {
+    m.salvar.mockResolvedValue({
+      firstName: "Beatriz",
+      lastName: "Reis",
+      socialName: null,
+      useSocialName: false,
+      phone: "11988887777",
+    });
+    await abrirColaborador();
+    expect(screen.getAllByText("Bia Reis").length).toBeGreaterThan(0);
+    const nome = naSecao().getByRole("textbox", { name: /^Nome/ });
+    expect(nome).toHaveValue("Bia");
+    expect(naSecao().getByRole("textbox", { name: /Telefone/ })).toHaveValue("(11) 98888-7777");
+    const salvar = naSecao().getByRole("button", { name: "Salvar" });
+    expect(salvar).toBeDisabled();
+
+    fireEvent.change(nome, { target: { value: " Beatriz " } });
+    const aba = within(menuLateral()).getByRole("tab", { name: /Colaborador/ });
+    expect(await within(aba).findByLabelText("alterações não salvas")).toBeInTheDocument();
+    fireEvent.click(salvar);
+
+    await waitFor(() => expect(screen.getAllByText("Beatriz Reis").length).toBeGreaterThan(0));
+    expect(m.salvar).toHaveBeenCalledWith("tk", {
+      firstName: "Beatriz",
+      lastName: "Reis",
+      useSocialName: false,
+      phone: "11988887777",
+    });
+    await waitFor(() => expect(within(aba).queryByLabelText("alterações não salvas")).toBeNull());
+    expect(salvar).toBeDisabled();
+  });
+
+  it("falhou ao salvar: o que foi digitado fica, com o aviso de não salvo", async () => {
+    m.salvar.mockRejectedValue(new Error("Só colaboradores ativos"));
+    await abrirColaborador();
+    const nome = naSecao().getByRole("textbox", { name: /^Nome/ });
+    fireEvent.change(nome, { target: { value: "Beatriz" } });
+    const salvar = naSecao().getByRole("button", { name: "Salvar" });
+    await waitFor(() => expect(salvar).toBeEnabled());
+    fireEvent.click(salvar);
+    await waitFor(() => expect(m.salvar).toHaveBeenCalled());
+    await waitFor(() => expect(salvar).toBeEnabled());
+    expect(nome).toHaveValue("Beatriz");
+    expect(screen.getAllByText("Bia Reis").length).toBeGreaterThan(0);
+  });
+
+  it("com matrícula ativa, a seção Colaborador continua editável", async () => {
+    await abrirColaborador({ ...usuario(true), cadastroBloqueado: true } as ReturnType<typeof usuario>);
+    const nome = naSecao().getByRole("textbox", { name: /^Nome/ });
+    expect(nome).toBeEnabled();
+    fireEvent.change(nome, { target: { value: "Beatriz" } });
+    await waitFor(() => expect(naSecao().getByRole("button", { name: "Salvar" })).toBeEnabled());
+  });
+
+  const comNomeSocial = (useSocialName: boolean) => {
+    const u = usuario(true);
+    return {
+      ...u,
+      dadosDoColaborador: { ...u.dadosDoColaborador!, socialName: "Bela", useSocialName },
+    } as unknown as ReturnType<typeof usuario>;
+  };
+
+  it("nome social: vale no cabeçalho e vai no envio", async () => {
+    m.salvar.mockResolvedValue({
+      firstName: "Bia",
+      lastName: "Reis",
+      socialName: "Belinha",
+      useSocialName: true,
+      phone: "11988887777",
+    });
+    await abrirColaborador(comNomeSocial(true));
+    expect(screen.getAllByText("Bela Reis").length).toBeGreaterThan(0);
+    const social = naSecao().getByRole("textbox", { name: /Nome social/ });
+    expect(social).toHaveValue("Bela");
+    fireEvent.change(social, { target: { value: "Belinha" } });
+    const salvar = naSecao().getByRole("button", { name: "Salvar" });
+    await waitFor(() => expect(salvar).toBeEnabled());
+    fireEvent.click(salvar);
+    await waitFor(() => expect(screen.getAllByText("Belinha Reis").length).toBeGreaterThan(0));
+    expect(m.salvar.mock.calls[0][1]).toMatchObject({ socialName: "Belinha", useSocialName: true });
+  });
+
+  it("⚠️ nome social guardado e sem uso: mudar o telefone não o apaga; e os campos travam no envio", async () => {
+    let responder!: (v: unknown) => void;
+    m.salvar.mockReturnValue(new Promise((r) => (responder = r)));
+    await abrirColaborador(comNomeSocial(false));
+    expect(screen.getAllByText("Bia Reis").length).toBeGreaterThan(0);
+    const telefone = naSecao().getByRole("textbox", { name: /Telefone/ });
+    fireEvent.change(telefone, { target: { value: "11977776666" } });
+    const salvar = naSecao().getByRole("button", { name: "Salvar" });
+    await waitFor(() => expect(salvar).toBeEnabled());
+    fireEvent.click(salvar);
+
+    await waitFor(() => expect(telefone).toBeDisabled());
+    const enviado = {
+      firstName: "Bia",
+      lastName: "Reis",
+      socialName: "Bela",
+      useSocialName: false,
+      phone: "11977776666",
+    };
+    expect(m.salvar).toHaveBeenCalledWith("tk", enviado);
+    responder(enviado);
+    await waitFor(() => expect(telefone).toBeEnabled());
+    expect(telefone).toHaveValue("(11) 97777-6666");
+    expect(salvar).toBeDisabled();
   });
 });

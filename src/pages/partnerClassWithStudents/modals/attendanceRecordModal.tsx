@@ -64,10 +64,25 @@ export function AttendanceRecordModal({
   const modals = useModals(["modalEditRegister"]);
 
   const {
-    data: { token, permissao, user },
+    data: { token, permissao },
   } = useAuthStore();
 
   const executeAsync = useToastAsync();
+
+  const carregar = async () => {
+    const res = await getAttendanceRecordById(token, attendanceId);
+    setStudents(
+      res.studentAttendance.map((s) => ({
+        id: s.id,
+        present: s.present,
+        justification: s.justification,
+        observation: s.observation,
+        studentName: s.student.name,
+        cod_enrolled: s.student.cod_enrolled,
+      })),
+    );
+    setRecordInfo({ registeredAt: res.registeredAt, period: res.period });
+  };
 
   const handleEditRegister = async (edicao: EdicaoDePresenca) => {
     await executeAsync({
@@ -87,7 +102,7 @@ export function AttendanceRecordModal({
                 : edicao.justification || undefined,
               observation: {
                 text: edicao.observation,
-                by: `${user.firstName} ${user.lastName}`,
+                by: null,
                 at: new Date().toISOString(),
               },
             };
@@ -96,6 +111,8 @@ export function AttendanceRecordModal({
         });
         setStudents(newStudents);
         modals.modalEditRegister.close();
+        // o nome de quem alterou vem da api: é o do colaborador, não o da conta
+        void carregar().catch(() => {});
       },
     });
   };
@@ -154,14 +171,15 @@ export function AttendanceRecordModal({
     // Por que a presença foi editada (card 05) — não entra no cálculo.
     const o = s.observation;
     if (!o) return null;
-    const quem = [o.by, formatDateTime(String(o.at))]
+    const data = formatDateTime(String(o.at));
+    const quem = [o.by && `por ${o.by}`, data && `em ${data}`]
       .filter(Boolean)
-      .join(" em ");
+      .join(" ");
     if (!quem) return <span className="truncate">{o.text}</span>;
     return (
       <TooltipProvider><Tooltip><TooltipTrigger asChild>
         <span className="truncate">{o.text}</span>
-      </TooltipTrigger><TooltipContent>{`Alterado por ${quem}`}</TooltipContent></Tooltip></TooltipProvider>
+      </TooltipTrigger><TooltipContent>{`Alterado ${quem}`}</TooltipContent></Tooltip></TooltipProvider>
     );
   };
 
@@ -213,18 +231,7 @@ export function AttendanceRecordModal({
   ];
 
   useEffect(() => {
-    getAttendanceRecordById(token, attendanceId).then((res) => {
-      const data = res.studentAttendance.map((s) => ({
-        id: s.id,
-        present: s.present,
-        justification: s.justification,
-        observation: s.observation,
-        studentName: s.student.name,
-        cod_enrolled: s.student.cod_enrolled,
-      }));
-      setStudents(data);
-      setRecordInfo({ registeredAt: res.registeredAt, period: res.period });
-    });
+    void carregar();
   }, []);
 
   return (

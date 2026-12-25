@@ -7,10 +7,8 @@ export interface AttendanceRecordHistory {
   registeredAt: Date;
   period: AttendancePeriod;
   registeredBy: {
-    user: {
-      firstName: string;
-      lastName: string;
-    }
+    /** O nome do colaborador, não o da conta (tickets/074). */
+    name: string;
   }
 }
 

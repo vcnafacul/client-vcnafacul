@@ -1,15 +1,19 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const svc = vi.hoisted(() => ({ registro: vi.fn() }));
+const svc = vi.hoisted(() => ({ registro: vi.fn(), editar: vi.fn() }));
 
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({
-    data: { token: "tok", permissao: {}, user: { firstName: "Ana", lastName: "Lima" } },
+    data: { token: "tok", permissao: { gerenciarTurmas: true }, user: { firstName: "Ana", lastName: "Lima" } },
   }),
 }));
 vi.mock("@/services/prepCourse/attendanceRecord/getAttendanceRecordbyId", () => ({
   getAttendanceRecordById: svc.registro,
+}));
+
+vi.mock("@/services/prepCourse/attendanceRecord/updateRegisterStudent", () => ({
+  updateRegisterStudent: svc.editar,
 }));
 
 import { AttendanceRecordModal } from "./attendanceRecordModal";
@@ -63,5 +67,31 @@ describe("AttendanceRecordModal — observação", () => {
     expect(nomes()[0]).toBe("Aluno a");
     fireEvent.click(screen.getByRole("button", { name: /^Nome/ }));
     expect(nomes()[0]).toBe("Aluno k");
+  });
+
+  it("⚠️ depois de editar, busca de novo: quem alterou é o nome da api, não o do login", async () => {
+    const registro = (observation: unknown) => ({
+      registeredAt: new Date("2026-01-02T10:00:00"),
+      period: undefined,
+      studentAttendance: [aluno("1", observation)],
+    });
+    svc.registro.mockReset();
+    svc.registro.mockResolvedValueOnce(registro(null)).mockResolvedValue(
+      registro({ text: "Chegou tarde", by: "Nina Reis", at: "2026-01-02T10:00:00" }),
+    );
+    svc.editar.mockResolvedValue(undefined);
+    render(<AttendanceRecordModal isOpen handleClose={vi.fn()} attendanceId="a" />);
+    await screen.findByText("Aluno 1");
+    fireEvent.click(screen.getAllByRole("button", { name: "Editar Presença" })[0]);
+    fireEvent.change(await screen.findByRole("textbox", { name: /Observação/ }), {
+      target: { value: "Chegou tarde" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(svc.registro).toHaveBeenCalledTimes(2));
+    const texto = await screen.findByText("Chegou tarde");
+    fireEvent.focus(texto);
+    expect(
+      (await screen.findAllByText("Alterado por Nina Reis em 02/01/2026 10:00")).length,
+    ).toBeGreaterThan(0);
   });
 });
