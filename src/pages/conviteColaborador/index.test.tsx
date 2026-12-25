@@ -34,7 +34,18 @@ const estado = vi.hoisted(() => ({
 }));
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({
-    data: { token: estado.token, user: { email: estado.email } },
+    data: {
+      token: estado.token,
+      // a conta tem os dados: o formulário não pode puxá-los
+      user: {
+        email: estado.email,
+        firstName: "Conta",
+        lastName: "Antiga",
+        useSocialName: true,
+        socialName: "Social",
+        phone: "(21) 97777-0000",
+      },
+    },
     doAuth: estado.doAuth,
   }),
 }));
@@ -49,12 +60,12 @@ const convite = (over = {}) => ({
   ...over,
 });
 
-const montar = (search = "?token=abc") =>
-  render(
-    <MemoryRouter initialEntries={[`/convite-colaborador${search}`]}>
-      <ConviteColaborador />
-    </MemoryRouter>,
-  );
+const pagina = (search = "?token=abc") => (
+  <MemoryRouter initialEntries={[`/convite-colaborador${search}`]}>
+    <ConviteColaborador />
+  </MemoryRouter>
+);
+const montar = (search?: string) => render(pagina(search));
 
 const digitar = (campo: RegExp, valor: string) =>
   fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } });
@@ -177,7 +188,11 @@ describe("ConviteColaborador (convite 04)", () => {
       montar();
       await screen.findByText("Seus dados como colaborador");
       expect(screen.getByLabelText(/^Nome\*?$/)).toHaveProperty("value", "");
+      expect(screen.getByLabelText(/^Sobrenome/)).toHaveProperty("value", "");
       expect(screen.getByLabelText(/^Telefone/)).toHaveProperty("value", "");
+      expect(
+        screen.getByLabelText("Usar nome social").getAttribute("aria-checked"),
+      ).toBe("false");
 
       enviar();
 
@@ -210,6 +225,21 @@ describe("ConviteColaborador (convite 04)", () => {
       enviar();
       await screen.findByText("Convite aceito!");
       expect(aceitarConvite).toHaveBeenLastCalledWith("abc", "login", dados);
+    });
+
+    it("⚠️ entrar pelo login da página cai no formulário, sem aceitar sozinho", async () => {
+      estado.token = "";
+      const { container, rerender } = montar();
+      await waitFor(() =>
+        expect(container.querySelector("[data-login-form]")).toBeTruthy(),
+      );
+
+      estado.token = "login"; // o store recebe o login com a página montada
+      rerender(pagina());
+
+      expect(await screen.findByText("Seus dados como colaborador")).toBeTruthy();
+      expect(container.querySelector("[data-login-form]")).toBeNull();
+      expect(aceitarConvite).not.toHaveBeenCalled();
     });
 
     it("telefone sem DDD não envia", async () => {

@@ -50,16 +50,21 @@ export type ValoresDosDados = yup.InferType<typeof schemaDosDados>;
 const soDigitos = (valor?: string) => (valor ?? "").replace(/\D/g, "");
 
 /**
- * A máscara de sempre, sem o +55 de quem cola o número ou usa o preenchimento
- * automático — ela cortaria o fim do número, e não o código do país.
+ * A máscara de sempre, sem o 55 do código do país — ela cortaria o fim do
+ * número, e não ele.
+ *
+ * ⚠️ 55 também é DDD (Santa Maria/RS). Com 12 dígitos, `55 9…` é o celular de
+ * lá com um dígito a mais, que é só ignorado; o resto é o código do país sendo
+ * digitado. O "+" só chega aqui ao colar: a máscara o tira do campo.
  */
 export function mascaraDoTelefone(valor: string): string {
   const digitos = soDigitos(valor);
-  return phoneMask(
-    digitos.length > 11 && digitos.startsWith("55")
-      ? digitos.slice(2)
-      : digitos,
-  );
+  const temCodigoDoPais =
+    digitos.startsWith("55") &&
+    (digitos.length > 12 ||
+      (digitos.length === 12 &&
+        (valor.trim().startsWith("+") || digitos[2] !== "9")));
+  return phoneMask(temCodigoDoPais ? digitos.slice(2) : digitos);
 }
 
 export function paraEnvio(valores: ValoresDosDados): DadosDoColaborador {
