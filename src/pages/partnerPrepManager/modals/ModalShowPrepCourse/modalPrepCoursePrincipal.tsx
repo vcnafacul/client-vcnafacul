@@ -34,10 +34,13 @@ import { toast } from "@/lib/toast";
 export interface ModalPrincipalProps {
   handleClose?: () => void;
   prepCourse: PartnerPrepCourse;
+  /** O cursinho mudou aqui: a lista troca a linha (busca, ordenação, membros). */
+  onChanged?: (prepCourse: PartnerPrepCourse) => void;
 }
 
 export const ModalPrepCoursePrincipal = ({
   prepCourse,
+  onChanged,
 }: ModalPrincipalProps) => {
   const [editable, setEditable] = useState<boolean>(false);
   const [currentThumbnail, setCurrentThumbnail] = useState<string | null>(
@@ -347,6 +350,7 @@ export const ModalPrepCoursePrincipal = ({
       phone: selectedUser!.phone,
       collaboratorId: novo?.collaboratorId ?? null,
     };
+    onChanged?.({ ...prepCourse });
 
     // Atualizar o formData com os novos valores
     setFormData((prev) => ({
@@ -396,6 +400,9 @@ export const ModalPrepCoursePrincipal = ({
       errorMessage: (e: Error) => e.message,
       onSuccess: () => {
         prepCourse.representative = null;
+        // a contagem é só de ativos
+        prepCourse.numberMembers = Math.max(0, prepCourse.numberMembers - 1);
+        onChanged?.({ ...prepCourse });
         setFormData((prev) => ({
           ...prev,
           coordinator: "",

@@ -13,6 +13,7 @@ export const ModalShowPrepCourse = ({
   isOpen,
   handleClose,
   prepCourse,
+  onChanged,
 }: ModalShowPrepCourseProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose?.()}>
@@ -29,7 +30,10 @@ export const ModalShowPrepCourse = ({
               <TabsTrigger value="principal">Principal</TabsTrigger>
             </TabsList>
             <TabsContent value="principal">
-              <ModalPrepCoursePrincipal prepCourse={prepCourse} />
+              <ModalPrepCoursePrincipal
+                prepCourse={prepCourse}
+                onChanged={onChanged}
+              />
             </TabsContent>
           </Tabs>
         </DialogBody>

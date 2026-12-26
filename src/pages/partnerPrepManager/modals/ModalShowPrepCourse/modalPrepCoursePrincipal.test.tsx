@@ -42,7 +42,7 @@ const cursinho = (
   agreement: "",
   thumbnail: "",
   numberStudents: 0,
-  numberMembers: 0,
+  numberMembers: 6,
   createdAt: "2026-01-10T12:00:00.000Z",
   updatedAt: "2026-01-10T12:00:00.000Z",
 });
@@ -103,9 +103,12 @@ describe("Detalhe do cursinho", () => {
 
   /** tickets/077 04 */
   describe("inativar o representante", () => {
+    const onChanged = vi.fn();
     const abrirEditando = (collaboratorId: string | null) => {
       const c = cursinho({ ...ana, collaboratorId });
-      render(<ModalShowPrepCourse isOpen prepCourse={c} />);
+      render(
+        <ModalShowPrepCourse isOpen prepCourse={c} onChanged={onChanged} />,
+      );
       expect(
         screen.queryByRole("button", { name: "Inativar representante" }),
       ).toBeNull();
@@ -127,6 +130,9 @@ describe("Detalhe do cursinho", () => {
         expect(changeActive).toHaveBeenCalledWith("tok", "col-1", false),
       );
       await waitFor(() => expect(c.representative).toBeNull());
+      expect(onChanged).toHaveBeenCalledWith(
+        expect.objectContaining({ representative: null, numberMembers: 5 }),
+      );
       expect(screen.getByLabelText("Coordenador")).toHaveValue("");
     });
 
