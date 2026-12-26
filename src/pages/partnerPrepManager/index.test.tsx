@@ -105,6 +105,44 @@ describe("Gerenciamento de Cursinho (V2)", () => {
     expect(screen.getByText("Cursinho Novo")).toBeInTheDocument();
   });
 
+  it("sem representante e com convite: mostra pendente ou vencido, e acha pelo e-mail (075/03)", async () => {
+    const convite = (status: string) => ({
+      id: "i",
+      email: `${status}@x.com`,
+      status,
+      expiresAt: "2027-01-01T12:00:00.000Z",
+      roles: [],
+    });
+    getTodosOsCursinhos.mockResolvedValue([
+      {
+        ...cursinho("1", "Cursinho Novo", "Campinas"),
+        representative: null,
+        representativeInvite: convite("pendente"),
+      },
+      {
+        ...cursinho("2", "Cursinho Antigo", "Santos"),
+        representative: null,
+        representativeInvite: convite("expirado"),
+      },
+      {
+        ...cursinho("3", "Cursinho Troca", "Santos"),
+        representativeInvite: convite("pendente"),
+      },
+    ]);
+    render(<PartnerPrepManager />);
+    await screen.findByText("Cursinho Novo");
+    const tabela = within(screen.getByRole("table"));
+    expect(tabela.getAllByText("Convite pendente")).toHaveLength(1);
+    expect(tabela.getByText("Convite vencido")).toBeInTheDocument();
+    expect(tabela.getByText("Coord")).toBeInTheDocument();
+    fireEvent.change(
+      screen.getByPlaceholderText("Nome, cidade, UF ou coordenador"),
+      { target: { value: "expirado@x" } },
+    );
+    await waitFor(() => expect(tabela.queryByText("Cursinho Novo")).toBeNull());
+    expect(tabela.getByText("Cursinho Antigo")).toBeInTheDocument();
+  });
+
   it("⚠️ mudou no detalhe: a linha e a busca pelo coordenador acompanham (077/04)", async () => {
     getTodosOsCursinhos.mockResolvedValue([
       cursinho("1", "Cursinho Futuro", "Santos"),

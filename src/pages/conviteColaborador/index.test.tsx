@@ -252,6 +252,37 @@ describe("ConviteColaborador (convite 04)", () => {
     });
   });
 
+  describe("convite de representante (tickets/075 03)", () => {
+    const representante = (over = {}) =>
+      convite({ type: "representative", ...over });
+
+    it("diz que é para representar, antes e depois de aceitar", async () => {
+      buscarConvitePorToken.mockResolvedValue(representante());
+      montar();
+      expect(
+        await screen.findByText(/convidado para representar o cursinho/),
+      ).toBeTruthy();
+      expect(screen.getByText("Seus dados como representante")).toBeTruthy();
+      digitar(/^Nome\*?$/, "Ana");
+      digitar(/^Sobrenome/, "Souza");
+      digitar(/^Telefone/, "11988880000");
+      enviar();
+      expect(
+        await screen.findByText(/Você agora representa o Cursinho Popular/),
+      ).toBeTruthy();
+      expect(aceitarConvite).toHaveBeenCalledWith("abc", "login", dados);
+    });
+
+    it("vencido: pede o novo à equipe, não à coordenação", async () => {
+      buscarConvitePorToken.mockResolvedValue(
+        representante({ situacao: "expirado" }),
+      );
+      montar();
+      expect(await screen.findByText(/equipe do Você na Facul/)).toBeTruthy();
+      expect(screen.queryByText(/coordenação/)).toBeNull();
+    });
+  });
+
   it("link sem token ou inexistente: mensagem", async () => {
     montar("");
 

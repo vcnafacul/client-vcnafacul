@@ -3,7 +3,7 @@ import type { RespostaFalsa, RotaFalsa } from "../fetchFalso";
 import { Vitrine } from "../tipos";
 import { ConviteComToken } from "./ConviteComToken";
 
-const rotas = (aceite: RespostaFalsa): RotaFalsa[] => [
+const rotas = (aceite: RespostaFalsa, over = {}): RotaFalsa[] => [
   {
     caminho: /\/convites-colaborador\/por-token\//,
     resposta: {
@@ -14,6 +14,7 @@ const rotas = (aceite: RespostaFalsa): RotaFalsa[] => [
         situacao: "pendente",
         expiraEm: "2027-01-01T00:00:00.000Z",
         temConta: true,
+        ...over,
       },
     },
   },
@@ -45,6 +46,18 @@ export const vitrineConviteColaborador: Vitrine = {
       slug: "enviando",
       titulo: "Página, o envio não termina",
       rotas: rotas({ atraso: Infinity }),
+      render: () => <ConviteComToken />,
+    },
+    {
+      slug: "representante",
+      titulo: "Página do convite de representante (075/03)",
+      rotas: rotas({ atraso: Infinity }, { type: "representative" }),
+      render: () => <ConviteComToken />,
+    },
+    {
+      slug: "representante-vencido",
+      titulo: "Convite de representante vencido (075/03)",
+      rotas: rotas({}, { type: "representative", situacao: "expirado" }),
       render: () => <ConviteComToken />,
     },
     {

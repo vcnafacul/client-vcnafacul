@@ -7,6 +7,17 @@ export interface Representative {
   collaboratorId?: string | null;
 }
 
+/** O convite de representante em aberto (tickets/075 02). */
+export interface RepresentativeInvite {
+  id: string;
+  email: string;
+  status: "pendente" | "expirado";
+  expiresAt: string;
+  roles: { id: string; name: string }[];
+  /** Só ao criar e reenviar: `false` = gravou, mas o e-mail não saiu. */
+  emailSent?: boolean;
+}
+
 export interface PartnerPrepCourse {
   id: string;
   geo: {
@@ -23,6 +34,8 @@ export interface PartnerPrepCourse {
   };
   /** `null`: cursinho sem representante (tickets/075 01). */
   representative: Representative | null;
+  /** Ausente se a api ainda não o devolve. */
+  representativeInvite?: RepresentativeInvite | null;
   logo: string;
   agreement: string;
   thumbnail: string;

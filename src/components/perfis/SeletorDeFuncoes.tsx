@@ -11,12 +11,15 @@ export function SeletorDeFuncoes({
   marcadas,
   onChange,
   idPrefixo,
+  titulo = "Funções",
 }: {
   funcoes: PerfilResumo[];
   marcadas: string[];
   onChange: (ids: string[]) => void;
   /** Para os testes acharem a lista certa quando há mais de uma na tela. */
   idPrefixo?: string;
+  /** Quando há mais de um seletor na tela, de quem são as funções. */
+  titulo?: string;
 }) {
   const alternar = (id: string, marcar: boolean) =>
     onChange(
@@ -26,7 +29,7 @@ export function SeletorDeFuncoes({
   return (
     <fieldset data-seletor-funcoes={idPrefixo} className="flex min-w-0 flex-col gap-1">
       <legend className="text-caption font-medium text-muted-foreground">
-        Funções ({marcadas.length} de {MAXIMO_DE_PERFIS})
+        {titulo} ({marcadas.length} de {MAXIMO_DE_PERFIS})
       </legend>
       {funcoes.length === 0 ? (
         <p className="text-body text-muted-foreground">

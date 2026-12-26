@@ -64,7 +64,13 @@ export default function PartnerPrepManager() {
     const termo = busca.trim().toLowerCase();
     if (!termo) return entities;
     return entities.filter((c) =>
-      [c.geo?.name, c.geo?.city, c.geo?.state, c.representative?.name]
+      [
+        c.geo?.name,
+        c.geo?.city,
+        c.geo?.state,
+        c.representative?.name,
+        c.representativeInvite?.email,
+      ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
