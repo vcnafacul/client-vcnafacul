@@ -2,7 +2,10 @@ import { PageHeader, PageShell } from "@/components/ui/page-header";
 import { useModals } from "@/hooks/useModal";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { getMaterias, MateriaDto } from "@/services/content/getMaterias";
-import { changeActive } from "@/services/prepCourse/collaborator/change-active";
+import {
+  changeActive,
+  ErroAtivaEmOutroCursinho,
+} from "@/services/prepCourse/collaborator/change-active";
 import { excluirColaborador } from "@/services/prepCourse/collaborator/excluir";
 import { Segmented } from "@/pages/dashboard/components/Segmented";
 import { ListaDeExMembros } from "./ListaDeExMembros";
@@ -24,6 +27,7 @@ import type { CardDash } from "@/components/molecules/cardDash";
 import { DashCardContext } from "@/context/dashCardContext";
 import { StatusEnum } from "@/enums/generic/statusEnum";
 import { colunasDeColaborador } from "./columns";
+import { AvisoAtivaEmOutro, type AtivaEmOutro } from "./modals/AvisoAtivaEmOutro";
 import ModalEditRole from "./modals/ModalEditRole";
 import ModalNewRole from "./modals/ModalNewRole";
 import ModalUpdateRoleUser from "./modals/ModalUpdateRoleUser";
@@ -69,6 +73,7 @@ export default function ManagerCollaborator() {
   const [collaborator, setCollaborator] = useState<CollaboratorColumns[]>([]);
   const [collaboratorSelected, setCollaboratorSelected] =
     useState<CollaboratorColumns | null>(null);
+  const [ativaEmOutro, setAtivaEmOutro] = useState<AtivaEmOutro | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [collaboratorPhotos, setCollaboratorPhotos] = useState<
     Record<string, string>
@@ -308,13 +313,23 @@ export default function ManagerCollaborator() {
   const handleChangeActive = async (id: string, actived: boolean) => {
     let ok = false;
     await executeAsync({
-      action: () => changeActive(token, id, actived),
+      action: () =>
+        changeActive(token, id, actived).catch((err: Error) => {
+          if (!(err instanceof ErroAtivaEmOutroCursinho)) throw err;
+          // 077/03: vira popup, sem o toast de erro
+          setAtivaEmOutro({
+            nome: collaborator.find((c) => c.id === id)?.name ?? "Esta pessoa",
+            cursinho: err.cursinho,
+          });
+          return null;
+        }),
       loadingMessage: actived
         ? "Reativando colaborador..."
         : "Inativando colaborador...",
-      successMessage: mensagemDaAtivacao,
+      successMessage: (r) => (r ? mensagemDaAtivacao(r) : ""),
       errorMessage: (err: Error) => err.message,
       onSuccess: (r) => {
+        if (!r) return;
         ok = true;
         const atualiza = (c: CollaboratorColumns) => ({
           ...c,
@@ -494,6 +509,10 @@ export default function ManagerCollaborator() {
       {ModalShowNewRole()}
       {ShowUserRole()}
       {ModalShowEditRole()}
+      <AvisoAtivaEmOutro
+        aviso={ativaEmOutro}
+        onClose={() => setAtivaEmOutro(null)}
+      />
     </>
   );
 

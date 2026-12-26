@@ -1,5 +1,6 @@
 import { ShowInfo } from "@/pages/managerCollaborator/modals/showInfo";
 import { Vitrine } from "../tipos";
+import { ReativacaoRecusadaDemo } from "./ReativacaoRecusadaDemo";
 
 /** Detalhe do colaborador que é o representante do cursinho (tickets/077 04). */
 const representante = {
@@ -21,12 +22,16 @@ const representante = {
 const rotas = [
   { caminho: /\/frentes$/, resposta: { corpo: { frentes: [], materias: [] } } },
 ];
-const abrir = (isRepresentative: boolean) => (
+const abrir = (
+  isRepresentative: boolean,
+  actived = true,
+  handleActive = async () => true,
+) => (
   <ShowInfo
     isOpen
     handleClose={() => {}}
-    collaborator={{ ...representante, isRepresentative }}
-    handleActive={async () => true}
+    collaborator={{ ...representante, isRepresentative, actived }}
+    handleActive={handleActive}
     handleDescription={async () => {}}
     openUpdateRole={() => {}}
     handleExcluir={async () => true}
@@ -49,6 +54,22 @@ export const vitrineDetalheDoColaborador: Vitrine = {
       titulo: "Colaborador comum",
       rotas,
       render: () => abrir(false),
+    },
+    {
+      slug: "ativa-em-outro",
+      titulo: "Inativa: ao ativar, recusa por estar em outro cursinho (077/03)",
+      rotas,
+      render: () => (
+        <ReativacaoRecusadaDemo
+          aviso={{
+            nome: representante.name,
+            cursinho:
+              "Cursinho Popular Comunitário Professora Maria Firmina dos Reis",
+          }}
+        >
+          {(ativar) => abrir(false, false, ativar)}
+        </ReativacaoRecusadaDemo>
+      ),
     },
   ],
 };

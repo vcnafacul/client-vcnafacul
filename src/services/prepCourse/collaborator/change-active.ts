@@ -10,6 +10,16 @@ export interface ResultadoDaAtivacao {
   funcaoRestaurada: boolean;
 }
 
+/** A pessoa está ativa em outro cursinho (tickets/077 03). */
+export class ErroAtivaEmOutroCursinho extends Error {
+  constructor(
+    message: string,
+    readonly cursinho: string,
+  ) {
+    super(message);
+  }
+}
+
 /**
  * Ativa ou inativa com a intenção explícita — não alterna, então dois cliques
  * não invertem o estado. A recusa (403) traz o motivo, que vira o erro.
@@ -29,6 +39,9 @@ export async function changeActive(
   });
   const corpo = await response.json().catch(() => ({}));
   if (response.status !== 200) {
+    if (corpo.code === "ACTIVE_IN_ANOTHER_PREP_COURSE" && corpo.prepCourseName) {
+      throw new ErroAtivaEmOutroCursinho(corpo.message, corpo.prepCourseName);
+    }
     throw new Error(
       corpo.message ?? "Erro ao tentar alterar informação de colaborador",
     );
