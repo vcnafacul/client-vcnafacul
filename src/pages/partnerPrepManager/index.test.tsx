@@ -77,6 +77,21 @@ describe("Gerenciamento de Cursinho (V2)", () => {
     expect(screen.getByText("Cursinho Futuro")).toBeInTheDocument();
   });
 
+  it("cursinho sem representante aparece na lista e na busca (075/01)", async () => {
+    getTodosOsCursinhos.mockResolvedValue([
+      { ...cursinho("1", "Cursinho Novo", "Campinas"), representative: null },
+      cursinho("2", "Cursinho Futuro", "Santos"),
+    ]);
+    render(<PartnerPrepManager />);
+    await screen.findByText("Cursinho Novo");
+    fireEvent.change(
+      screen.getByPlaceholderText("Nome, cidade, UF ou coordenador"),
+      { target: { value: "campinas" } },
+    );
+    await waitFor(() => expect(screen.queryByText("Cursinho Futuro")).toBeNull());
+    expect(screen.getByText("Cursinho Novo")).toBeInTheDocument();
+  });
+
   it("⚠️ erro na carga mostra 'tentar de novo' (antes a lista ficava vazia calada)", async () => {
     getTodosOsCursinhos
       .mockRejectedValueOnce(new Error("rede"))
