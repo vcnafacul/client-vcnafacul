@@ -12,9 +12,13 @@ const m = vi.hoisted(() => ({
   atribuir: vi.fn(),
   mensagens: [] as string[],
 }));
-vi.mock("@/services/prepCourse/collaborator/change-active", () => ({
-  changeActive: m.changeActive,
-}));
+vi.mock(
+  "@/services/prepCourse/collaborator/change-active",
+  async (original) => ({
+    ...(await original<object>()),
+    changeActive: m.changeActive,
+  }),
+);
 vi.mock("@/services/prepCourse/collaborator/excluir", () => ({
   excluirColaborador: m.excluir,
 }));
@@ -103,7 +107,7 @@ vi.mock("./modals/showInfo", () => ({
       role: { name: string } | null;
       isRepresentative?: boolean;
     };
-    handleActive: (id: string, ativo: boolean) => void;
+    handleActive: (id: string, ativo: boolean) => Promise<boolean>;
     handleExcluir: (id: string) => void;
     openUpdateRole: () => void;
   }) => (
@@ -111,6 +115,15 @@ vi.mock("./modals/showInfo", () => ({
       detalhe de {collaborator.name} · função {collaborator.role?.name ?? "nenhuma"}
       {collaborator.isRepresentative && " · representante"}
       <button onClick={() => handleActive(collaborator.id, false)}>inativar</button>
+      <button
+        onClick={() =>
+          handleActive(collaborator.id, true).then((ok) =>
+            m.mensagens.push(`ativou: ${ok}`),
+          )
+        }
+      >
+        ativar
+      </button>
       <button onClick={() => handleExcluir(collaborator.id)}>excluir</button>
       <button onClick={openUpdateRole}>trocar-funcoes</button>
     </div>
@@ -122,6 +135,7 @@ vi.mock("./ListaDeExMembros", () => ({
 vi.mock("@/components/dashV2/useAcimaDeSm", () => ({ useAcimaDeSm: () => true }));
 
 import { Roles } from "@/enums/roles/roles";
+import { ErroAtivaEmOutroCursinho } from "@/services/prepCourse/collaborator/change-active";
 import ManagerCollaborator from ".";
 
 const col = (over: Record<string, unknown> = {}) => ({
@@ -273,6 +287,32 @@ describe("Colaboradores no Dash V2", () => {
     );
     const linha = within(tabela).getByText("Ana Lima").closest("tr")!;
     expect(within(linha).getByText("Sem função")).toBeInTheDocument();
+  });
+
+  it("⚠️ 077/03: ativa em outro cursinho → popup com os nomes, e segue inativa", async () => {
+    m.mensagens = [];
+    m.lista.mockResolvedValue([col({ actived: false })]);
+    m.changeActive.mockRejectedValue(
+      new ErroAtivaEmOutroCursinho("recusa da api", "Cursinho B"),
+    );
+    montar();
+    const tabela = await screen.findByRole("table");
+    const linha = (await within(tabela).findByText("Ana Lima")).closest("tr")!;
+    const antes = linha.textContent;
+    fireEvent.click(within(tabela).getByText("Ana Lima"));
+    fireEvent.click(await screen.findByRole("button", { name: "ativar" }));
+
+    const popup = await screen.findByRole("alertdialog");
+    expect(popup).toHaveTextContent("Não é possível ativar");
+    expect(popup).toHaveTextContent("Ana Lima");
+    expect(popup).toHaveTextContent("Cursinho B");
+    await waitFor(() => expect(m.mensagens).toContain("ativou: false"));
+    expect(linha.textContent).toBe(antes);
+
+    fireEvent.click(within(popup).getByRole("button", { name: "Entendi" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("066: excluir sem perfil recomendado avisa 'Sem perfil'", async () => {
