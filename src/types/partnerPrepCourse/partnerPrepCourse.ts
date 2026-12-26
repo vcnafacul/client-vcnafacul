@@ -1,3 +1,12 @@
+export interface Representative {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  /** O vínculo ativo dele neste cursinho, para inativar (tickets/077 04). */
+  collaboratorId?: string | null;
+}
+
 export interface PartnerPrepCourse {
   id: string;
   geo: {
@@ -13,12 +22,7 @@ export interface PartnerPrepCourse {
     phone: string;
   };
   /** `null`: cursinho sem representante (tickets/075 01). */
-  representative: {
-    id: string;
-    name: string;
-    email: string;
-    phone: string;
-  } | null;
+  representative: Representative | null;
   logo: string;
   agreement: string;
   thumbnail: string;

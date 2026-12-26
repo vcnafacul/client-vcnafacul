@@ -17,12 +17,16 @@ import { DialogTitle } from "@/components/ui/dialog";
 import { useModals } from "@/hooks/useModal";
 import { useToastAsync } from "@/hooks/useToastAsync";
 import { getUserByName, SearchUser } from "@/services/auth/getUserByName";
+import { changeActive } from "@/services/prepCourse/collaborator/change-active";
 import { changeAgreement } from "@/services/prepCourse/prepCourse/changeAgreement";
 import { changeLogo } from "@/services/prepCourse/prepCourse/changeLogo";
 import { getAgreement } from "@/services/prepCourse/prepCourse/getAgreement";
 import { updateRepresentative } from "@/services/prepCourse/prepCourse/updateRepresentative";
 import { useAuthStore } from "@/store/auth";
-import { PartnerPrepCourse } from "@/types/partnerPrepCourse/partnerPrepCourse";
+import {
+  PartnerPrepCourse,
+  Representative,
+} from "@/types/partnerPrepCourse/partnerPrepCourse";
 import { useEffect, useRef, useState } from "react";
 import { Cloud, Download, Pencil, X } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -64,7 +68,7 @@ export const ModalPrepCoursePrincipal = ({
     data: { token },
   } = useAuthStore();
 
-  const modals = useModals(["modalForceUpdate"]);
+  const modals = useModals(["modalForceUpdate", "modalInativar"]);
 
   const executeAsync = useToastAsync();
 
@@ -334,13 +338,14 @@ export const ModalPrepCoursePrincipal = ({
     setSearchResults([]);
   };
 
-  const onSuccessUpdateRepresentative = () => {
+  const onSuccessUpdateRepresentative = (novo: Representative | null) => {
     // Atualizar o prepCourse com o novo representante
     prepCourse.representative = {
       id: selectedUser!.id,
       name: selectedUser!.name,
       email: selectedUser!.email,
       phone: selectedUser!.phone,
+      collaboratorId: novo?.collaboratorId ?? null,
     };
 
     // Atualizar o formData com os novos valores
@@ -376,6 +381,31 @@ export const ModalPrepCoursePrincipal = ({
       successMessage: "Representante atualizado com sucesso!",
       errorMessage: "Erro ao atualizar representante",
       onSuccess: onSuccessUpdateRepresentative,
+    });
+  };
+
+  /** tickets/077 04: inativado, ele deixa de ser representante. */
+  const handleInativarRepresentante = async () => {
+    const collaboratorId = prepCourse.representative?.collaboratorId;
+    if (!collaboratorId) return;
+    modals.modalInativar.close();
+    await executeAsync({
+      action: () => changeActive(token, collaboratorId, false),
+      loadingMessage: "Inativando representante...",
+      successMessage: "Representante inativado. O cursinho está sem representante.",
+      errorMessage: (e: Error) => e.message,
+      onSuccess: () => {
+        prepCourse.representative = null;
+        setFormData((prev) => ({
+          ...prev,
+          coordinator: "",
+          coordinatorEmail: "",
+          coordinatorPhone: "",
+        }));
+        setSelectedUser(null);
+        setHasCoordinatorChanges(false);
+        setEditable(false);
+      },
     });
   };
 
@@ -539,6 +569,15 @@ export const ModalPrepCoursePrincipal = ({
               disabled
             />
           </Field>
+          {editable && prepCourse.representative?.collaboratorId && (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => modals.modalInativar.open()}
+            >
+              Inativar representante
+            </Button>
+          )}
         </div>
       </div>
 
@@ -675,6 +714,30 @@ export const ModalPrepCoursePrincipal = ({
         onChange={handleAgreementFileChange}
         style={{ display: "none" }}
       />
+
+      <AlertDialog
+        open={modals.modalInativar.isOpen}
+        onOpenChange={(aberto) => !aberto && modals.modalInativar.close()}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Inativar o representante?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {prepCourse.representative?.name} perde o acesso ao cursinho, que
+              ficará sem representante. Reativar depois não devolve o cargo.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={handleInativarRepresentante}
+            >
+              Inativar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Modal de confirmação para forçar atualização */}
       <AlertDialog

@@ -1,12 +1,14 @@
 import { partnerPrepCourse } from "@/services/urls";
+import { Representative } from "@/types/partnerPrepCourse/partnerPrepCourse";
 import fetchWrapper from "@/utils/fetchWrapper";
 
+/** Devolve o novo representante; `null` se a api ainda não o devolve. */
 export async function updateRepresentative(
   token: string,
   id: string,
   representative: string,
   force: boolean = false
-): Promise<void> {
+): Promise<Representative | null> {
   const url = new URL(`${partnerPrepCourse}/representative/${id}`);
   const res = await fetchWrapper(url.toString(), {
     method: "PUT",
@@ -23,4 +25,5 @@ export async function updateRepresentative(
   if (res.status !== 200) {
     throw new Error("Erro ao atualizar representante");
   }
+  return await res.json().catch(() => null);
 }
