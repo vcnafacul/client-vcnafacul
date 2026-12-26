@@ -95,6 +95,15 @@ describe("Register — cadastro pelo convite (convite 05)", () => {
     ).toBe("ana@x.com");
   });
 
+  it("convite de representante: o texto fala em representar (075/03)", async () => {
+    buscarConvitePorToken.mockResolvedValue(convite({ type: "representative" }));
+    const { container } = montar("?convite=abc");
+    await waitFor(() => expect(container.querySelector("[data-convite]")).toBeTruthy());
+    const texto = container.querySelector("[data-convite]")?.textContent;
+    expect(texto).toMatch(/convidado para representar o Cursinho Popular/);
+    expect(texto).toMatch(/entra como representante/);
+  });
+
   it("⚠️ cadastrar pelo convite já sai logado — e não pelo cadastro normal", async () => {
     const { container } = montar("?convite=abc");
 

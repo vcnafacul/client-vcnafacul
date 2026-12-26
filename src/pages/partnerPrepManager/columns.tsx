@@ -1,4 +1,5 @@
 import { dataOrdenavel, type DashColumn, type SortState } from "@/components/dashV2";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { PartnerPrepCourse } from "@/types/partnerPrepCourse/partnerPrepCourse";
 import { formatDate } from "@/utils/date";
 
@@ -32,11 +33,26 @@ export const colunasDoCursinho: DashColumn<PartnerPrepCourse>[] = [
   {
     id: "coordenador",
     header: "Coordenador",
-    cell: (c) => (
-      <span className="truncate" title={c.representative?.email}>
-        {c.representative?.name || VAZIO}
-      </span>
-    ),
+    cell: (c) => {
+      const convite = c.representativeInvite;
+      // com representante, o convite de troca fica só no detalhe
+      if (!c.representative && convite) {
+        const vencido = convite.status === "expirado";
+        return (
+          <StatusBadge
+            variant={vencido ? "destructive" : "warning"}
+            title={convite.email}
+          >
+            {vencido ? "Convite vencido" : "Convite pendente"}
+          </StatusBadge>
+        );
+      }
+      return (
+        <span className="truncate" title={c.representative?.email}>
+          {c.representative?.name || VAZIO}
+        </span>
+      );
+    },
     sortValue: (c) => c.representative?.name ?? null,
     width: "200px",
     hideBelow: "md",

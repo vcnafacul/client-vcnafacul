@@ -17,6 +17,8 @@ export interface ConvitePorToken {
   situacao: SituacaoDoConvite;
   expiraEm: string;
   temConta: boolean;
+  /** `representative`: o convite é da administração (tickets/075 02). */
+  type?: "collaborator" | "representative";
 }
 
 const mensagemDe = async (response: Response, padrao: string) => {

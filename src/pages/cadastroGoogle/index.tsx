@@ -1,3 +1,5 @@
+import { ConviteNoCadastro } from "@/pages/conviteColaborador/ConviteNoCadastro";
+import { aQuemPedirOutro, fraseDeEntrada } from "@/pages/conviteColaborador/textos";
 import GoogleAuthButton from "@/components/atoms/googleAuthButton";
 import { Button } from "@/components/ui/button";
 import Step2 from "@/components/organisms/registerForm/setps/step2";
@@ -79,7 +81,7 @@ function CadastroGoogle() {
         const { access_token } = await concluirCadastroGooglePeloConvite(corpo);
         doAuth(decoderUser(access_token));
         toast.success(
-          `Você agora faz parte do ${modo.convite.nomeCursinho} como ${modo.convite.funcao}.`,
+          fraseDeEntrada(modo.convite),
         );
         navigate(DASH, { replace: true });
         return;
@@ -147,11 +149,7 @@ function CadastroGoogle() {
           {!erro && pendente && modo && modo.tipo !== "emailDiferente" && (
             <>
               {modo.tipo === "valido" && (
-                <p data-convite className="text-center">
-                  Você foi convidado para o <strong>{modo.convite.nomeCursinho}</strong>{" "}
-                  como <strong>{modo.convite.funcao}</strong>. Ao concluir, você já
-                  entra como colaborador.
-                </p>
+                <ConviteNoCadastro convite={modo.convite} aoConcluir="Ao concluir" />
               )}
               {modo.tipo === "semConvite" && modo.aviso && (
                 <p data-aviso-convite className="text-center text-destructive">
@@ -186,7 +184,7 @@ async function modoDoConvite(pendente: CadastroGooglePendente): Promise<Modo> {
     if (convite.situacao !== "pendente") {
       return {
         tipo: "semConvite",
-        aviso: "Este convite não vale mais — você pode concluir o cadastro sem ele e pedir um novo convite ao cursinho.",
+        aviso: `Este convite não vale mais — você pode concluir o cadastro sem ele e pedir um novo convite ${aQuemPedirOutro(convite)}.`,
       };
     }
     return normalizar(convite.email) === normalizar(pendente.email)

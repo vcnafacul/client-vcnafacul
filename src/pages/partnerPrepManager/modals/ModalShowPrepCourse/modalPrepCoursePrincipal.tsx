@@ -1,4 +1,3 @@
-import { Spinner } from "@/components/ui/spinner";
 import { propsDeBotao } from "@/utils/propsDeBotao";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -16,18 +15,15 @@ import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { useModals } from "@/hooks/useModal";
 import { useToastAsync } from "@/hooks/useToastAsync";
-import { getUserByName, SearchUser } from "@/services/auth/getUserByName";
 import { changeActive } from "@/services/prepCourse/collaborator/change-active";
 import { changeAgreement } from "@/services/prepCourse/prepCourse/changeAgreement";
 import { changeLogo } from "@/services/prepCourse/prepCourse/changeLogo";
 import { getAgreement } from "@/services/prepCourse/prepCourse/getAgreement";
-import { updateRepresentative } from "@/services/prepCourse/prepCourse/updateRepresentative";
 import { useAuthStore } from "@/store/auth";
-import {
-  PartnerPrepCourse,
-  Representative,
-} from "@/types/partnerPrepCourse/partnerPrepCourse";
-import { useEffect, useRef, useState } from "react";
+import { PartnerPrepCourse } from "@/types/partnerPrepCourse/partnerPrepCourse";
+import { useRef, useState } from "react";
+import { InviteRepresentativeDialog } from "../representative/InviteRepresentativeDialog";
+import { RepresentativeInviteCard } from "../representative/RepresentativeInviteCard";
 import { Cloud, Download, Pencil, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 
@@ -39,9 +35,15 @@ export interface ModalPrincipalProps {
 }
 
 export const ModalPrepCoursePrincipal = ({
-  prepCourse,
+  prepCourse: inicial,
   onChanged,
 }: ModalPrincipalProps) => {
+  const [prepCourse, setPrepCourse] = useState(inicial);
+  const mudar = (mudou: Partial<PartnerPrepCourse>) => {
+    const novo = { ...prepCourse, ...mudou };
+    setPrepCourse(novo);
+    onChanged?.(novo);
+  };
   const [editable, setEditable] = useState<boolean>(false);
   const [currentThumbnail, setCurrentThumbnail] = useState<string | null>(
     prepCourse.thumbnail
@@ -51,83 +53,16 @@ export const ModalPrepCoursePrincipal = ({
     prepCourse.agreement || "flipper.contract (26.71kb)"
   );
 
-  const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
-  const [selectedUser, setSelectedUser] = useState<SearchUser | null>(null);
-  const [isSearching, setIsSearching] = useState<boolean>(false);
-  const [showDropdown, setShowDropdown] = useState<boolean>(false);
-  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(
-    null
-  );
-
-  const [pendingUser, setPendingUser] = useState<SearchUser | null>(null);
-  const [hasCoordinatorChanges, setHasCoordinatorChanges] =
-    useState<boolean>(false);
-
   const fileInputRef = useRef<HTMLInputElement>(null);
   const agreementInputRef = useRef<HTMLInputElement>(null);
-  const coordinatorInputRef = useRef<HTMLInputElement>(null);
 
   const {
     data: { token },
   } = useAuthStore();
 
-  const modals = useModals(["modalForceUpdate", "modalInativar"]);
+  const modals = useModals(["modalConvidar", "modalInativar"]);
 
   const executeAsync = useToastAsync();
-
-  // Estados para controlar os valores dos campos
-  const [formData, setFormData] = useState({
-    prepCourseName: prepCourse.geo.name,
-    city: prepCourse.geo.city,
-    state: prepCourse.geo.state,
-    coordinator: prepCourse.representative?.name ?? "",
-    coordinatorEmail: prepCourse.representative?.email ?? "",
-    coordinatorPhone: prepCourse.representative?.phone ?? "",
-  });
-
-  // Valores originais para reset
-  const originalData = {
-    prepCourseName: prepCourse.geo.name,
-    city: prepCourse.geo.city,
-    state: prepCourse.geo.state,
-    coordinator: prepCourse.representative?.name ?? "",
-    coordinatorEmail: prepCourse.representative?.email ?? "",
-    coordinatorPhone: prepCourse.representative?.phone ?? "",
-  };
-
-  // Função para resetar valores aos originais
-  const resetToOriginal = () => {
-    setFormData(originalData);
-  };
-
-  // Função para alternar modo de edição
-  const toggleEdit = () => {
-    if (editable) {
-      // Se estava editando, cancela e reseta
-      resetToOriginal();
-      // Limpar seleção de usuário
-      setSelectedUser(null);
-      setSearchResults([]);
-      setShowDropdown(false);
-      // Resetar estado de mudanças
-      setHasCoordinatorChanges(false);
-    }
-    setEditable(!editable);
-  };
-
-  // Função para atualizar um campo específico
-  const updateField = (fieldName: string, value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      [fieldName]: value,
-    }));
-  };
-
-  // Função para lidar com mudanças nos inputs
-  const handleInputChange =
-    (fieldName: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      updateField(fieldName, e.target.value);
-    };
 
   // Função para validar arquivo de imagem
   const validateImageFile = (file: File): boolean => {
@@ -282,112 +217,6 @@ export const ModalPrepCoursePrincipal = ({
     });
   };
 
-  // Função para buscar usuários
-  const searchUsers = async (name: string) => {
-    if (name.length < 2) {
-      setSearchResults([]);
-      setShowDropdown(false);
-      return;
-    }
-
-    setIsSearching(true);
-    try {
-      const results = await getUserByName(token, name);
-      setSearchResults(results);
-      setShowDropdown(true);
-    } catch (error) {
-      console.error("Erro ao buscar usuários:", error);
-      setSearchResults([]);
-      setShowDropdown(false);
-    } finally {
-      setIsSearching(false);
-    }
-  };
-
-  // Função para lidar com mudança no input do coordenador
-  const handleCoordinatorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    updateField("coordinator", value);
-
-    // Verificar se houve mudança em relação ao valor original
-    const hasChanged = value !== originalData.coordinator;
-    setHasCoordinatorChanges(hasChanged);
-
-    // Limpar timeout anterior
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
-    }
-
-    // Definir novo timeout para busca
-    const timeout = setTimeout(() => {
-      searchUsers(value);
-    }, 500);
-
-    setSearchTimeout(timeout);
-  };
-
-  // Função para selecionar usuário
-  const selectUser = (user: SearchUser) => {
-    setSelectedUser(user);
-    updateField("coordinator", user.name);
-    updateField("coordinatorEmail", user.email);
-    updateField("coordinatorPhone", user.phone);
-
-    // Verificar se houve mudança em relação ao valor original
-    const hasChanged = user.name !== originalData.coordinator;
-    setHasCoordinatorChanges(hasChanged);
-
-    setShowDropdown(false);
-    setSearchResults([]);
-  };
-
-  const onSuccessUpdateRepresentative = (novo: Representative | null) => {
-    // Atualizar o prepCourse com o novo representante
-    prepCourse.representative = {
-      id: selectedUser!.id,
-      name: selectedUser!.name,
-      email: selectedUser!.email,
-      phone: selectedUser!.phone,
-      collaboratorId: novo?.collaboratorId ?? null,
-    };
-    onChanged?.({ ...prepCourse });
-
-    // Atualizar o formData com os novos valores
-    setFormData((prev) => ({
-      ...prev,
-      coordinator: selectedUser!.name,
-      coordinatorEmail: selectedUser!.email,
-      coordinatorPhone: selectedUser!.phone,
-    }));
-
-    // Fechar modo de edição
-    setEditable(false);
-
-    // Limpar seleção
-    setSelectedUser(null);
-    setSearchResults([]);
-    setShowDropdown(false);
-
-    // Resetar estado de mudanças
-    setHasCoordinatorChanges(false);
-  };
-
-  // Função para atualizar representante
-  const handleUpdateRepresentative = async () => {
-    if (!selectedUser) {
-      toast.error("Por favor, selecione um usuário da lista.");
-      return;
-    }
-
-    await executeAsync({
-      action: () => updateRepresentative(token, prepCourse.id, selectedUser.id),
-      loadingMessage: "Atualizando representante...",
-      successMessage: "Representante atualizado com sucesso!",
-      errorMessage: "Erro ao atualizar representante",
-      onSuccess: onSuccessUpdateRepresentative,
-    });
-  };
-
   /** tickets/077 04: inativado, ele deixa de ser representante. */
   const handleInativarRepresentante = async () => {
     const collaboratorId = prepCourse.representative?.collaboratorId;
@@ -399,51 +228,15 @@ export const ModalPrepCoursePrincipal = ({
       successMessage: "Representante inativado. O cursinho está sem representante.",
       errorMessage: (e: Error) => e.message,
       onSuccess: () => {
-        prepCourse.representative = null;
-        // a contagem é só de ativos
-        prepCourse.numberMembers = Math.max(0, prepCourse.numberMembers - 1);
-        onChanged?.({ ...prepCourse });
-        setFormData((prev) => ({
-          ...prev,
-          coordinator: "",
-          coordinatorEmail: "",
-          coordinatorPhone: "",
-        }));
-        setSelectedUser(null);
-        setHasCoordinatorChanges(false);
+        mudar({
+          representative: null,
+          // a contagem é só de ativos
+          numberMembers: Math.max(0, prepCourse.numberMembers - 1),
+        });
         setEditable(false);
       },
     });
   };
-
-  // Função para forçar atualização do representante
-  const handleForceUpdate = async () => {
-    if (!pendingUser) {
-      return;
-    }
-
-    await executeAsync({
-      action: () =>
-        updateRepresentative(token, prepCourse.id, pendingUser.id, true),
-      loadingMessage: "Forçando atualização do representante...",
-      successMessage: "Representante atualizado com sucesso!",
-      errorMessage: "Erro ao forçar atualização do representante",
-      onSuccess: onSuccessUpdateRepresentative,
-      onError: () => {
-        modals.modalForceUpdate.close();
-        setPendingUser(null);
-      },
-    });
-  };
-
-  // Cleanup do timeout
-  useEffect(() => {
-    return () => {
-      if (searchTimeout) {
-        clearTimeout(searchTimeout);
-      }
-    };
-  }, [searchTimeout]);
 
   return (
     <div className="space-y-6 px-0.5">
@@ -463,7 +256,7 @@ export const ModalPrepCoursePrincipal = ({
             variant="ghost"
             size="icon"
             aria-label="Editar informações"
-            onClick={toggleEdit}
+            onClick={() => setEditable(!editable)}
           >
             <Pencil className="w-4 h-4 text-muted-foreground" />
           </Button>
@@ -478,8 +271,7 @@ export const ModalPrepCoursePrincipal = ({
             <Input
               id="prepCourseName"
               type="text"
-              value={formData.prepCourseName}
-              onChange={handleInputChange("prepCourseName")}
+              value={prepCourse.geo.name}
               disabled
             />
           </Field>
@@ -487,8 +279,7 @@ export const ModalPrepCoursePrincipal = ({
             <Input
               id="city"
               type="text"
-              value={formData.city}
-              onChange={handleInputChange("city")}
+              value={prepCourse.geo.city}
               disabled
             />
           </Field>
@@ -496,8 +287,7 @@ export const ModalPrepCoursePrincipal = ({
             <Input
               id="state"
               type="text"
-              value={formData.state}
-              onChange={handleInputChange("state")}
+              value={prepCourse.geo.state}
               disabled
             />
           </Field>
@@ -505,63 +295,22 @@ export const ModalPrepCoursePrincipal = ({
 
         {/* Coluna direita */}
         <div className="space-y-4">
-          {/* Campo Coordenador com busca */}
-          <div className="relative">
-            <label
-              className="absolute p-0 top-1.5 left-2 text-caption text-muted-foreground font-semibold"
-              htmlFor="coordinator"
-            >
-              Coordenador
-            </label>
-            <input
-              ref={coordinatorInputRef}
+          <Field label="Coordenador">
+            <Input
               id="coordinator"
               type="text"
-              autoComplete="off"
-              value={formData.coordinator}
-              onChange={handleCoordinatorChange}
-              disabled={!editable}
-              className="h-16 pt-4 w-full px-3 py-1 text-body border border-border rounded-md bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-              placeholder={
-                editable ? "Digite o nome do coordenador..." : "Sem coordenador"
-              }
+              value={prepCourse.representative?.name ?? ""}
+              placeholder="Sem coordenador"
+              disabled
             />
-
-            {/* Dropdown de resultados */}
-            {showDropdown && searchResults.length > 0 && (
-              <div className="absolute z-raised w-full mt-1 bg-white border border-border rounded-md shadow-lg max-h-60 overflow-y-auto">
-                {searchResults.map((user) => (
-                  <div
-                    key={user.id}
-                    className="px-3 py-2 hover:bg-muted cursor-pointer border-b border-border last:border-b-0"
-                    {...propsDeBotao(() => selectUser(user))}
-                  >
-                    <div className="font-medium text-body text-foreground">
-                      {user.name}
-                    </div>
-                    <div className="text-caption text-muted-foreground">
-                      {user.email} • {user.phone}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Loading indicator */}
-            {isSearching && (
-              <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                <Spinner size="inline" className="text-muted-foreground" />
-              </div>
-            )}
-          </div>
+          </Field>
           <Field label="Email do Coordenador">
             <Input
               id="coordinatorEmail"
               type="email"
               inputMode="email"
               autoComplete="email"
-              value={formData.coordinatorEmail}
-              onChange={handleInputChange("coordinatorEmail")}
+              value={prepCourse.representative?.email ?? ""}
               disabled
             />
           </Field>
@@ -571,19 +320,40 @@ export const ModalPrepCoursePrincipal = ({
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              value={formData.coordinatorPhone}
-              onChange={handleInputChange("coordinatorPhone")}
+              value={prepCourse.representative?.phone ?? ""}
               disabled
             />
           </Field>
-          {editable && prepCourse.representative?.collaboratorId && (
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => modals.modalInativar.open()}
-            >
-              Inativar representante
-            </Button>
+          {prepCourse.representativeInvite && (
+            <RepresentativeInviteCard
+              prepCourseId={prepCourse.id}
+              convite={prepCourse.representativeInvite}
+              onChanged={(representativeInvite) =>
+                mudar({ representativeInvite })
+              }
+            />
+          )}
+          {editable && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => modals.modalConvidar.open()}
+              >
+                {prepCourse.representative
+                  ? "Trocar representante"
+                  : "Convidar representante"}
+              </Button>
+              {prepCourse.representative?.collaboratorId && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => modals.modalInativar.open()}
+                >
+                  Inativar representante
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -688,20 +458,6 @@ export const ModalPrepCoursePrincipal = ({
           </p>
         </div>
 
-        {/* Botão de atualizar */}
-        <div
-          className={
-            editable && hasCoordinatorChanges ? "flex justify-end" : "hidden"
-          }
-        >
-          <Button
-            variant="outline"
-            onClick={handleUpdateRepresentative}
-            className="bg-muted border-border text-muted-foreground hover:bg-muted px-8"
-          >
-            Atualizar
-          </Button>
-        </div>
       </div>
 
       {/* Input file hidden para upload de imagem */}
@@ -746,40 +502,16 @@ export const ModalPrepCoursePrincipal = ({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Modal de confirmação para forçar atualização */}
-      <AlertDialog
-        open={modals.modalForceUpdate.isOpen}
-        onOpenChange={() => modals.modalForceUpdate.close()}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-foreground">
-              Representante já é colaborador
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Este usuário já está cadastrado como colaborador. Deseja forçar a
-              atualização para representante?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              className="border border-cta text-foreground hover:bg-cta hover:border-cta/20 hover:text-cta-foreground"
-              onClick={() => {
-                modals.modalForceUpdate.close();
-                setPendingUser(null);
-              }}
-            >
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-cta text-cta-foreground hover:bg-cta/80"
-              onClick={handleForceUpdate}
-            >
-              Forçar Atualização
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {modals.modalConvidar.isOpen && (
+        <InviteRepresentativeDialog
+          prepCourse={prepCourse}
+          onClose={modals.modalConvidar.close}
+          onChanged={(mudou) => {
+            mudar(mudou);
+            setEditable(false);
+          }}
+        />
+      )}
     </div>
   );
 };

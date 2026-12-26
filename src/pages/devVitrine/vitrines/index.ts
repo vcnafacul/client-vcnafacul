@@ -34,6 +34,7 @@ import { vitrineFotoDeColaborador } from "./fotoDeColaborador";
 import { vitrineDocxPreview } from "./docxPreview";
 import { vitrineLocalizaMapa } from "./localizaMapa";
 import { vitrineConviteColaborador } from "./conviteColaborador";
+import { vitrineCriarCursinho } from "./criarCursinho";
 import { vitrineDetalheDoCursinho } from "./detalheDoCursinho";
 import { vitrineDetalheDoColaborador } from "./detalheDoColaborador";
 
@@ -72,6 +73,7 @@ export const vitrines: Vitrine[] = [
   vitrineDocxPreview,
   vitrineLocalizaMapa,
   vitrineConviteColaborador,
+  vitrineCriarCursinho,
   vitrineDetalheDoCursinho,
   vitrineDetalheDoColaborador,
 ];

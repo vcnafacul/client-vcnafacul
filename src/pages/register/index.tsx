@@ -1,3 +1,5 @@
+import { ConviteNoCadastro } from "@/pages/conviteColaborador/ConviteNoCadastro";
+import { aQuemPedirOutro, fraseDeEntrada } from "@/pages/conviteColaborador/textos";
 import { registerUser } from "@/services/auth/registerUser";
 import {
   buscarConvitePorToken,
@@ -41,7 +43,7 @@ function Register() {
         }
         if (c.situacao !== "pendente") {
           setAvisoDoConvite(
-            "Este convite não vale mais — você pode se cadastrar normalmente, e pedir um novo convite ao cursinho.",
+            `Este convite não vale mais — você pode se cadastrar normalmente, e pedir um novo convite ${aQuemPedirOutro(c)}.`,
           );
           return;
         }
@@ -60,7 +62,7 @@ function Register() {
         .then(({ access_token }) => {
           doAuth(decoderUser(access_token));
           toast.success(
-            `Conta criada! Você agora faz parte do ${convite.nomeCursinho} como ${convite.funcao}.`,
+            `Conta criada! ${fraseDeEntrada(convite)}`,
           );
           navigate(DASH);
         })
@@ -88,11 +90,11 @@ function Register() {
         <TriangleGreen className="graphism triangle-green" />
         <TriangleYellow className="graphism triangle-yellow" />
         {convite && (
-          <p data-convite className="mx-auto mt-6 max-w-[500px] px-4 text-center">
-            Você foi convidado para o <strong>{convite.nomeCursinho}</strong> como{" "}
-            <strong>{convite.funcao}</strong>. Ao concluir o cadastro, você já entra
-            como colaborador.
-          </p>
+          <ConviteNoCadastro
+            convite={convite}
+            aoConcluir="Ao concluir o cadastro"
+            className="mx-auto mt-6 max-w-[500px] px-4"
+          />
         )}
         {avisoDoConvite && (
           <p data-aviso-convite className="mx-auto mt-6 max-w-[500px] px-4 text-center text-destructive">

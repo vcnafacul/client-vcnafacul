@@ -17,7 +17,7 @@ import { useAuthStore } from "@/store/auth";
 import { decoderUser } from "@/utils/decodedUser";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { MENSAGEM_DA_SITUACAO } from "./textos";
+import { convidaRepresentante, mensagemDaSituacao } from "./textos";
 
 /**
  * O link do convite de colaborador (card 04 de `convite-de-colaborador`).
@@ -88,8 +88,14 @@ export default function ConviteColaborador() {
         <>
           <h1 className="text-h1 font-bold text-foreground">Convite aceito!</h1>
           <p>
-            Você agora faz parte do {convite.nomeCursinho} como{" "}
-            <strong>{convite.funcao}</strong>.
+            {convidaRepresentante(convite) ? (
+              <>Você agora representa o {convite.nomeCursinho}.</>
+            ) : (
+              <>
+                Você agora faz parte do {convite.nomeCursinho} como{" "}
+                <strong>{convite.funcao}</strong>.
+              </>
+            )}
           </p>
           <Button onClick={() => navigate(DASH)}>Ir para o painel</Button>
         </>
@@ -105,13 +111,23 @@ export default function ConviteColaborador() {
       );
     }
 
+    const representante = convidaRepresentante(convite);
     const titulo = (
       <>
         <h1 className="text-h1 font-bold text-foreground">
           Convite para o {convite.nomeCursinho}
         </h1>
         <p>
-          Você foi convidado como <strong>{convite.funcao}</strong>.
+          {representante ? (
+            <>
+              Você foi convidado para representar o cursinho, com acesso de{" "}
+              <strong>{convite.funcao}</strong>.
+            </>
+          ) : (
+            <>
+              Você foi convidado como <strong>{convite.funcao}</strong>.
+            </>
+          )}
         </p>
       </>
     );
@@ -121,7 +137,7 @@ export default function ConviteColaborador() {
         <>
           {titulo}
           <p data-situacao className="text-destructive">
-            {MENSAGEM_DA_SITUACAO[convite.situacao]}
+            {mensagemDaSituacao({ ...convite, situacao: convite.situacao })}
           </p>
         </>
       );
@@ -187,7 +203,7 @@ export default function ConviteColaborador() {
         <section data-aceitar className="flex w-full flex-col gap-4 text-left">
           <div className="flex flex-col gap-1">
             <h2 className="text-h3 font-bold text-foreground">
-              Seus dados como colaborador
+              Seus dados como {representante ? "representante" : "colaborador"}
             </h2>
             <p className="text-body text-muted-foreground">
               O cursinho vê esses dados. Seu nome e sua foto também podem aparecer

@@ -185,6 +185,14 @@ describe("CadastroGoogle — com convite (login-com-google 05)", () => {
     expect(doAuth).toHaveBeenCalledWith({ token: "colab" });
   });
 
+  it("convite de representante: o texto fala em representar (075/03)", async () => {
+    buscarConvitePorToken.mockResolvedValue(convite({ type: "representative" }));
+    montar();
+    expect(
+      await screen.findByText(/Ao concluir, você já entra como representante/),
+    ).toBeTruthy();
+  });
+
   it("⚠️ email diferente: não mostra o formulário; oferece outra conta ou seguir sem convite", async () => {
     buscarConvitePorToken.mockResolvedValue(convite({ email: "bia@x.com" }));
     montar();
