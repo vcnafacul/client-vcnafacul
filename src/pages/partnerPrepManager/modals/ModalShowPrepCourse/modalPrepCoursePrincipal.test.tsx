@@ -62,6 +62,9 @@ describe("Detalhe do cursinho", () => {
     expect(screen.getByLabelText("Email do Coordenador")).toHaveValue(
       "ana@x.com",
     );
+    expect(screen.getByLabelText("Telefone do Coordenador")).toHaveValue(
+      "11999998888",
+    );
   });
 
   it("⚠️ sem representante abre com os campos vazios (075/01)", () => {
