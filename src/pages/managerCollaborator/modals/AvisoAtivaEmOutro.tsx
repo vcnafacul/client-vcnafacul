@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,15 +25,19 @@ export function AvisoAtivaEmOutro({
   aviso: AtivaEmOutro | null;
   onClose: () => void;
 }) {
+  // O popup ainda aparece enquanto fecha: sem isto a frase perderia os nomes.
+  const ultimo = useRef(aviso);
+  if (aviso) ultimo.current = aviso;
+  const visivel = aviso ?? ultimo.current;
   return (
     <AlertDialog open={!!aviso} onOpenChange={(aberto) => !aberto && onClose()}>
       <AlertDialogContent className="max-w-[min(400px,calc(100vw-2rem))]">
         <AlertDialogHeader>
           <AlertDialogTitle>Não é possível ativar</AlertDialogTitle>
           <AlertDialogDescription className="break-words">
-            <strong className="text-foreground">{aviso?.nome}</strong> já está
+            <strong className="text-foreground">{visivel?.nome}</strong> já está
             com o cadastro de colaborador ativo em outro cursinho:{" "}
-            <strong className="text-foreground">{aviso?.cursinho}</strong>. Para
+            <strong className="text-foreground">{visivel?.cursinho}</strong>. Para
             ativar aqui, a pessoa precisa sair de lá antes.
           </AlertDialogDescription>
         </AlertDialogHeader>
