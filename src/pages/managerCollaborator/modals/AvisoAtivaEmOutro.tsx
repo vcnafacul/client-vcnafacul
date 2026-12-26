@@ -31,7 +31,7 @@ export function AvisoAtivaEmOutro({
           <AlertDialogTitle>Não é possível ativar</AlertDialogTitle>
           <AlertDialogDescription className="break-words">
             <strong className="text-foreground">{aviso?.nome}</strong> já está
-            com o cadastro de colaborador ativo no cursinho{" "}
+            com o cadastro de colaborador ativo em outro cursinho:{" "}
             <strong className="text-foreground">{aviso?.cursinho}</strong>. Para
             ativar aqui, a pessoa precisa sair de lá antes.
           </AlertDialogDescription>

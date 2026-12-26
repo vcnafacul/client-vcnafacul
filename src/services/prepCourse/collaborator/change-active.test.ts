@@ -15,7 +15,7 @@ describe("changeActive", () => {
     recusa({
       code: "ACTIVE_IN_ANOTHER_PREP_COURSE",
       prepCourseName: "Cursinho B",
-      message: "Esta pessoa já é colaboradora ativa do cursinho Cursinho B.",
+      message: "Esta pessoa já é colaboradora ativa em outro cursinho: Cursinho B.",
     });
     const erro = await changeActive("tk", "c1", true).catch((e) => e);
     expect(erro).toBeInstanceOf(ErroAtivaEmOutroCursinho);
