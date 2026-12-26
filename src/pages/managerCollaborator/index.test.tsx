@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -81,6 +81,15 @@ vi.mock("@/services/prepCourse/collaborator/get-photo", () => ({
   getPhotoCollaborator: vi.fn().mockRejectedValue(new Error("sem foto")),
   isLegacyPhotoKey: () => false,
 }));
+vi.mock("./modals/ModalEditRole", () => ({
+  default: ({
+    isOpen,
+    funcoesDoRepresentante,
+  }: {
+    isOpen: boolean;
+    funcoesDoRepresentante: string[];
+  }) => (isOpen ? <p>protegidas: [{funcoesDoRepresentante.join(",")}]</p> : null),
+}));
 vi.mock("./modals/showInfo", () => ({
   ShowInfo: ({
     collaborator,
@@ -88,13 +97,19 @@ vi.mock("./modals/showInfo", () => ({
     handleExcluir,
     openUpdateRole,
   }: {
-    collaborator: { id: string; name: string; role: { name: string } | null };
+    collaborator: {
+      id: string;
+      name: string;
+      role: { name: string } | null;
+      isRepresentative?: boolean;
+    };
     handleActive: (id: string, ativo: boolean) => void;
     handleExcluir: (id: string) => void;
     openUpdateRole: () => void;
   }) => (
     <div role="dialog">
       detalhe de {collaborator.name} · função {collaborator.role?.name ?? "nenhuma"}
+      {collaborator.isRepresentative && " · representante"}
       <button onClick={() => handleActive(collaborator.id, false)}>inativar</button>
       <button onClick={() => handleExcluir(collaborator.id)}>excluir</button>
       <button onClick={openUpdateRole}>trocar-funcoes</button>
@@ -106,6 +121,7 @@ vi.mock("./ListaDeExMembros", () => ({
 }));
 vi.mock("@/components/dashV2/useAcimaDeSm", () => ({ useAcimaDeSm: () => true }));
 
+import { Roles } from "@/enums/roles/roles";
 import ManagerCollaborator from ".";
 
 const col = (over: Record<string, unknown> = {}) => ({
@@ -160,6 +176,48 @@ describe("Colaboradores no Dash V2", () => {
 
     fireEvent.click(within(tabela).getByText("Ana Lima"));
     expect(await screen.findByRole("dialog")).toHaveTextContent("detalhe de Ana Lima");
+  });
+
+  describe("representante (tickets/077 04)", () => {
+    const abrirFuncoes = async (
+      permissao: Record<string, boolean>,
+      isRepresentative = true,
+    ) => {
+      m.permissao = { [Roles.gerenciarPermissoesCursinho]: true, ...permissao };
+      m.lista.mockResolvedValue([
+        col({ isRepresentative }),
+        col({
+          id: "c2",
+          user: { id: "u2", name: "Bruno Souza", email: "b@x.com", phone: "", lastAccess: null, roles: [{ id: "r2", name: "Monitor" }] },
+        }),
+      ]);
+      montar();
+      await within(await screen.findByRole("table")).findByText("Ana Lima");
+      fireEvent.click(screen.getByRole("button", { name: "Editar Função" }));
+      return (await screen.findByText(/protegidas/)).textContent;
+    };
+
+    it("⚠️ admin do cursinho: as funções do representante vão protegidas", async () => {
+      expect(await abrirFuncoes({})).toBe("protegidas: [r1]");
+    });
+
+    it("administração do projeto, ou lista sem representante: nada protegido", async () => {
+      expect(await abrirFuncoes({ [Roles.alterarPermissao]: true })).toBe(
+        "protegidas: []",
+      );
+      cleanup();
+      expect(await abrirFuncoes({}, false)).toBe("protegidas: []");
+    });
+
+    it.each([
+      ["Ana Lima", true],
+      ["Bruno Souza", false],
+    ])("o detalhe de %s sabe se é o representante (%s)", async (nome, sim) => {
+      await abrirFuncoes({});
+      fireEvent.click(within(screen.getByRole("table")).getByText(nome));
+      const texto = (await screen.findByRole("dialog")).textContent;
+      expect(texto!.includes("representante")).toBe(sim);
+    });
   });
 
   it("⚠️ 066: colaborador sem perfil não derruba a lista e aparece 'Sem função'", async () => {

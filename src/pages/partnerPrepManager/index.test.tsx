@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getTodosOsCursinhos = vi.hoisted(() => vi.fn());
@@ -12,9 +12,22 @@ vi.mock("@/store/auth", async (importOriginal) => ({
 vi.mock("./modals/ModalShowPrepCourse", () => ({
   ModalShowPrepCourse: ({
     prepCourse,
+    onChanged,
   }: {
     prepCourse: { geo: { name: string } };
-  }) => <div data-testid="detalhe">{prepCourse.geo.name}</div>,
+    onChanged: (c: object) => void;
+  }) => (
+    <div data-testid="detalhe">
+      {prepCourse.geo.name}
+      <button
+        onClick={() =>
+          onChanged({ ...prepCourse, representative: null, numberMembers: 2 })
+        }
+      >
+        ficou-sem-representante
+      </button>
+    </div>
+  ),
 }));
 vi.mock("./modals/ModalCreatePrepCourse", () => ({
   ModalCreatePrepCourse: () => null,
@@ -90,6 +103,28 @@ describe("Gerenciamento de Cursinho (V2)", () => {
     );
     await waitFor(() => expect(screen.queryByText("Cursinho Futuro")).toBeNull());
     expect(screen.getByText("Cursinho Novo")).toBeInTheDocument();
+  });
+
+  it("⚠️ mudou no detalhe: a linha e a busca pelo coordenador acompanham (077/04)", async () => {
+    getTodosOsCursinhos.mockResolvedValue([
+      cursinho("1", "Cursinho Futuro", "Santos"),
+    ]);
+    render(<PartnerPrepManager />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Cursinho Futuro" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "ficou-sem-representante" }),
+    );
+    const tabela = screen.getByRole("table");
+    expect(within(tabela).getByText("2")).toBeInTheDocument();
+    fireEvent.change(
+      screen.getByPlaceholderText("Nome, cidade, UF ou coordenador"),
+      { target: { value: "coord" } },
+    );
+    await waitFor(() =>
+      expect(within(tabela).queryByText("Cursinho Futuro")).toBeNull(),
+    );
   });
 
   it("⚠️ erro na carga mostra 'tentar de novo' (antes a lista ficava vazia calada)", async () => {

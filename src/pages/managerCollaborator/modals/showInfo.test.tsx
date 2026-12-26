@@ -1,18 +1,20 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/services/prepCourse/collaborator/get-collaborator-frentes", () => ({
   getCollaboratorFrentesEnriched: vi
     .fn()
     .mockResolvedValue({ frentes: [], materias: [] }),
 }));
+const auth = vi.hoisted(() => ({ permissao: {} as Record<string, boolean> }));
 vi.mock("@/store/auth", () => ({
-  useAuthStore: () => ({ data: { token: "tok", permissao: {} } }),
+  useAuthStore: () => ({ data: { token: "tok", permissao: auth.permissao } }),
 }));
 vi.mock("react-toastify", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
 }));
 
+import { Roles } from "@/enums/roles/roles";
 import { CollaboratorColumns } from "..";
 import { ShowInfo } from "./showInfo";
 import { mensagemDaAtivacao } from "./textosDaAtivacao";
@@ -84,6 +86,53 @@ describe("ShowInfo — só ativar", () => {
     await waitFor(() => expect(chave.disabled).toBe(true));
     terminar(false);
     await waitFor(() => expect(chave.disabled).toBe(false));
+  });
+});
+
+/** tickets/077 04 */
+describe("ShowInfo — representante", () => {
+  const abrirComo = (isRepresentative: boolean, daPlataforma = false) => {
+    auth.permissao = daPlataforma ? { [Roles.alterarPermissao]: true } : {};
+    render(
+      <ShowInfo
+        isOpen
+        handleClose={vi.fn()}
+        collaborator={{ ...colaborador(true), isRepresentative }}
+        handleActive={vi.fn()}
+        handleDescription={vi.fn()}
+        openUpdateRole={vi.fn()}
+        handleExcluir={vi.fn()}
+      />,
+    );
+    return {
+      funcao: screen.getByRole("button", { name: "Editar Função" }),
+      excluir: screen.getByRole("button", { name: "Excluir do cursinho" }),
+    };
+  };
+  afterEach(() => {
+    auth.permissao = {};
+  });
+
+  it("⚠️ o cursinho não troca a função nem exclui, e vê o motivo", () => {
+    const { funcao, excluir } = abrirComo(true);
+    expect(funcao).toBeDisabled();
+    expect(excluir).toBeDisabled();
+    expect(
+      screen.getByText(/Só a administração do projeto pode trocar/),
+    ).toBeInTheDocument();
+  });
+
+  it("a administração do projeto troca a função, mas não exclui", () => {
+    const { funcao, excluir } = abrirComo(true, true);
+    expect(funcao).toBeEnabled();
+    expect(excluir).toBeDisabled();
+  });
+
+  it("colaborador comum: nada muda", () => {
+    const { funcao, excluir } = abrirComo(false);
+    expect(funcao).toBeEnabled();
+    expect(excluir).toBeEnabled();
+    expect(screen.queryByText("Representante do cursinho")).toBeNull();
   });
 });
 

@@ -47,6 +47,8 @@ export interface CollaboratorColumns {
   photo: string;
   description: string;
   actived: boolean;
+  /** O representante do cursinho (tickets/077 04). */
+  isRepresentative?: boolean;
   lastAccess: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -269,6 +271,13 @@ export default function ManagerCollaborator() {
       <ModalEditRole
         isOpen={modals.modalShowEditRole.isOpen}
         handleClose={() => modals.modalShowEditRole.close()}
+        funcoesDoRepresentante={
+          permissao[Roles.alterarPermissao]
+            ? []
+            : (collaborator.find((c) => c.isRepresentative)?.roles ?? []).map(
+                (r) => r.id,
+              )
+        }
       />
     ) : null;
   };
@@ -390,6 +399,7 @@ export default function ManagerCollaborator() {
             photo: col.photo,
             description: col.description,
             actived: col.actived,
+            isRepresentative: !!col.isRepresentative,
             lastAccess: col.user.lastAccess,
             createdAt: col.createdAt,
             updatedAt: col.updatedAt,

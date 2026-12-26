@@ -22,6 +22,7 @@ const comRepresentante: PartnerPrepCourse = {
     name: "Maria Aparecida dos Santos Oliveira",
     email: "maria.aparecida@exemplo.com",
     phone: "11999998888",
+    collaboratorId: "c1",
   },
   logo: "",
   agreement: "",

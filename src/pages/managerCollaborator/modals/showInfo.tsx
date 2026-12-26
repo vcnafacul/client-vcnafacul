@@ -1,4 +1,5 @@
 import { Switch } from "@/components/ui/switch";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import ImageProfile from "@/components/molecules/imageProfile";
 import {
@@ -100,7 +101,10 @@ export function ShowInfo({
   const [salvandoAtivo, setSalvandoAtivo] = useState(false);
   const { data } = useAuthStore();
   const { token, permissao } = data;
-  const canEditPhotos = !!permissao?.[Roles.alterarPermissao];
+  const ehDaPlataforma = !!permissao?.[Roles.alterarPermissao];
+  const canEditPhotos = ehDaPlataforma;
+  /** tickets/077 04: a função do representante só o projeto troca. */
+  const ehRepresentante = !!collaborator.isRepresentative;
   const executeAsync = useToastAsync();
   const VITE_FTP_PROFILE = import.meta.env.VITE_FTP_PROFILE;
 
@@ -318,15 +322,27 @@ export function ShowInfo({
             />
           </div>
         </div>
+        {ehRepresentante && (
+          <Alert title="Representante do cursinho" className="mt-4">
+            {ehDaPlataforma
+              ? "Não pode ser excluído enquanto estiver no cargo."
+              : "Só a administração do projeto pode trocar a função dele. Ele não pode ser excluído enquanto estiver no cargo."}
+          </Alert>
+        )}
         </DialogBody>
         <DialogFooter>
-          <Button onClick={openUpdateRole} variant="outline">
+          <Button
+            onClick={openUpdateRole}
+            variant="outline"
+            disabled={ehRepresentante && !ehDaPlataforma}
+          >
             Editar Função
           </Button>
           {handleExcluir && (
             <Button
               onClick={() => setConfirmarExclusao(true)}
               variant="destructive"
+              disabled={ehRepresentante}
             >
               Excluir do cursinho
             </Button>

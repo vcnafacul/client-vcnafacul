@@ -10,6 +10,7 @@ import { updateRole } from "@/services/prepCourse/updateRole";
 import { getPermissionsHierarchy } from "@/services/roles/getPermissionsHierarchy";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,9 +31,18 @@ interface ModalProps {
 
 interface ModalEditRoleProps extends ModalProps {
   isOpen: boolean;
+  /**
+   * Funções que o representante usa e quem está logado não pode editar
+   * (tickets/077 04); vazio para a administração do projeto.
+   */
+  funcoesDoRepresentante?: string[];
 }
 
-function ModalEditRole({ handleClose, isOpen }: ModalEditRoleProps) {
+function ModalEditRole({
+  handleClose,
+  isOpen,
+  funcoesDoRepresentante = [],
+}: ModalEditRoleProps) {
   const [roles, setRoles] = useState<EditRoleDto[]>([]);
   const [roleSelected, setRoleSelected] = useState<EditRoleDto | null>(null);
   const [hierarchy, setHierarchy] = useState<PermissionGroup[]>([]);
@@ -41,6 +51,8 @@ function ModalEditRole({ handleClose, isOpen }: ModalEditRoleProps) {
     data: { token },
   } = useAuthStore();
   const executeAsync = useToastAsync();
+  const protegida =
+    !!roleSelected && funcoesDoRepresentante.includes(String(roleSelected.id));
 
   const handleToggle = (key: string, val: boolean) => {
     setRoleSelected((prev) => (prev ? { ...prev, [key]: val } : prev));
@@ -103,13 +115,23 @@ function ModalEditRole({ handleClose, isOpen }: ModalEditRoleProps) {
           />
         </Field>
 
+        {protegida && (
+          <Alert title="Esta função é do representante do cursinho">
+            Peça a alteração à administração do projeto.
+          </Alert>
+        )}
+
         {/* Permissions */}
         <div className="pr-1">
           <PermissionHierarchyPanel
             hierarchy={hierarchy}
             permissions={roleSelected ?? ({} as EditRoleDto)}
             onToggle={handleToggle}
-            disabledTypes={[PermissionType.project]}
+            disabledTypes={
+              protegida
+                ? Object.values(PermissionType)
+                : [PermissionType.project]
+            }
           />
         </div>
 
@@ -120,7 +142,7 @@ function ModalEditRole({ handleClose, isOpen }: ModalEditRoleProps) {
           </Button>
           <Button
             variant="primary"
-            disabled={!roleSelected?.name.trim()}
+            disabled={!roleSelected?.name.trim() || protegida}
             onClick={editRole}
           >
             Salvar

@@ -1,4 +1,4 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ModalPrepCoursePrincipal,
@@ -13,6 +13,7 @@ export const ModalShowPrepCourse = ({
   isOpen,
   handleClose,
   prepCourse,
+  onChanged,
 }: ModalShowPrepCourseProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={(o) => !o && handleClose?.()}>
@@ -22,14 +23,20 @@ export const ModalShowPrepCourse = ({
         aria-describedby={undefined}
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <Tabs defaultValue="principal">
-          <TabsList>
-            <TabsTrigger value="principal">Principal</TabsTrigger>
-          </TabsList>
-          <TabsContent value="principal">
-            <ModalPrepCoursePrincipal prepCourse={prepCourse} />
-          </TabsContent>
-        </Tabs>
+        {/* Sem o DialogBody nada rola, e em tela baixa o fim do formulário some. */}
+        <DialogBody>
+          <Tabs defaultValue="principal">
+            <TabsList>
+              <TabsTrigger value="principal">Principal</TabsTrigger>
+            </TabsList>
+            <TabsContent value="principal">
+              <ModalPrepCoursePrincipal
+                prepCourse={prepCourse}
+                onChanged={onChanged}
+              />
+            </TabsContent>
+          </Tabs>
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

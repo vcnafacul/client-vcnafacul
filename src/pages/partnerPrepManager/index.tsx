@@ -89,6 +89,12 @@ export default function PartnerPrepManager() {
         isOpen={modals.modalShowPrepCourse.isOpen}
         handleClose={() => modals.modalShowPrepCourse.close()}
         prepCourse={entitySelected!}
+        onChanged={(novo) => {
+          setEntitySelected(novo);
+          setEntities((atual) =>
+            atual.map((e) => (e.id === novo.id ? novo : e)),
+          );
+        }}
       />
     ) : null;
   };

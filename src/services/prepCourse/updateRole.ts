@@ -15,10 +15,13 @@ export async function updateRole(
     },
     body: JSON.stringify(role),
   });
-  if (response.status === 500) {
-    throw new Error("Erro ao editar role");
-  } else if (response.status === 400 || response.status === 404) {
-    const res = await response.json();
-    throw new Error(res.message);
+  // ⚠️ Toda recusa vira erro: antes o 403 passava como sucesso na tela.
+  if (!response.ok) {
+    const corpo = await response.json().catch(() => ({}));
+    throw new Error(
+      response.status < 500 && corpo.message
+        ? corpo.message
+        : "Erro ao editar função",
+    );
   }
 }
