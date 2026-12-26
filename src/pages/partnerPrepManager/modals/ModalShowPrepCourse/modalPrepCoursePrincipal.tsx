@@ -73,9 +73,9 @@ export const ModalPrepCoursePrincipal = ({
     prepCourseName: prepCourse.geo.name,
     city: prepCourse.geo.city,
     state: prepCourse.geo.state,
-    coordinator: prepCourse.representative.name,
-    coordinatorEmail: prepCourse.representative.email,
-    coordinatorPhone: prepCourse.representative.phone,
+    coordinator: prepCourse.representative?.name ?? "",
+    coordinatorEmail: prepCourse.representative?.email ?? "",
+    coordinatorPhone: prepCourse.representative?.phone ?? "",
   });
 
   // Valores originais para reset
@@ -83,9 +83,9 @@ export const ModalPrepCoursePrincipal = ({
     prepCourseName: prepCourse.geo.name,
     city: prepCourse.geo.city,
     state: prepCourse.geo.state,
-    coordinator: prepCourse.representative.name,
-    coordinatorEmail: prepCourse.representative.email,
-    coordinatorPhone: prepCourse.representative.phone,
+    coordinator: prepCourse.representative?.name ?? "",
+    coordinatorEmail: prepCourse.representative?.email ?? "",
+    coordinatorPhone: prepCourse.representative?.phone ?? "",
   };
 
   // Função para resetar valores aos originais
@@ -337,7 +337,6 @@ export const ModalPrepCoursePrincipal = ({
   const onSuccessUpdateRepresentative = () => {
     // Atualizar o prepCourse com o novo representante
     prepCourse.representative = {
-      ...prepCourse.representative,
       id: selectedUser!.id,
       name: selectedUser!.name,
       email: selectedUser!.email,
@@ -486,7 +485,9 @@ export const ModalPrepCoursePrincipal = ({
               onChange={handleCoordinatorChange}
               disabled={!editable}
               className="h-16 pt-4 w-full px-3 py-1 text-body border border-border rounded-md bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-              placeholder="Digite o nome do coordenador..."
+              placeholder={
+                editable ? "Digite o nome do coordenador..." : "Sem coordenador"
+              }
             />
 
             {/* Dropdown de resultados */}

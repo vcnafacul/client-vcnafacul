@@ -12,12 +12,13 @@ export interface PartnerPrepCourse {
     state: string;
     phone: string;
   };
+  /** `null`: cursinho sem representante (tickets/075 01). */
   representative: {
     id: string;
     name: string;
     email: string;
     phone: string;
-  };
+  } | null;
   logo: string;
   agreement: string;
   thumbnail: string;
