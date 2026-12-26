@@ -143,7 +143,7 @@ describe("Register — cadastro pelo convite (convite 05)", () => {
     buscarConvitePorToken.mockResolvedValue(convite({ situacao: "expirado" }));
     const { container } = montar("?convite=abc");
 
-    expect(await screen.findByText(/não vale mais/)).toBeTruthy();
+    expect(await screen.findByText(/não vale mais.*convite ao cursinho/)).toBeTruthy();
     expect(
       container.querySelector("[data-register-form]")?.getAttribute("data-email-travado"),
     ).toBe("");

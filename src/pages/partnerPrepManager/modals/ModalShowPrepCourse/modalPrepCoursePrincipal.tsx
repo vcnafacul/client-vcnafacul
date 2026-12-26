@@ -22,7 +22,10 @@ import { getAgreement } from "@/services/prepCourse/prepCourse/getAgreement";
 import { useAuthStore } from "@/store/auth";
 import { PartnerPrepCourse } from "@/types/partnerPrepCourse/partnerPrepCourse";
 import { useRef, useState } from "react";
-import { InviteRepresentativeDialog } from "../representative/InviteRepresentativeDialog";
+import {
+  InviteRepresentativeDialog,
+  type MudancaDoCursinho,
+} from "../representative/InviteRepresentativeDialog";
 import { RepresentativeInviteCard } from "../representative/RepresentativeInviteCard";
 import { Cloud, Download, Pencil, X } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -39,8 +42,15 @@ export const ModalPrepCoursePrincipal = ({
   onChanged,
 }: ModalPrincipalProps) => {
   const [prepCourse, setPrepCourse] = useState(inicial);
-  const mudar = (mudou: Partial<PartnerPrepCourse>) => {
-    const novo = { ...prepCourse, ...mudou };
+  // ⚠️ As ações respondem depois de um await: sem o ref, a segunda resposta
+  // regravaria o cursinho de antes da primeira.
+  const atual = useRef(inicial);
+  const mudar = (mudou: MudancaDoCursinho) => {
+    const novo = {
+      ...atual.current,
+      ...(typeof mudou === "function" ? mudou(atual.current) : mudou),
+    };
+    atual.current = novo;
     setPrepCourse(novo);
     onChanged?.(novo);
   };
@@ -228,11 +238,11 @@ export const ModalPrepCoursePrincipal = ({
       successMessage: "Representante inativado. O cursinho está sem representante.",
       errorMessage: (e: Error) => e.message,
       onSuccess: () => {
-        mudar({
+        mudar((c) => ({
           representative: null,
           // a contagem é só de ativos
-          numberMembers: Math.max(0, prepCourse.numberMembers - 1),
-        });
+          numberMembers: Math.max(0, c.numberMembers - 1),
+        }));
         setEditable(false);
       },
     });

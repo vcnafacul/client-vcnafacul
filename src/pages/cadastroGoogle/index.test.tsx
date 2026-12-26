@@ -214,7 +214,9 @@ describe("CadastroGoogle — com convite (login-com-google 05)", () => {
     buscarConvitePorToken.mockResolvedValue(convite({ situacao: "cancelado" }));
     montar();
 
-    expect(await screen.findByText(/Este convite não vale mais/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Este convite não vale mais.*convite ao cursinho/),
+    ).toBeTruthy();
     fireEvent.click(screen.getByText("cadastrar"));
     await waitFor(() => expect(concluirCadastroGoogle).toHaveBeenCalled());
   });

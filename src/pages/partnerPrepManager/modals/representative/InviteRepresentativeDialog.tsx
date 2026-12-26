@@ -28,6 +28,11 @@ import { useRepresentativeRoles } from "./useRepresentativeRoles";
 
 const FORM = "convidar-representante";
 
+/** Função quando o valor novo depende do atual (contagens). */
+export type MudancaDoCursinho =
+  | Partial<PartnerPrepCourse>
+  | ((atual: PartnerPrepCourse) => Partial<PartnerPrepCourse>);
+
 /**
  * Convidar o representante, ou trocar o atual (tickets/075 03). Quem já é
  * colaborador do cursinho é promovido na hora, depois de o admin confirmar.
@@ -39,7 +44,7 @@ export function InviteRepresentativeDialog({
 }: {
   prepCourse: PartnerPrepCourse;
   onClose: () => void;
-  onChanged: (mudou: Partial<PartnerPrepCourse>) => void;
+  onChanged: (mudou: MudancaDoCursinho) => void;
 }) {
   const {
     data: { token },
@@ -117,13 +122,13 @@ export function InviteRepresentativeDialog({
         ...perfisDoAntigo,
       });
       toast.success(`${representative.name} agora representa o cursinho.`);
-      onChanged({
+      onChanged((c) => ({
         representative,
         // a api cancela o convite que estava em aberto
         representativeInvite: null,
         // a contagem é só de ativos
-        numberMembers: prepCourse.numberMembers + (ativa ? 0 : 1),
-      });
+        numberMembers: c.numberMembers + (ativa ? 0 : 1),
+      }));
       onClose();
     } catch (e) {
       toast.error((e as Error).message);

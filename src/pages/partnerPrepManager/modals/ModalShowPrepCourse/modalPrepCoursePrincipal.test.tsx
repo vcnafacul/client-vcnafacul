@@ -283,6 +283,86 @@ describe("Detalhe do cursinho", () => {
       });
     });
 
+    it("troca na hora recusada: mostra o motivo, e nada muda na tela", async () => {
+      responder(
+        json(409, {
+          message: "Já é colaboradora",
+          code: "COLLABORATOR_OF_THIS_PREP_COURSE",
+          userId: "u2",
+          name: "Bia Souza",
+          active: true,
+          roles: [],
+        }),
+        json(409, { message: "O cursinho mudou" }),
+      );
+      abrir(cursinho(ana));
+      await preencher("bia@x.com", true);
+      clicar("Enviar convite");
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Tornar representante" }),
+      );
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith("O cursinho mudou"),
+      );
+      expect(onChanged).not.toHaveBeenCalled();
+      expect(screen.getByLabelText(/E-mail de quem vai representar/)).toHaveValue(
+        "bia@x.com",
+      );
+    });
+
+    it("reenviar para quem já é daqui: diz como trocar, e o convite continua", async () => {
+      responder(
+        json(409, { message: "não", code: "COLLABORATOR_OF_THIS_PREP_COURSE" }),
+      );
+      abrir({ ...cursinho(null), representativeInvite: convite() });
+      clicar("Reenviar");
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          expect.stringContaining("já faz parte deste cursinho"),
+        ),
+      );
+      expect(screen.getByText("Pendente")).toBeInTheDocument();
+      expect(onChanged).not.toHaveBeenCalled();
+    });
+
+    it("reenviar para quem está em outro cursinho: popup com o nome", async () => {
+      responder(
+        json(409, {
+          message: "não",
+          code: "ACTIVE_IN_ANOTHER_PREP_COURSE",
+          prepCourseName: "Semear",
+        }),
+      );
+      abrir({ ...cursinho(null), representativeInvite: convite() });
+      clicar("Reenviar");
+      expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+        /outro cursinho: Semear/,
+      );
+      expect(onChanged).not.toHaveBeenCalled();
+    });
+
+    it("⚠️ duas ações juntas: a segunda resposta não desfaz a primeira", async () => {
+      let reenvioResponde!: (r: unknown) => void;
+      api.mockReturnValue(new Promise((r) => (reenvioResponde = r)));
+      abrir({
+        ...cursinho({ ...ana, collaboratorId: "col-1" }),
+        representativeInvite: convite(),
+      });
+      clicar("Reenviar");
+      clicar("Editar informações");
+      clicar("Inativar representante");
+      clicar("Inativar");
+      await waitFor(() =>
+        expect(screen.getByLabelText("Coordenador")).toHaveValue(""),
+      );
+      reenvioResponde(json(201, convite({ email: "nova@x.com" })));
+      await screen.findByText("nova@x.com");
+      expect(screen.getByLabelText("Coordenador")).toHaveValue("");
+      expect(onChanged).toHaveBeenLastCalledWith(
+        expect.objectContaining({ representative: null, numberMembers: 5 }),
+      );
+    });
+
     it.each([
       ["ACTIVE_IN_ANOTHER_PREP_COURSE", /ativo em outro cursinho: Semear/],
       ["REPRESENTS_ANOTHER_PREP_COURSE", /já representa outro cursinho: Semear/],
