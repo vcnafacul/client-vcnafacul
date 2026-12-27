@@ -28,7 +28,6 @@ const propriaInscricao = {
   usar_nome_social: false,
   data_nascimento: "2008-05-10T12:00:00.000Z",
   genero: "Feminino",
-  telefone: "(16) 97777-0000",
   bairro: "Centro",
   rua: "Rua A",
   numero: 10,
@@ -58,6 +57,8 @@ describe("Details — própria inscrição (065-02)", () => {
     );
 
     expect(screen.getByText("Ana Souza")).toBeTruthy();
+    // tickets/073 10: a api antiga ainda pode mandar o gênero; a tela não mostra
+    expect(screen.queryByText(/Gênero|Feminino/)).toBeNull();
     expect(screen.getByText("ana@x.com")).toBeTruthy();
     expect(screen.getByText("123.456.789-09")).toBeTruthy();
     expect(screen.queryByText("Documentos")).toBeNull();

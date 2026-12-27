@@ -18,7 +18,6 @@ export const estudanteDaVitrine = {
   nome_social: "",
   usar_nome_social: false,
   data_nascimento: "1999-04-12T03:00:00.000Z", // meia-noite de SP, como a api grava
-  genero: "Feminino",
   telefone_emergencia: "(16) 99999-0000",
   whatsapp: "(16) 98888-0000",
   CEP: "13560-000",

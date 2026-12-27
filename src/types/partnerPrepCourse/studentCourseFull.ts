@@ -33,7 +33,6 @@ export interface StudentCourseFull {
   nome_social: string;
   usar_nome_social: boolean;
   data_nascimento: Date;
-  telefone: string;
   bairro: string;
   rua: string;
   numero: number;
@@ -47,7 +46,6 @@ export interface StudentCourseFull {
   uf_guardiao_legal: string;
   cpf_guardiao_legal: string;
   parentesco_guardiao_legal: string;
-  genero: string;
   isento: string;
   convocar: string;
   lista_de_espera: string;

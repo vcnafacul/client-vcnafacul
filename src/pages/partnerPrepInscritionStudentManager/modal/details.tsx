@@ -157,7 +157,6 @@ export function Details({
     { label: "Email", value: mascarar.email(student.email) },
     { label: "Nome Completo", value: `${student.nome} ${student.sobrenome}` },
     { label: "Nome Social", value: student.nome_social },
-    { label: "Gênero", value: student.genero },
     { label: "CPF", value: mascarar.cpf(student.cpf) },
     {
       label: "Data de nascimento",
