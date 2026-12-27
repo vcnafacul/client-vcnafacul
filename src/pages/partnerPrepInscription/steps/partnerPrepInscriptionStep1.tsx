@@ -284,7 +284,10 @@ export function PartnerPrepInscriptionStep1({
           <Field label="Data de Nascimento" required error={errors.birthday?.message}>
             <DatePicker
               value={paraDataValida(field.value)}
-              onChange={field.onChange}
+              // clicar no dia já escolhido limparia a data: aqui só confirma
+              onChange={(data) => {
+                if (data) field.onChange(data);
+              }}
               captionLayout="dropdown"
               startMonth={new Date(1900, 0)}
               endMonth={new Date()}

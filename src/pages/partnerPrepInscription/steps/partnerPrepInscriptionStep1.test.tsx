@@ -121,4 +121,16 @@ describe("PartnerPrepInscriptionStep1 — sem dados anteriores (073/04)", () => 
     await waitFor(() => expect(updateData).toHaveBeenCalledTimes(1));
     expect(updateData.mock.calls[0][0].birthday).toEqual(preenchido.birthday);
   });
+
+  it("⚠️ clicar no dia já escolhido só confirma: a data não se perde", async () => {
+    const updateData = vazio({ birthday: preenchido.birthday });
+    fireEvent.click(screen.getByText("10/05/2000"));
+    const dia = document.querySelector<HTMLElement>('[role="dialog"] [data-selected="true"] button');
+    expect(dia).not.toBeNull();
+    fireEvent.click(dia!);
+    continuar();
+
+    await waitFor(() => expect(updateData).toHaveBeenCalledTimes(1));
+    expect(updateData.mock.calls[0][0].birthday).toEqual(preenchido.birthday);
+  });
 });
