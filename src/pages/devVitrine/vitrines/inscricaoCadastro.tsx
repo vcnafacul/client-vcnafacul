@@ -9,6 +9,8 @@ import {
 import { SectionForm } from "@/types/partnerPrepForm/sectionForm";
 import { PartnerPrepInscriptionStepLogin } from "@/pages/partnerPrepInscription/steps/partnerPrepInscriptionStepLogin";
 import { PartnerPrepInscriptionStepRegister } from "@/pages/partnerPrepInscription/steps/partnerPrepInscriptionStepRegister";
+import Step2 from "@/components/organisms/registerForm/setps/step2";
+import type { UserRegister } from "@/types/user/userRegister";
 import { Vitrine } from "../tipos";
 
 const perguntaDaVitrine = (
@@ -84,6 +86,20 @@ export const vitrineInscricaoCadastro: Vitrine = {
       titulo: "Cadastro (primeira tela de quem não está logado)",
       render: () => (
         <PartnerPrepInscriptionStepRegister inscriptionId="insc-1" aoEntrar={() => {}} />
+      ),
+    },
+    {
+      slug: "cadastro-dados",
+      titulo: "Cadastro, 2º passo: nome e telefone com máscara (tickets/079)",
+      render: () => (
+        <div className="mx-auto w-11/12 sm:w-[500px]">
+          <Step2
+            dataUser={{ email: "ana@x.com" } as UserRegister}
+            next={() => {}}
+            back={() => {}}
+            onRegister={() => Promise.resolve()}
+          />
+        </div>
       ),
     },
     {

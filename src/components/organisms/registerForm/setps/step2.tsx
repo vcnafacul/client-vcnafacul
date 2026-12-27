@@ -1,3 +1,10 @@
+import {
+  mascaraDoTelefone,
+  nome,
+  sobrenome,
+  soDigitos,
+  telefone,
+} from "@/components/colaborador/dadosDoColaborador";
 import { DatePicker } from "@/components/ui/date-picker";
 import { paraDataValida } from "@/lib/datasBr";
 import { useToastAsync } from "@/hooks/useToastAsync";
@@ -59,10 +66,11 @@ function Step2({
   const schema = yup
     .object()
     .shape({
-      firstName: yup.string().required("Por favor, informe seu nome"),
-      lastName: yup.string().required("Por favor, informe seu sobrenome"),
+      // as regras do colaborador: quem vem de um convite vira um (tickets/079)
+      firstName: nome,
+      lastName: sobrenome,
       socialName: yup.string(),
-      phone: yup.string().required("campo obrigatório"),
+      phone: telefone,
       gender: yup.number().required(),
       birthday: yup
         .string()
@@ -107,6 +115,7 @@ function Step2({
       firstName: valoresIniciais?.firstName ?? "",
       socialName: "",
       lastName: valoresIniciais?.lastName ?? "",
+      phone: "",
     },
   });
 
@@ -123,6 +132,7 @@ function Step2({
     if (!isCheckboxChecked) {
       data.socialName = "";
     }
+    data.phone = soDigitos(data.phone);
     data.birthday = new Date(data.birthday).toISOString();
 
     await executeAsync({
@@ -235,7 +245,8 @@ function Step2({
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          onChange={(e) => setValue("phone", e.target.value)}
+          value={watch("phone")}
+          onChange={(e) => setValue("phone", mascaraDoTelefone(e.target.value))}
         />
       </Field>
       <Field label="Cidade" required error={errors.city?.message}>

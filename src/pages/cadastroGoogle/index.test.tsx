@@ -227,7 +227,9 @@ describe("CadastroGoogle — com convite (login-com-google 05)", () => {
       new ErroDoCadastroGoogle("Este convite expirou.", 400),
     );
     montar();
-    fireEvent.click(await screen.findByText("cadastrar"));
+    await screen.findByText("cadastrar");
+    buscarConvitePorToken.mockResolvedValue(convite({ situacao: "expirado" }));
+    fireEvent.click(screen.getByText("cadastrar"));
 
     expect(await screen.findByText(/Este convite expirou. Você pode concluir/)).toBeTruthy();
     expect(doAuth).not.toHaveBeenCalled();
@@ -235,5 +237,42 @@ describe("CadastroGoogle — com convite (login-com-google 05)", () => {
     fireEvent.click(screen.getByText("cadastrar"));
     await waitFor(() => expect(concluirCadastroGoogle).toHaveBeenCalledTimes(1));
     expect(concluirCadastroGooglePeloConvite).toHaveBeenCalledTimes(1);
+  });
+
+  it("convite reenviado no meio (404): segue sem o convite", async () => {
+    const { ErroDoCadastroGoogle } = await import("@/services/auth/google");
+    concluirCadastroGooglePeloConvite.mockRejectedValue(
+      new ErroDoCadastroGoogle("Convite não encontrado.", 404),
+    );
+    montar();
+    await screen.findByText("cadastrar");
+    buscarConvitePorToken.mockRejectedValue(
+      Object.assign(new Error("x"), { status: 404 }),
+    );
+    fireEvent.click(screen.getByText("cadastrar"));
+
+    expect(await screen.findByText(/Convite não encontrado. Você pode concluir/)).toBeTruthy();
+  });
+
+  it.each([
+    ["o convite ainda vale", () => Promise.resolve(convite())],
+    ["a consulta falhou", () => Promise.reject(new TypeError("rede"))],
+  ])("⚠️ dado recusado (400) e %s: o convite continua (079)", async (_, consulta) => {
+    const { ErroDoCadastroGoogle } = await import("@/services/auth/google");
+    concluirCadastroGooglePeloConvite.mockRejectedValue(
+      new ErroDoCadastroGoogle("Informe o telefone com DDD", 400),
+    );
+    montar();
+    await screen.findByText("cadastrar");
+    buscarConvitePorToken.mockImplementation(consulta);
+    fireEvent.click(screen.getByText("cadastrar"));
+    await waitFor(() => expect(buscarConvitePorToken).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(screen.getByText("cadastrar"));
+    await waitFor(() =>
+      expect(concluirCadastroGooglePeloConvite).toHaveBeenCalledTimes(2),
+    );
+    expect(concluirCadastroGoogle).not.toHaveBeenCalled();
+    expect(screen.queryByText(/sem o convite/)).toBeNull();
   });
 });

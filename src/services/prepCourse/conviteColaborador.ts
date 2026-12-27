@@ -29,7 +29,8 @@ const mensagemDe = async (response: Response, padrao: string) => {
 };
 
 /**
- * ⚠️ **Sem Authorization** — é público, e só responde a quem tem o token.
+ * ⚠️ **Sem Authorization** — é público, e só responde a quem tem o token. O
+ * erro leva o `status`: 404 é convite que não existe mais (reenviado).
  */
 export async function buscarConvitePorToken(
   token: string,
@@ -43,7 +44,10 @@ export async function buscarConvitePorToken(
     // as telas do link mostram `funcao`: a frase com todas (066/09a: só a lista)
     return { ...convite, funcao: emFrase(convite.funcoes) };
   }
-  throw new Error(await mensagemDe(response, "Convite não encontrado."));
+  throw Object.assign(
+    new Error(await mensagemDe(response, "Convite não encontrado.")),
+    { status: response.status },
+  );
 }
 
 /**
