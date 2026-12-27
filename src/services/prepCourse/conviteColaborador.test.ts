@@ -82,6 +82,14 @@ describe("conviteColaborador — várias funções (066/08b)", () => {
     expect(c.funcao).toBe("Coordenador, Monitor e Professor");
   });
 
+  it("⚠️ por-token: o erro leva o status, e o cadastro pelo Google depende dele (079)", async () => {
+    mockedFetch.mockResolvedValue(resposta(404, { message: "Convite não encontrado." }));
+    await expect(buscarConvitePorToken("t")).rejects.toMatchObject({
+      status: 404,
+      message: "Convite não encontrado.",
+    });
+  });
+
   it("por-token com uma função: só ela", async () => {
     mockedFetch.mockResolvedValue(resposta(200, { funcoes: ["Professor"] }));
     expect((await buscarConvitePorToken("t")).funcao).toBe("Professor");

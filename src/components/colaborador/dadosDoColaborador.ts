@@ -23,10 +23,20 @@ const texto = (vazio: string) =>
     .required(vazio)
     .max(MAXIMO, `Use até ${MAXIMO} caracteres.`);
 
+export const nome = texto("Informe seu nome.");
+export const sobrenome = texto("Informe seu sobrenome.");
+export const telefone = yup
+  .string()
+  .default("")
+  .required("Informe seu telefone.")
+  .test("telefone", "Informe o telefone com DDD (10 ou 11 dígitos).", (v) =>
+    /^[1-9]{2}\d{8,9}$/.test(soDigitos(v)),
+  );
+
 /** ⚠️ As mesmas regras do `CollaboratorPersonalDataDtoInput` da api. */
 export const schemaDosDados = yup.object({
-  firstName: texto("Informe seu nome."),
-  lastName: texto("Informe seu sobrenome."),
+  firstName: nome,
+  lastName: sobrenome,
   useSocialName: yup.boolean().default(false).required(),
   socialName: yup
     .string()
@@ -36,18 +46,12 @@ export const schemaDosDados = yup.object({
       is: true,
       then: () => texto("Informe seu nome social."),
     }),
-  phone: yup
-    .string()
-    .default("")
-    .required("Informe seu telefone.")
-    .test("telefone", "Informe o telefone com DDD (10 ou 11 dígitos).", (v) =>
-      /^[1-9]{2}\d{8,9}$/.test(soDigitos(v)),
-    ),
+  phone: telefone,
 });
 
 export type ValoresDosDados = yup.InferType<typeof schemaDosDados>;
 
-const soDigitos = (valor?: string) => (valor ?? "").replace(/\D/g, "");
+export const soDigitos = (valor?: string) => (valor ?? "").replace(/\D/g, "");
 
 /**
  * A máscara de sempre, sem o 55 do código do país — ela cortaria o fim do

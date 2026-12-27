@@ -95,9 +95,14 @@ function CadastroGoogle() {
       /*
         ⚠️ O convite deixou de valer entre o convite e o envio (expirou,
         cancelado, reenviado): a conta NÃO foi criada. Os dados continuam no
-        formulário, e o próximo envio segue sem o convite.
+        formulário, e o próximo envio segue sem o convite. Dado recusado também
+        é 400, e aí o convite continua (tickets/079).
       */
-      if (status === 400 && modo?.tipo === "valido") {
+      if (
+        (status === 400 || status === 404) &&
+        modo?.tipo === "valido" &&
+        (await deixouDeValer(modo.token))
+      ) {
         setModo({
           tipo: "semConvite",
           aviso: `${message} Você pode concluir o cadastro sem o convite.`,
@@ -172,6 +177,13 @@ function CadastroGoogle() {
     </BaseTemplate>
   );
 }
+
+/** Na dúvida (rede, erro do servidor), o convite continua. */
+const deixouDeValer = (token: string) =>
+  buscarConvitePorToken(token).then(
+    ({ situacao }) => situacao !== "pendente",
+    (e: { status?: number }) => e.status === 404,
+  );
 
 /**
  * ⚠️ O email é conferido ANTES do formulário — descobrir que o convite não
