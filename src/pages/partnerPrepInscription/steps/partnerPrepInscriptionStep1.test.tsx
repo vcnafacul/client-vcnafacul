@@ -85,3 +85,40 @@ describe("PartnerPrepInscriptionStep1 — telefone de emergência (065-03)", () 
     expect(updateData.mock.calls[0][0].urgencyPhone).toBe("(16) 98888-0000");
   });
 });
+
+describe("PartnerPrepInscriptionStep1 — sem dados anteriores (073/04)", () => {
+  const vazio = (extra: object = {}) => {
+    const updateData = vi.fn();
+    render(
+      <PartnerPrepInscriptionStep1
+        description="Informações Pessoais"
+        updateData={updateData}
+        currentData={{ ...preenchido, birthday: undefined, ...extra }}
+      />,
+    );
+    return updateData;
+  };
+
+  it("⚠️ a data de nascimento abre vazia e é obrigatória", async () => {
+    const updateData = vazio();
+    expect(screen.getByText("Selecionar data")).toBeTruthy();
+    continuar();
+
+    expect(
+      await screen.findByText("Por favor, preencha a sua data de nascimento"),
+    ).toBeTruthy();
+    expect(updateData).not.toHaveBeenCalled();
+  });
+
+  it("sem nome social, o campo começa desligado", () => {
+    vazio({ socialName: undefined });
+    expect((screen.getByLabelText("Nome Social") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("com a data preenchida, envia a mesma data", async () => {
+    const updateData = vazio({ birthday: preenchido.birthday });
+    continuar();
+    await waitFor(() => expect(updateData).toHaveBeenCalledTimes(1));
+    expect(updateData.mock.calls[0][0].birthday).toEqual(preenchido.birthday);
+  });
+});

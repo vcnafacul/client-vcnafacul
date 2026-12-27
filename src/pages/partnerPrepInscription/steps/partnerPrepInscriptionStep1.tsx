@@ -34,7 +34,7 @@ export function PartnerPrepInscriptionStep1({
 }: PartnerPrepInscriptionStep1Props) {
   const [cpf, setCPF] = useState<string>(currentData?.cpf || "");
   const [isCheckboxChecked, setIsCheckboxChecked] = useState<boolean>(
-    currentData?.socialName !== ""
+    !!currentData?.socialName
   );
 
   const [whatsapp, setWhatsapp] = useState<string>(
@@ -76,9 +76,7 @@ export function PartnerPrepInscriptionStep1({
         }),
       birthday: yup
         .date()
-        .default(
-          currentData?.birthday ? new Date(currentData?.birthday) : new Date()
-        )
+        .typeError("Por favor, preencha a sua data de nascimento")
         .required("Por favor, preencha a sua data de nascimento"),
       rg: yup.string().default(currentData?.rg),
       uf: yup
@@ -156,7 +154,9 @@ export function PartnerPrepInscriptionStep1({
       setValue("email", currentData.email || "");
       setValue("whatsapp", phoneMask(currentData.whatsapp) || "");
       setValue("urgencyPhone", phoneMask(currentData.urgencyPhone) || "");
-      setValue("birthday", currentData.birthday || new Date());
+      // sem data anterior o campo abre vazio (tickets/073 04)
+      const nascimento = paraDataValida(currentData.birthday);
+      if (nascimento) setValue("birthday", nascimento);
       setValue("rg", currentData.rg || "");
       setValue("cpf", currentData.cpf || "");
       setValue("uf", currentData?.uf || "");
@@ -279,7 +279,7 @@ export function PartnerPrepInscriptionStep1({
       <Controller
         name="birthday"
         control={control}
-        defaultValue={currentData?.birthday || new Date()}
+        defaultValue={paraDataValida(currentData?.birthday)}
         render={({ field }) => (
           <Field label="Data de Nascimento" required error={errors.birthday?.message}>
             <DatePicker

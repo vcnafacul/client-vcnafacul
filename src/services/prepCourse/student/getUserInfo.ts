@@ -1,5 +1,5 @@
 import { get_user_info } from "@/services/urls";
-import { UserMe } from "@/types/user/userMe";
+import type { DadosParaInscricao } from "@/pages/partnerPrepInscription/dadosIniciais";
 import fetchWrapper from "@/utils/fetchWrapper";
 
 const nothasActiveInscription = "No active inscription course";
@@ -8,7 +8,7 @@ const alreadyInscribed = "User already inscribed";
 export async function getUserInfo(
   inscriptionId: string,
   token: string
-): Promise<UserMe> {
+): Promise<DadosParaInscricao> {
   const response = await fetchWrapper(get_user_info(inscriptionId), {
     method: "GET",
     headers: {

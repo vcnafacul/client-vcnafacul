@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import BaseTemplate from "../../components/templates/baseTemplate";
 import "../../styles/graphism.css";
+import { dadosIniciais } from "./dadosIniciais";
 import { respostasParaEnvio } from "./respostasParaEnvio";
 import { SocioeconomicAnswer, stepDescriptions, textoParceria } from "./data";
 import { PartnerPrepInscriptionStep0 } from "./steps/partnerPrepInscriptionStep0";
@@ -356,20 +357,7 @@ export function PartnerPrepInscription() {
           setDataStudent({
             ...dataStudent,
             inscriptionId: hashInscriptionId as string,
-            firstName: res.firstName,
-            lastName: res.lastName,
-            socialName: res.socialName,
-            whatsapp: res.phone,
-            birthday: new Date(res.birthday),
-            userId: res.id,
-            street: res.street || "",
-            number: res.number || 0,
-            complement: res.complement || "",
-            neighborhood: res.neighborhood || "",
-            postalCode: res.postalCode || "",
-            city: res.city,
-            state: res.state,
-            email: res.email,
+            ...dadosIniciais(res),
           });
           setStepCurrently(StepsInscriptionStudent.Presentation);
         })
