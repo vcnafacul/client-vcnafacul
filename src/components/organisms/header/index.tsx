@@ -1,3 +1,4 @@
+import { nomeDaSessao } from "@/utils/nomeDaSessao";
 import { LOGIN_PATH, PARTNER_PREP, PARTNER_PREP_INSCRIPTION } from "@/routes/path";
 import { comVoltar } from "@/utils/caminhoDeVolta";
 import { useCallback, useMemo, useState } from "react";
@@ -44,7 +45,7 @@ function Header({ solid, className }: HeaderProps) {
   const {
     data: {
       token,
-      user: { firstName, socialName, useSocialName },
+      user,
       profiles,
       permissao,
     },
@@ -86,7 +87,7 @@ function Header({ solid, className }: HeaderProps) {
     [header.userNavigationSign, naInscricao, pathname, search],
   );
   const nome = token
-    ? capitalize(useSocialName ? socialName! : firstName)
+    ? capitalize(nomeDaSessao(user))
     : undefined;
 
   return (
