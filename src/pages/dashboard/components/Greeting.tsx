@@ -3,6 +3,7 @@ import { ClipboardList, PenTool } from 'lucide-react';
 import { useAuthStore } from '@/store/auth';
 import { DASH, ESSAY_WRITE, SIMULADO } from '@/routes/path';
 import { cn } from '@/lib/utils';
+import { nomeDaSessao } from '@/utils/nomeDaSessao';
 import { View } from '../registry';
 import { Segmented } from './Segmented';
 
@@ -25,8 +26,7 @@ interface GreetingProps {
 
 export function Greeting({ view, views, onViewChange }: GreetingProps) {
   const { user, profiles } = useAuthStore((s) => s.data);
-  const name =
-    user.useSocialName && user.socialName ? user.socialName : user.firstName;
+  const name = nomeDaSessao(user);
   const now = new Date();
   const today = now.toLocaleDateString('pt-BR', {
     weekday: 'long',
@@ -40,7 +40,8 @@ export function Greeting({ view, views, onViewChange }: GreetingProps) {
       <div>
         <p className="text-body text-muted-foreground first-letter:uppercase">{today}</p>
         <h1 className="mt-0.5 text-h1 font-bold text-foreground">
-          {greeting(now.getHours())}, {name}
+          {greeting(now.getHours())}
+          {name && `, ${name}`}
         </h1>
       </div>
       {/* Altura dos botões: no desktop a linha não cresce quando eles aparecem. */}

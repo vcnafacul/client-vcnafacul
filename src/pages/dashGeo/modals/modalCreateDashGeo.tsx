@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { nomeCompletoDaSessao } from "@/utils/nomeDaSessao";
 import { Geolocation } from "@/types/geolocation/geolocation";
 import { useEffect, useState } from "react";
 
@@ -271,9 +272,7 @@ function ModalEditDashGeo({
       ...body,
       latitude: selectedPosition[0],
       longitude: selectedPosition[1],
-      userFullName: user?.useSocialName
-        ? user.socialName + " " + user.lastName
-        : user.firstName + " " + user.lastName,
+      userFullName: nomeCompletoDaSessao(user),
       userConnection: "Membro do Projeto",
       userPhone: user.phone,
       userEmail: user.email,

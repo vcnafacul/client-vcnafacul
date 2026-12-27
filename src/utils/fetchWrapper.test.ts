@@ -8,8 +8,9 @@ const encerrarSessaoQueNaoRenovou = vi.hoisted(() => vi.fn());
 vi.mock("../services/auth/logout", () => ({ encerrarSessaoQueNaoRenovou }));
 
 const logout = vi.hoisted(() => vi.fn());
+const doAuth = vi.hoisted(() => vi.fn());
 vi.mock("../store/auth", () => ({
-  useAuthStore: { getState: () => ({ logout, data: {} }) },
+  useAuthStore: { getState: () => ({ logout, doAuth, data: {} }) },
 }));
 
 /** Token que não expira (exp em 2100), para não cair na renovação prévia. */
@@ -59,6 +60,37 @@ describe("fetchWrapper — 401", () => {
     expect(logout.mock.invocationCallOrder[0]).toBeLessThan(
       encerrarSessaoQueNaoRenovou.mock.invocationCallOrder[0],
     );
+  });
+
+  it("⚠️ renova com token sem dados pessoais e refaz a requisição (073/01)", async () => {
+    const novo = `x.${btoa(
+      JSON.stringify({
+        exp: 4102444800,
+        user: { id: "u1", email: "ana@teste.com", nickname: "Aninha", birthday: null, state: null },
+        roles: [1],
+        profiles: ["common"],
+      }),
+    )}.y`;
+    refreshToken.mockReset().mockResolvedValue({ access_token: novo });
+    doAuth.mockReset();
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response("{}", { status: 200 }));
+
+    const res = await fetchWrapper("https://api/user/me", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${TOKEN}` },
+    });
+
+    expect(res.status).toBe(200);
+    expect(doAuth).toHaveBeenCalledWith(
+      expect.objectContaining({
+        token: novo,
+        user: expect.objectContaining({ email: "ana@teste.com", nickname: "Aninha" }),
+      }),
+    );
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe(`Bearer ${novo}`);
+    expect(logout).not.toHaveBeenCalled();
   });
 
   it("token já vencido antes da requisição e a renovação falha: nem chama a api, vai para o login", async () => {

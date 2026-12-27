@@ -163,7 +163,8 @@ function Account() {
       successMessage: "Atualização feita com sucesso",
       errorMessage: (error: Error) => error.message,
       onSuccess: () => {
-        updateAccount({ ...userAccount!, ...authUpdate });
+        // o apelido derivado do nome antigo sai; o novo vem no próximo token (073/01)
+        updateAccount({ ...userAccount!, ...authUpdate, nickname: undefined });
         setUserAccount((atual) => ({ ...atual!, ...authUpdate }));
         onSuccess?.();
       },

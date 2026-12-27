@@ -7,7 +7,7 @@ export enum Gender {
   Other,
 }
 
-const initialUser = {
+const initialUser: AuthProps = {
   user: {
     firstName: "",
     lastName: "",
@@ -44,8 +44,17 @@ export type Auth = AuthUpdate & {
   lgpd: boolean;
 };
 
+/**
+ * O usuário logado, lido do token. Só o e-mail é certo: conta nova pode não ter
+ * dados pessoais, e eles vão sair do token (tickets/073).
+ */
+export type UsuarioDaSessao = Partial<Omit<Auth, "email">> & {
+  email: string;
+  nickname?: string;
+};
+
 export type AuthProps = {
-  user: Auth;
+  user: UsuarioDaSessao;
   token: string;
   permissao: Record<string, boolean>;
   profiles: string[];
@@ -55,7 +64,7 @@ type AuthState = {
   data: AuthProps;
   doAuth: (auth: AuthProps) => void;
   logout: () => void;
-  updateAccount: (auth: Auth) => void;
+  updateAccount: (auth: UsuarioDaSessao) => void;
 };
 
 export const useAuthStore = create<AuthState>()(
@@ -73,8 +82,11 @@ export const useAuthStore = create<AuthState>()(
           },
         });
       },
-      updateAccount: (auth: Auth) =>
-        set((s) => ({ data: { ...s.data, user: auth } })),
+      // junta: a resposta da api pode não trazer o apelido, que veio no token
+      updateAccount: (auth: UsuarioDaSessao) =>
+        set((s) => ({
+          data: { ...s.data, user: { ...s.data.user, ...auth } },
+        })),
     }),
     {
       name: "auth-storage", // name of the item in the storage (must be unique)
