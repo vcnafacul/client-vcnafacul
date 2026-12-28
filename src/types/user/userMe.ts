@@ -3,6 +3,7 @@ import { Afinidade } from "../partnerPrepCourse/afinidades";
 
 export type UserMe = Auth & {
   id: string;
+  nickname?: string | null;
   socialName?: string;
   useSocialName: boolean;
   email: string;

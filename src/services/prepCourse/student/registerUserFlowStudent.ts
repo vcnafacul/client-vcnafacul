@@ -5,7 +5,6 @@ export async function registerUserFlowStudent(
   data: UserRegister,
   inscriptionId: string
 ) {
-  data.gender = parseInt(data.gender as unknown as string);
   const response = await fetch(`${studentCourse}/user/${inscriptionId}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -90,13 +90,28 @@ export const vitrineInscricaoCadastro: Vitrine = {
     },
     {
       slug: "cadastro-dados",
-      titulo: "Cadastro, 2º passo: nome e telefone com máscara (tickets/079)",
+      titulo: "Cadastro, 2º passo: apelido, 14 anos e termos (tickets/073)",
       render: () => (
         <div className="mx-auto w-11/12 sm:w-[500px]">
           <Step2
             dataUser={{ email: "ana@x.com" } as UserRegister}
             next={() => {}}
             back={() => {}}
+            onRegister={() => Promise.resolve()}
+          />
+        </div>
+      ),
+    },
+    {
+      slug: "cadastro-convite",
+      titulo: "Cadastro pelo convite, 2º passo: também os dados do colaborador (tickets/073)",
+      render: () => (
+        <div className="mx-auto w-11/12 sm:w-[500px]">
+          <Step2
+            dataUser={{ email: "ana@x.com" } as UserRegister}
+            next={() => {}}
+            back={() => {}}
+            pedeDadosDoColaborador
             onRegister={() => Promise.resolve()}
           />
         </div>

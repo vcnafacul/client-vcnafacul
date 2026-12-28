@@ -112,6 +112,7 @@ function Register() {
             titleSuccess={registerForm.titleSuccess}
             onRegister={onRegister}
             emailTravado={convite?.email}
+            pedeDadosDoColaborador={!!convite}
             /*
               ⚠️ Convite pelo Google (card 05 de `login-com-google`): se a
               conta Google já existir, a api faz login e volta à página do

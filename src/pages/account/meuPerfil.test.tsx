@@ -7,11 +7,13 @@ const m = vi.hoisted(() => ({
   me: vi.fn(),
   upload: vi.fn(),
   salvar: vi.fn(),
+  apelido: vi.fn(),
+  sessao: vi.fn(),
   push: true,
 }));
 vi.mock("@/store/auth", async (orig) => ({
   ...(await orig<typeof import("@/store/auth")>()),
-  useAuthStore: () => ({ data: { token: "tk", permissao: {} }, updateAccount: vi.fn() }),
+  useAuthStore: () => ({ data: { token: "tk", permissao: {} }, updateAccount: m.sessao }),
 }));
 vi.mock("../../services/auth/me", () => ({ me: m.me }));
 vi.mock("@/services/prepCourse/collaborator/update-my-data", () => ({
@@ -32,15 +34,7 @@ vi.mock("@/services/push/push", async (orig) => ({
   pushHabilitado: () => m.push,
 }));
 vi.mock("./components/ModalEditFrentes", () => ({ ModalEditFrentes: () => null }));
-// ⚠️ O DatePicker do MUI quebra no jsdom (locale pt-br sem firstDayOfWeek). O
-// formulário não mudou; aqui só importa onde ele fica e o aviso de "não salvo".
-vi.mock("@/components/organisms/accountForm", () => ({
-  AccountForm: ({ onChangesChange }: { onChangesChange?: (v: boolean) => void }) => (
-    <button type="button" onClick={() => onChangesChange?.(true)}>
-      formulário (digitar)
-    </button>
-  ),
-}));
+vi.mock("../../services/auth/updateUser", () => ({ updateUser: m.apelido }));
 vi.mock("./components/CollaboratorFrentesDisplay", () => ({
   CollaboratorFrentesDisplay: () => <p>lista de frentes</p>,
 }));
@@ -49,6 +43,7 @@ import Account from ".";
 
 const usuario = (colaborador: boolean, ativo = true) => ({
   id: "u1",
+  nickname: "Aninha",
   firstName: "Ana",
   lastName: "Lima",
   socialName: "",
@@ -98,13 +93,13 @@ describe("Meu perfil — menu lateral", () => {
     URL.revokeObjectURL = vi.fn();
   });
 
-  it("colaborador: quatro seções, abre em Dados pessoais; a foto fica em Colaborador", async () => {
+  it("colaborador: quatro seções, abre em Conta; a foto fica em Colaborador", async () => {
     m.me.mockResolvedValue(usuario(true));
     montar();
-    expect(await screen.findByRole("heading", { name: "Dados pessoais" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Conta" })).toBeInTheDocument();
     const itens = within(menuLateral()).getAllByRole("tab").map((t) => t.textContent);
     expect(itens).toEqual([
-      "Dados pessoais",
+      "Conta",
       "Colaborador",
       "Frentes de afinidade",
       "Notificações",
@@ -115,12 +110,12 @@ describe("Meu perfil — menu lateral", () => {
     expect(screen.getAllByText("Professora de Matemática").length).toBeGreaterThan(0);
   });
 
-  it("estudante: só Dados pessoais e Notificações, sem foto", async () => {
+  it("estudante: só Conta e Notificações, sem foto", async () => {
     m.me.mockResolvedValue(usuario(false));
     montar();
-    await screen.findByRole("heading", { name: "Dados pessoais" });
+    await screen.findByRole("heading", { name: "Conta" });
     const itens = within(menuLateral()).getAllByRole("tab").map((t) => t.textContent);
-    expect(itens).toEqual(["Dados pessoais", "Notificações"]);
+    expect(itens).toEqual(["Conta", "Notificações"]);
     expect(screen.queryByText("Foto de perfil")).toBeNull();
   });
 
@@ -153,15 +148,69 @@ describe("Meu perfil — menu lateral", () => {
     expect(m.upload.mock.calls[0][0]).toBeInstanceOf(FormData);
   });
 
-  it("mudança não salva no formulário: ponto no item Dados pessoais, e o texto continua ao trocar de seção", async () => {
-    m.me.mockResolvedValue(usuario(true));
+  const naConta = () => within(document.getElementById("secao-dados")!);
+  const campoApelido = () => naConta().getByRole("textbox", { name: /Apelido/, hidden: true });
+  const abrirConta = async (dados: object = usuario(false)) => {
+    m.me.mockResolvedValue(dados);
     montar();
-    fireEvent.click(await screen.findByRole("button", { name: "formulário (digitar)" }));
-    const dados = within(menuLateral()).getByRole("tab", { name: /Dados pessoais/ });
-    expect(within(dados).getByLabelText("alterações não salvas")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Conta" });
+  };
+
+  it("mudança não salva no apelido: ponto no item Conta, e o texto continua ao trocar de seção", async () => {
+    await abrirConta(usuario(true));
+    fireEvent.change(campoApelido(), { target: { value: "Nina" } });
+    const conta = within(menuLateral()).getByRole("tab", { name: /Conta/ });
+    expect(await within(conta).findByLabelText("alterações não salvas")).toBeInTheDocument();
     fireEvent.click(within(menuLateral()).getByRole("tab", { name: "Notificações" }));
-    // o formulário só se esconde: continua montado
-    expect(screen.getByRole("button", { name: "formulário (digitar)", hidden: true })).toBeInTheDocument();
+    expect(campoApelido()).toHaveValue("Nina");
+  });
+
+  it("⚠️ Conta: só o apelido, editável com matrícula ativa; salva e muda o cabeçalho (073/06)", async () => {
+    m.apelido.mockResolvedValue(undefined);
+    await abrirConta({ ...usuario(false), cadastroBloqueado: true });
+    expect(naConta().getAllByRole("textbox")).toHaveLength(1);
+    expect(naConta().getByText(/matrícula são mantidos pelo cursinho/)).toBeVisible();
+    expect(campoApelido()).toHaveValue("Aninha");
+    expect(naConta().getByText("6/30")).toBeVisible();
+    const salvar = naConta().getByRole("button", { name: "Salvar" });
+    expect(salvar).toBeDisabled();
+
+    fireEvent.change(campoApelido(), { target: { value: " Nina " } });
+    await waitFor(() => expect(salvar).toBeEnabled());
+    fireEvent.click(salvar);
+
+    await waitFor(() => expect(screen.getAllByText("Nina").length).toBeGreaterThan(0));
+    expect(m.apelido).toHaveBeenCalledWith("tk", { nickname: "Nina" });
+    // o cabeçalho do site lê o apelido da sessão
+    expect(m.sessao).toHaveBeenCalledWith({ email: "ana@x.com", nickname: "Nina" });
+    await waitFor(() => expect(salvar).toBeDisabled());
+  });
+
+  it.each([
+    ["vazio", "   ", "Informe seu apelido."],
+    ["de 1 letra", "A", "Use pelo menos 2 caracteres."],
+    ["com mais de 30", "a".repeat(31), "Use até 30 caracteres."],
+  ])("apelido %s: erro no campo, sem salvar", async (_, valor, erro) => {
+    await abrirConta();
+    fireEvent.change(campoApelido(), { target: { value: valor } });
+    const salvar = naConta().getByRole("button", { name: "Salvar" });
+    await waitFor(() => expect(salvar).toBeEnabled());
+    fireEvent.click(salvar);
+    expect(await naConta().findByText(erro)).toBeVisible();
+    expect(m.apelido).not.toHaveBeenCalled();
+  });
+
+  it("falhou ao salvar o apelido: o que foi digitado fica", async () => {
+    m.apelido.mockRejectedValue(new Error("caiu"));
+    await abrirConta();
+    fireEvent.change(campoApelido(), { target: { value: "Nina" } });
+    const salvar = naConta().getByRole("button", { name: "Salvar" });
+    await waitFor(() => expect(salvar).toBeEnabled());
+    fireEvent.click(salvar);
+    await waitFor(() => expect(m.apelido).toHaveBeenCalled());
+    await waitFor(() => expect(salvar).toBeEnabled());
+    expect(campoApelido()).toHaveValue("Nina");
+    expect(m.sessao).not.toHaveBeenCalled();
   });
 
   const naSecao = () => within(document.getElementById("secao-colaborador")!);
@@ -174,11 +223,11 @@ describe("Meu perfil — menu lateral", () => {
   it("⚠️ colaborador inativo: sem a seção, mesmo com `collaborator: true`", async () => {
     m.me.mockResolvedValue(usuario(true, false));
     montar("/meu-perfil?secao=colaborador");
-    await screen.findByRole("heading", { name: "Dados pessoais" });
+    await screen.findByRole("heading", { name: "Conta" });
     expect(within(menuLateral()).queryByRole("tab", { name: "Colaborador" })).toBeNull();
     expect(screen.queryByText("Foto de perfil")).toBeNull();
-    // e aparece com o nome da conta
-    expect(screen.getAllByText("Ana Lima").length).toBeGreaterThan(0);
+    // e aparece com o apelido
+    expect(screen.getAllByText("Aninha").length).toBeGreaterThan(0);
   });
 
   it("Colaborador: parte dos dados do colaborador, salva e atualiza o cabeçalho", async () => {

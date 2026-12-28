@@ -26,7 +26,10 @@ const initialUser: AuthProps = {
   profiles: [],
 };
 
-export type AuthUpdate = {
+/** O que o Meu perfil edita na conta. */
+export type AuthUpdate = { nickname: string };
+
+export type Auth = {
   firstName: string;
   lastName: string;
   socialName?: string;
@@ -37,9 +40,6 @@ export type AuthUpdate = {
   city: string;
   about?: string;
   useSocialName: boolean;
-};
-
-export type Auth = AuthUpdate & {
   email: string;
   lgpd: boolean;
 };

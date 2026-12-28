@@ -32,21 +32,24 @@ vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }
 vi.mock("@/components/organisms/registerForm", () => ({
   default: ({
     emailTravado,
+    pedeDadosDoColaborador,
     onRegister,
     google,
   }: {
     emailTravado?: string;
+    pedeDadosDoColaborador?: boolean;
     onRegister: (d: unknown) => Promise<void>;
     google?: { voltar?: string; convite?: string };
   }) => (
     <div
       data-register-form
       data-email-travado={emailTravado ?? ""}
+      data-colaborador={String(!!pedeDadosDoColaborador)}
       data-google={google ? JSON.stringify(google) : ""}
     >
       <button
         onClick={() =>
-          onRegister({ email: emailTravado ?? "livre@x.com", gender: "1" }).catch(
+          onRegister({ email: emailTravado ?? "livre@x.com" }).catch(
             () => undefined,
           )
         }
@@ -93,6 +96,7 @@ describe("Register — cadastro pelo convite (convite 05)", () => {
     expect(
       container.querySelector("[data-register-form]")?.getAttribute("data-email-travado"),
     ).toBe("ana@x.com");
+    expect(container.querySelector('[data-colaborador="true"]')).toBeTruthy();
   });
 
   it("convite de representante: o texto fala em representar (075/03)", async () => {
@@ -150,7 +154,8 @@ describe("Register — cadastro pelo convite (convite 05)", () => {
   });
 
   it("sem convite: o cadastro de sempre", async () => {
-    montar("");
+    const { container } = montar("");
+    expect(container.querySelector('[data-colaborador="false"]')).toBeTruthy();
 
     fireEvent.click(await screen.findByText("cadastrar"));
 

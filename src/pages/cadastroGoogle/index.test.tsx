@@ -39,19 +39,17 @@ vi.mock("@/components/templates/baseTemplate", () => ({
 /*
   ⚠️ O formulário real (o passo 2 do cadastro) já tem os seus testes de
   validação. O dublê mostra o que a página passa e dispara o `onRegister`
-  como o formulário faria: nascimento em ISO, gênero como string do select.
+  como o formulário faria.
 */
 const step2 = vi.hoisted(() => vi.fn());
 vi.mock("@/components/organisms/registerForm/setps/step2", () => ({
   default: (props: {
-    valoresIniciais?: { firstName?: string };
     back?: () => void;
     onRegister: (d: unknown) => Promise<void>;
   }) => {
     step2(props);
     return (
       <button
-        data-nome={props.valoresIniciais?.firstName}
         onClick={() =>
           props
             .onRegister({
@@ -59,12 +57,9 @@ vi.mock("@/components/organisms/registerForm/setps/step2", () => ({
               password: "nao-vai",
               firstName: "Ana Maria",
               lastName: "Souza",
-              socialName: "",
-              phone: "11",
-              gender: "2",
-              birthday: "2000-05-10T00:00:00.000Z",
-              state: "SP",
-              city: "São Paulo",
+              phone: "11988880000",
+              nickname: "Aninha",
+              isAtLeast14: true,
               lgpd: true,
             })
             .catch(() => undefined)
@@ -104,12 +99,12 @@ describe("CadastroGoogle (login-com-google 03)", () => {
     });
   });
 
-  it("mostra o email do Google e sugere o nome, sem passo anterior", async () => {
+  it("mostra o email do Google, sem passo anterior nem dados do colaborador", async () => {
     montar();
 
     expect(await screen.findByText("ana@gmail.com")).toBeTruthy();
-    expect(screen.getByText("cadastrar").getAttribute("data-nome")).toBe("Ana");
     expect(step2.mock.calls[0][0].back).toBeUndefined();
+    expect(step2.mock.calls[0][0].pedeDadosDoColaborador).toBe(false);
   });
 
   it("⚠️ conclui sem mandar email nem senha, entra e vai para o voltar", async () => {
@@ -120,9 +115,8 @@ describe("CadastroGoogle (login-com-google 03)", () => {
       expect(screen.getByTestId("onde").textContent).toBe("/inscricao"),
     );
     const enviado = concluirCadastroGoogle.mock.calls[0][0];
-    expect(enviado).not.toHaveProperty("email");
-    expect(enviado).not.toHaveProperty("password");
-    expect(enviado).toMatchObject({ gender: 2, socialName: undefined, lgpd: true });
+    // só a conta: nada de nome, telefone, email ou senha (073/06)
+    expect(enviado).toEqual({ nickname: "Aninha", isAtLeast14: true, lgpd: true });
     expect(doAuth).toHaveBeenCalledWith({ token: "sessao" });
   });
 
@@ -180,7 +174,16 @@ describe("CadastroGoogle — com convite (login-com-google 05)", () => {
     await waitFor(() =>
       expect(screen.getByTestId("onde").textContent).toBe("/dashboard"),
     );
-    expect(concluirCadastroGooglePeloConvite).toHaveBeenCalled();
+    expect(step2.mock.lastCall![0].pedeDadosDoColaborador).toBe(true);
+    expect(screen.queryByText("cadastrar")).toBeNull();
+    expect(concluirCadastroGooglePeloConvite).toHaveBeenCalledWith({
+      nickname: "Aninha",
+      isAtLeast14: true,
+      lgpd: true,
+      firstName: "Ana Maria",
+      lastName: "Souza",
+      phone: "11988880000",
+    });
     expect(concluirCadastroGoogle).not.toHaveBeenCalled();
     expect(doAuth).toHaveBeenCalledWith({ token: "colab" });
   });
@@ -236,6 +239,12 @@ describe("CadastroGoogle — com convite (login-com-google 05)", () => {
 
     fireEvent.click(screen.getByText("cadastrar"));
     await waitFor(() => expect(concluirCadastroGoogle).toHaveBeenCalledTimes(1));
+    // sem o convite, o nome e o telefone não vão
+    expect(concluirCadastroGoogle.mock.calls[0][0]).toEqual({
+      nickname: "Aninha",
+      isAtLeast14: true,
+      lgpd: true,
+    });
     expect(concluirCadastroGooglePeloConvite).toHaveBeenCalledTimes(1);
   });
 
