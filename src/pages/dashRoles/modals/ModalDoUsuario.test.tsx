@@ -23,13 +23,8 @@ const inscricao = (status: string, over = {}) => ({
 const resumo = (over: Record<string, unknown> = {}) => ({
   conta: {
     id: "u1",
-    nome: "Maria da Silva",
-    nomeSocial: null,
-    usaNomeSocial: false,
+    apelido: "Mari",
     email: "maria@x.com",
-    telefone: "11999999999",
-    cidade: "São Paulo",
-    uf: "SP",
     cadastradoEm: "2026-01-10T12:00:00Z",
     ultimoAcesso: null,
     emailConfirmado: true,
@@ -65,7 +60,7 @@ describe("ModalDoUsuario (usuários 05)", () => {
     await abrir();
 
     expect(getResumoDoUsuario).toHaveBeenCalledWith("u1", "tok");
-    expect(secao("conta")).toMatch(/São Paulo \/ SP/);
+    expect(secao("conta")).toMatch(/ApelidoMari/);
     expect(secao("conta")).toMatch(/Nunca/);
     expect(secao("funcao")).toMatch(/aluno/);
     expect(secao("colaborador")).toMatch(/Não é colaborador/);

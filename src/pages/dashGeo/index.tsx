@@ -154,7 +154,7 @@ function DashGeo() {
                     formatDate(log?.createdAt?.toString()),
                     log?.status,
                     log?.description,
-                    log?.user?.firstName + " " + log?.user?.lastName,
+                    log?.user?.nickname,
                     log?.user?.email,
                   ]) || []
                 }

@@ -46,7 +46,10 @@ export function conversasDoSuporteNoSino(
     .map((c) => ({
       id: c.id,
       titulo: c.userName,
-      subtitulo: c.cursinhoName || c.originLabel || null,
+      subtitulo:
+        [c.userEmail, c.cursinhoName || c.originLabel]
+          .filter(Boolean)
+          .join(" · ") || null,
       trecho: c.lastMessageText ?? null,
       naoLidas: c.unreadCountSupport,
       quando: c.lastMessageAt?.toMillis?.() ?? null,

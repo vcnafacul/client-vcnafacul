@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useAuthStore } from "@/store/auth";
 import { decoderUser } from "./decodedUser";
-import { nomeCompletoDaSessao, nomeDaSessao } from "./nomeDaSessao";
+import { nomeDaSessao } from "./nomeDaSessao";
 
 const token = (user: object, resto: object = { roles: [1], profiles: ["student"] }) => {
   const bytes = new TextEncoder().encode(JSON.stringify({ user, ...resto }));
@@ -48,7 +48,6 @@ describe("decoderUser", () => {
     expect(user.birthday).toBeUndefined();
     expect(user.state).toBeUndefined();
     expect(nomeDaSessao(user)).toBe("Aninha");
-    expect(nomeCompletoDaSessao(user)).toBe("Aninha");
   });
 });
 
@@ -60,12 +59,6 @@ describe("nome de quem está logado", () => {
     expect(nomeDaSessao({ ...base, socialName: "", useSocialName: true })).toBe("Ana");
     expect(nomeDaSessao({ ...base, nickname: "Aninha" })).toBe("Aninha");
     expect(nomeDaSessao({})).toBe("");
-  });
-
-  it("nome completo ignora o apelido quando há nome", () => {
-    expect(
-      nomeCompletoDaSessao({ firstName: "Ana", lastName: "Souza", nickname: "Aninha" }),
-    ).toBe("Ana Souza");
   });
 
   it("atualizar a conta não perde o apelido que veio no token", () => {

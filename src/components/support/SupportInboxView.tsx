@@ -106,7 +106,7 @@ export function SupportInboxView({
             <Input
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Buscar por nome..."
+              placeholder="Buscar por nome ou e-mail..."
               className="flex-1 border-none shadow-none bg-transparent px-0 h-full text-body focus-visible:ring-0 placeholder:text-muted-foreground"
             />
           </div>
@@ -150,6 +150,7 @@ export function SupportInboxView({
               currentUserId={userId}
               className="rounded-none"
               title={selected.userName}
+              email={selected.userEmail}
               subtitle={
                 (showCursinho
                   ? selected.originLabel

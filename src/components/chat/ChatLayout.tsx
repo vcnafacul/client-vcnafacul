@@ -9,6 +9,7 @@ interface Props {
   currentUserId: string;
   title: string;
   subtitle?: string;
+  email?: string;
   onClose?: () => void;
   onBack?: () => void;
   showAvatar?: boolean;
@@ -27,6 +28,7 @@ export function ChatLayout({
   currentUserId,
   title,
   subtitle,
+  email,
   onClose,
   onBack,
   showAvatar,
@@ -45,6 +47,7 @@ export function ChatLayout({
         conversationId={conversationId}
         title={title}
         subtitle={subtitle}
+        email={email}
         onClose={onClose}
         onBack={onBack}
         showAvatar={showAvatar}

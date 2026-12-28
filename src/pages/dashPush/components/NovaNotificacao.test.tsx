@@ -139,7 +139,7 @@ describe("NovaNotificacao", () => {
     expect(api.buscarEnvio).not.toHaveBeenCalled();
   });
 
-  it("pessoas específicas: busca por nome, mostra quem ativou e envia pelo e-mail achado", async () => {
+  it("pessoas específicas: busca por e-mail, mostra quem ativou e envia pelo e-mail achado", async () => {
     api.buscarDestinatarios.mockResolvedValue([
       { id: "u1", name: "Maria Silva", email: "Maria@x.com", devices: 2 },
       { id: "u2", name: "Mario Souza", email: "mario@x.com", devices: 0 },
@@ -148,7 +148,7 @@ describe("NovaNotificacao", () => {
     escrever(/^Título/, "Oi");
     escrever(/^Mensagem/, "Só para você.");
     fireEvent.click(screen.getByLabelText("Pessoas específicas"));
-    escrever("Buscar pessoa por nome ou e-mail", "mari");
+    escrever("Buscar pessoa por e-mail", "mari");
 
     const resultados = await screen.findByRole("list", {
       name: "Resultados da busca",

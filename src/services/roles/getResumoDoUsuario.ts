@@ -13,13 +13,8 @@ export interface InscricaoDoResumo {
 export interface ResumoDoUsuario {
   conta: {
     id: string;
-    nome: string;
-    nomeSocial: string | null;
-    usaNomeSocial: boolean;
+    apelido: string;
     email: string;
-    telefone: string;
-    cidade: string;
-    uf: string;
     cadastradoEm: string;
     ultimoAcesso: string | null;
     emailConfirmado: boolean;

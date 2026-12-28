@@ -5,15 +5,15 @@ export interface SearchUser {
   id: string;
   name: string;
   email: string;
-  phone: string;
 }
 
+/** Só acha por e-mail; `name` no retorno é o apelido (tickets/073). */
 export async function getUserByName(
   token: string,
-  name: string
+  email: string
 ): Promise<SearchUser[]> {
   const url = new URL(`${user}/search-users-by-name`);
-  url.searchParams.set("name", name);
+  url.searchParams.set("name", email);
 
   const res = await fetchWrapper(url.toString(), {
     method: "GET",

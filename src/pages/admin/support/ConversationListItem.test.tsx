@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ConversationDoc } from "@/services/firebase/conversations";
 import { ConversationListItem } from "./ConversationListItem";
@@ -23,6 +23,14 @@ const montar = (c: ConversationDoc, showCursinho?: boolean) =>
   );
 
 describe("ConversationListItem", () => {
+  it("mostra o e-mail da conta; conversa antiga, só o nome (073/07b)", () => {
+    montar({ ...conv, userEmail: "ana@x.com" });
+    expect(screen.getByText("ana@x.com")).toHaveAttribute("title", "ana@x.com");
+    cleanup();
+    montar(conv);
+    expect(screen.queryByText(/@/)).toBeNull();
+  });
+
   it("com showCursinho: cursinho em linha própria, nome completo no hover", () => {
     montar(conv, true);
     expect(screen.getByText(nome)).toHaveAttribute("title", nome);

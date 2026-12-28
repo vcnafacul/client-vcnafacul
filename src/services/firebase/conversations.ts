@@ -15,7 +15,10 @@ export const CHAT_COOLDOWN_MS = 15 * 60 * 1000;
 export interface ConversationDoc {
   id: string;
   userId: string;
+  /** O apelido. */
   userName: string;
+  /** E-mail da conta; conversa anterior ao 073/12a não tem. */
+  userEmail?: string;
   status: "open" | "closed";
   initiatedBy?: "student" | "support";
   lastMessageAt?: { toMillis: () => number };

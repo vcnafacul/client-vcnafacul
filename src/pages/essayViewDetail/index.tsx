@@ -104,7 +104,7 @@ export default function EssayViewDetail() {
                   <div className="font-semibold text-body">
                     {review.reviewType === "AI"
                       ? "Correção por IA"
-                      : `${review.reviewer?.firstName ?? ""} ${review.reviewer?.lastName ?? ""}`}
+                      : (review.reviewer?.name ?? "")}
                   </div>
                   <div className="text-caption text-muted-foreground mt-0.5">
                     {review.reviewType === "AI" ? "Inteligência Artificial" : "Revisão Humana"}

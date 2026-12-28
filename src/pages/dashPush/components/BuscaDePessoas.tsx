@@ -16,7 +16,7 @@ function Aparelhos({ devices }: { devices: number }) {
 }
 
 /**
- * "Pessoas específicas": busca por nome ou e-mail, como na tela de usuários,
+ * "Pessoas específicas": busca por e-mail, como na tela de usuários,
  * e mostra quem já ativou as notificações. ⚠️ Sem e-mail digitado à mão — um
  * erro de digitação mandaria para ninguém sem aviso.
  */
@@ -92,8 +92,8 @@ export function BuscaDePessoas({
       )}
 
       <input
-        aria-label="Buscar pessoa por nome ou e-mail"
-        placeholder="Busque por nome, sobrenome ou email"
+        aria-label="Buscar pessoa por e-mail"
+        placeholder="Busque por e-mail"
         className="w-full rounded-lg border border-border px-3 py-2 text-body focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         value={texto}
         onChange={(e) => setTexto(e.target.value)}

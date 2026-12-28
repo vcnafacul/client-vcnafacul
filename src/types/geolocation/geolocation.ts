@@ -50,8 +50,7 @@ interface LogsGeo {
   description: string;
   createdAt: Date;
   user?: {
-    firstName: string;
-    lastName: string;
+    nickname: string;
     email: string;
   };
 }

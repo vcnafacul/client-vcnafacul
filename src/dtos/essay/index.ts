@@ -30,8 +30,8 @@ export interface EssayReview {
   reviewType: ReviewType;
   reviewer?: {
     id: string;
-    firstName: string;
-    lastName: string;
+    /** Nome de colaborador do cursinho, ou apelido se for do projeto. */
+    name: string;
     email: string;
   };
   comp1Score: number;

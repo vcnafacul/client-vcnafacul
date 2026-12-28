@@ -13,16 +13,8 @@ import { formatDate } from "../../utils/date";
 /** Quando o campo não veio. */
 export const VAZIO = "—";
 
-/**
- * O nome que a pessoa usa: o social, quando ela pediu (`useSocialName`).
- *
- * ⚠️ Sai daqui e não da coluna: a busca (card 02) também acha pelo nome social,
- * e a tabela precisa mostrar o mesmo nome que deu o match.
- */
-export function nomeDoUsuario(u: UserRole["user"]): string {
-  const primeiro = u.useSocialName && u.socialName ? u.socialName : u.firstName;
-  return [primeiro, u.lastName].filter(Boolean).join(" ") || VAZIO;
-}
+/** A conta só tem apelido e e-mail (tickets/073). */
+export const apelidoDoUsuario = (u: UserRole["user"]) => u.nickname || VAZIO;
 
 /**
  * As colunas da tela de usuários (card 03 de `tela-de-usuarios`).
@@ -35,11 +27,11 @@ export function nomeDoUsuario(u: UserRole["user"]): string {
  */
 export const colunasDeUsuario: DashColumn<UserRole>[] = [
   {
-    id: "nome",
-    header: "Nome",
+    id: "apelido",
+    header: "Apelido",
     primary: true,
-    cell: (ur) => nomeDoUsuario(ur.user),
-    sortValue: (ur) => nomeDoUsuario(ur.user).toLocaleLowerCase("pt-BR"),
+    cell: (ur) => apelidoDoUsuario(ur.user),
+    sortValue: (ur) => apelidoDoUsuario(ur.user).toLocaleLowerCase("pt-BR"),
   },
   {
     id: "email",

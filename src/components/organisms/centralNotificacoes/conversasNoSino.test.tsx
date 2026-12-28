@@ -72,12 +72,20 @@ describe("regras das conversas no sino", () => {
     ]);
   });
 
-  it("suporte: nome do estudante e de onde veio; só as com não lidas do suporte", () => {
+  it("suporte: nome, e-mail e de onde veio; só as com não lidas do suporte", () => {
     const lista = conversasDoSuporteNoSino([
       conversa({ id: "x", unreadCountSupport: 3, cursinhoName: "Alfa" }),
       conversa({ id: "y", unreadCountStudent: 5 }),
+      conversa({
+        id: "z",
+        unreadCountSupport: 1,
+        userEmail: "ana@x.com",
+        cursinhoName: "Alfa",
+        lastMessageAt: ts(1),
+      }),
     ]);
-    expect(lista).toHaveLength(1);
+    expect(lista).toHaveLength(2);
+    expect(lista[1].subtitulo).toBe("ana@x.com · Alfa");
     expect(lista[0]).toMatchObject({
       titulo: "Ana Souza",
       subtitulo: "Alfa",

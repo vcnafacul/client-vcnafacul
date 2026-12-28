@@ -19,6 +19,8 @@ interface Props {
   conversationId: string;
   title: string;
   subtitle?: string;
+  /** E-mail da conta de quem escreveu (só para quem atende). */
+  email?: string;
   onClose?: () => void;
   /** Botão ← (inbox no celular): volta à lista sem encerrar a conversa. */
   onBack?: () => void;
@@ -38,6 +40,7 @@ export function ChatHeader({
   conversationId,
   title,
   subtitle,
+  email,
   onClose,
   onBack,
   showAvatar = false,
@@ -98,6 +101,11 @@ export function ChatHeader({
           )}
           <div className="min-w-0 flex flex-col">
             <span className="font-semibold text-body truncate">{title}</span>
+            {email && (
+              <span className="text-caption truncate text-white/80" title={email}>
+                {email}
+              </span>
+            )}
             {cursinhoLine && (
               <span
                 className={cn(
