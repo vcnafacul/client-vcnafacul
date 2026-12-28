@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { nomeCompletoDaSessao } from "@/utils/nomeDaSessao";
+import { nomeDaSessao } from "@/utils/nomeDaSessao";
 import { Geolocation } from "@/types/geolocation/geolocation";
 import { useEffect, useState } from "react";
 
 import MapBox from "@/components/molecules/mapBox";
 import { ModalProps } from "@/types/modal";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogBody,
@@ -24,6 +26,11 @@ import { Marker, useMap, useMapEvents } from "react-leaflet";
 
 import { stateOptions } from "@/pages/register/data";
 import { fetchAddressByCep } from "@/services/geolocation/fetchAddressByCep";
+import {
+  mascaraDoTelefone,
+  soDigitos,
+  telefone,
+} from "@/components/colaborador/dadosDoColaborador";
 import { useCepDoMapa } from "@/hooks/useCepDoMapa";
 import {
   AddressResponse,
@@ -78,6 +85,7 @@ function ModalEditDashGeo({
     whatsapp: yup.string().nullable(),
     email: yup.string().email("Email inválido"),
     ...socialLinksSchema,
+    userPhone: telefone,
     type: yup.number().default(type),
     campus: yup.string().when("type", {
       is: (value: TypeMarker) => value == TypeMarker.univPublic,
@@ -97,7 +105,7 @@ function ModalEditDashGeo({
     reset,
     setValue,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitted },
   } = useForm({
     resolver: yupResolver(schema),
   });
@@ -272,9 +280,9 @@ function ModalEditDashGeo({
       ...body,
       latitude: selectedPosition[0],
       longitude: selectedPosition[1],
-      userFullName: nomeCompletoDaSessao(user),
+      userFullName: nomeDaSessao(user),
       userConnection: "Membro do Projeto",
-      userPhone: user.phone,
+      userPhone: soDigitos(body.userPhone),
       userEmail: user.email,
     } as Geolocation);
   };
@@ -367,6 +375,7 @@ function ModalEditDashGeo({
         <DialogBody className="-mx-1 px-1 pt-2">
           <form
             id="form-create-geo"
+            noValidate
             className="flex flex-col md:flex-row gap-4"
             onSubmit={handleSubmit(handleCreate)}
           >
@@ -403,6 +412,23 @@ function ModalEditDashGeo({
                   Definir localização manualmente
                 </label>
               </div>
+              <Field
+                label="Seu telefone para contato"
+                required
+                error={errors.userPhone?.message}
+              >
+                <Input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  value={watch("userPhone") ?? ""}
+                  onChange={(e) =>
+                    setValue("userPhone", mascaraDoTelefone(e.target.value), {
+                      shouldValidate: isSubmitted,
+                    })
+                  }
+                />
+              </Field>
             </div>
           </form>
         </DialogBody>

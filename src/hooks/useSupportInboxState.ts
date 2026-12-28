@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTabTitleUnread } from "@/hooks/useTabTitleUnread";
 import { markRead } from "@/services/chat/markRead";
+import { conversaCombina } from "@/services/chat/buscaDeConversas";
 import {
   listenSupportInbox,
   type ConversationDoc,
@@ -34,9 +35,8 @@ export function useSupportInboxState(partnerPrepId: string | null) {
   );
 
   const sorted = useMemo(() => {
-    const norm = search.trim().toLowerCase();
     return [...convs]
-      .filter((c) => !norm || c.userName.toLowerCase().includes(norm))
+      .filter((c) => conversaCombina(c, search))
       .sort((a, b) => {
         const aUn = (a.unreadCountSupport ?? 0) > 0 ? 1 : 0;
         const bUn = (b.unreadCountSupport ?? 0) > 0 ? 1 : 0;

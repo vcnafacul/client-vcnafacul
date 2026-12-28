@@ -18,7 +18,7 @@ const updateUserRole = vi.hoisted(() => vi.fn());
 vi.mock("../../services/roles/updateUserRole", () => ({ updateUserRole }));
 vi.mock("../../services/roles/getResumoDoUsuario", () => ({
   getResumoDoUsuario: vi.fn().mockResolvedValue({
-    conta: { id: "u1", nome: "Maria da Silva", email: "resumo@x.com", funcao: null },
+    conta: { id: "u1", apelido: "Maria", email: "resumo@x.com", funcao: null },
     colaborador: null,
     estudante: { atual: [], historico: [] },
   }),
@@ -54,13 +54,10 @@ vi.mock("./modals/ModalRole", () => ({
 const usuario = (id: string, over: Record<string, unknown> = {}) => ({
   user: {
     id,
-    firstName: "Maria",
-    lastName: "da Silva",
+    nickname: "Maria",
     email: `${id}@x.com`,
-    phone: "",
     createdAt: "2026-01-10T12:00:00Z",
     lastAccess: "2026-09-20T12:00:00Z",
-    useSocialName: false,
     ...over,
   },
   roles: [{ id: "r1", name: "aluno" }],
@@ -79,7 +76,7 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
     render(<DashRoles />);
 
     expect(
-      await screen.findByText("Busque por nome, sobrenome ou email."),
+      await screen.findByText("Busque por e-mail."),
     ).toBeTruthy();
     expect(getUsersRole).not.toHaveBeenCalled();
   });
@@ -87,25 +84,26 @@ describe("DashRoles no DashListTemplate (usuários 03)", () => {
   it("⚠️ Enter busca com o texto do campo, com o teto de 1000", async () => {
     render(<DashRoles />);
 
-    fireEvent.change(campo(), { target: { value: "Maria Silva" } });
+    fireEvent.change(campo(), { target: { value: "maria@x" } });
     fireEvent.keyDown(campo(), { key: "Enter" });
 
     await waitFor(() =>
-      expect(getUsersRole).toHaveBeenCalledWith("tok", 1, 1000, "Maria Silva", "", ""),
+      expect(getUsersRole).toHaveBeenCalledWith("tok", 1, 1000, "maria@x", "", ""),
     );
     expect(await screen.findByText("u1@x.com")).toBeTruthy();
   });
 
-  it("mostra o nome social quando a pessoa pediu", async () => {
+  it("mostra o apelido, e não o nome da conta (073/07b)", async () => {
     getUsersRole.mockResolvedValue({
-      data: [usuario("u2", { firstName: "Carlos", socialName: "Carla", useSocialName: true, lastName: "Souza" })],
+      data: [usuario("u2", { firstName: "Carlos", lastName: "Souza", nickname: "Carla" })],
       totalItems: 1,
     });
     render(<DashRoles />);
 
     fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
 
-    expect(await screen.findByText("Carla Souza")).toBeTruthy();
+    expect(await screen.findByText("Carla")).toBeTruthy();
+    expect(screen.queryByText(/Carlos|Souza/)).toBeNull();
   });
 
   it("depois de uma busca sem resultado, diz que não achou", async () => {

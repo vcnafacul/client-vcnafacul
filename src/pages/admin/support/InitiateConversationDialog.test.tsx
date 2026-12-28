@@ -39,5 +39,7 @@ describe("InitiateConversationDialog — foco", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Ana Souza/ }));
     const msg = await screen.findByPlaceholderText("Digite a mensagem inicial");
     await waitFor(() => expect(msg).toHaveFocus());
+    // o apelido se repete: confirma para quem vai
+    expect(screen.getByText("Conversa com Ana Souza · ana@x.com")).toBeInTheDocument();
   });
 });

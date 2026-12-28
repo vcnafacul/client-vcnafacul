@@ -66,7 +66,7 @@ function ModalSendEmail({ handleClose, isOpen }: ModalSendEmailProps) {
     searchTimeoutRef.current = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const results = await getUserByName(token, searchTerm);
+        const results = await getUserByName(token, searchTerm.trim());
         // Filtra usuários já selecionados
         const filteredResults = results.filter(
           (user) => !selectedUsers.some((selected) => selected.id === user.id),
@@ -263,7 +263,7 @@ function ModalSendEmail({ handleClose, isOpen }: ModalSendEmailProps) {
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
                     <Input
                       id="search"
-                      placeholder="Digite o nome do usuário..."
+                      placeholder="Digite o e-mail do usuário..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="pl-10 text-body"
@@ -293,11 +293,6 @@ function ModalSendEmail({ handleClose, isOpen }: ModalSendEmailProps) {
                           <div className="text-body text-muted-foreground">
                             {user.email}
                           </div>
-                          {user.phone && (
-                            <div className="text-caption text-muted-foreground">
-                              {user.phone}
-                            </div>
-                          )}
                         </button>
                       ))}
                     </div>
@@ -322,10 +317,14 @@ function ModalSendEmail({ handleClose, isOpen }: ModalSendEmailProps) {
                       {selectedUsers.map((user) => (
                         <div
                           key={user.id}
-                          className="flex items-center gap-2 bg-primary text-primary-foreground px-3 py-2 rounded-full text-body font-medium shadow-sm hover:bg-primary/90 transition-colors"
+                          className="flex max-w-full items-center gap-2 bg-primary text-primary-foreground px-3 py-2 rounded-full text-body font-medium shadow-sm hover:bg-primary/90 transition-colors"
                         >
-                          <span>{user.name}</span>
+                          {/* O apelido se repete: o e-mail diz quem vai receber. */}
+                          <span className="min-w-0 break-all">
+                            {user.name} · {user.email}
+                          </span>
                           <button
+                            aria-label={`Tirar ${user.email}`}
                             onClick={() => handleRemoveUser(user.id)}
                             className="hover:bg-white/20 rounded-full p-0.5 transition-colors"
                             disabled={isSending}

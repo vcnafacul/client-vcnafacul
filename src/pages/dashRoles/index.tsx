@@ -5,6 +5,7 @@ import { toast } from "@/lib/toast";
 import { CardDash } from "../../components/molecules/cardDash";
 import { DashListTemplate, type DashAction } from "@/components/dashV2";
 import {
+  apelidoDoUsuario,
   colunasComAtivo,
   colunasDeUsuario,
   funcaoDoUsuario,
@@ -62,11 +63,10 @@ function DashRoles() {
   } = useAuthStore();
   const cardTransformation = (ur: UserRole): CardDash => ({
     id: ur.user.id,
-    title: ur.user.firstName + " " + ur.user.lastName,
+    title: apelidoDoUsuario(ur.user),
     status: ur.user.deletedAt ? StatusEnum.Rejected : StatusEnum.Approved,
     infos: [
       { field: "Email", value: ur.user.email },
-      { field: "Telefone", value: ur.user.phone },
       { field: "Função", value: funcaoDoUsuario(ur) },
     ],
   });
@@ -101,7 +101,7 @@ function DashRoles() {
     // Fecha só a troca: o modal do usuário fica, já com os perfis novos.
     modals.modalUserRole.close();
     toast.success(
-      `Perfis de ${userRoleSelect.user.firstName} atualizados com sucesso`,
+      `Perfis de ${apelidoDoUsuario(userRoleSelect.user)} atualizados com sucesso`,
     );
   };
 
@@ -256,7 +256,7 @@ function DashRoles() {
   const filterProps: FilterProps = {
     filtrar: (e: React.ChangeEvent<HTMLInputElement>) =>
       setFilterText(e.target.value),
-    placeholder: "Busque por nome, sobrenome ou email",
+    placeholder: "Busque por e-mail",
     defaultValue: filterText,
     keyDown: () => getUsers(),
   };
@@ -328,12 +328,12 @@ function DashRoles() {
         actions={acoes}
         state={carregando ? "loading" : "idle"}
         headerSlot={aviso}
-        defaultSort={{ columnId: "nome", direction: "asc" }}
+        defaultSort={{ columnId: "apelido", direction: "asc" }}
         onSearchSubmit={(texto) => getUsers(texto)}
         textoVazio={
           buscou
             ? "Nenhum usuário encontrado para esta busca."
-            : "Busque por nome, sobrenome ou email."
+            : "Busque por e-mail."
         }
       />
       {/*

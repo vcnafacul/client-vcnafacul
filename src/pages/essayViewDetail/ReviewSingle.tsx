@@ -45,7 +45,7 @@ export default function ReviewSingle() {
         title={
           review.reviewType === "AI"
             ? "Correção por IA"
-            : `Revisão de ${review.reviewer?.firstName ?? ""} ${review.reviewer?.lastName ?? ""}`
+            : `Revisão de ${review.reviewer?.name ?? ""}`
         }
         subtitle={`${review.reviewType === "AI" ? "Inteligência Artificial" : "Revisão Humana"} · ${new Date(review.createdAt).toLocaleDateString("pt-BR")}`}
       />

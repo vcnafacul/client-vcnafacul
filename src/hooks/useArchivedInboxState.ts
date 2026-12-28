@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { conversaCombina } from "@/services/chat/buscaDeConversas";
 import {
   listenArchivedInbox,
   type ConversationDoc,
@@ -26,10 +27,9 @@ export function useArchivedInboxState(
   }, [authed, enabled, partnerPrepId]);
 
   const sorted = useMemo(() => {
-    const norm = search.trim().toLowerCase();
     return [...convs]
       .filter((c) => !!c.lastMessageText)
-      .filter((c) => !norm || c.userName.toLowerCase().includes(norm))
+      .filter((c) => conversaCombina(c, search))
       .sort((a, b) => {
         const aTs =
           a.closedAt?.toMillis?.() ?? a.lastMessageAt?.toMillis?.() ?? 0;

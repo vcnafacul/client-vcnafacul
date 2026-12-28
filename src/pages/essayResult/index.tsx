@@ -54,7 +54,7 @@ export default function EssayResult() {
       {humanReviews.map((review) => (
         <ReviewSection
           key={review.id}
-          title={`Revisão de ${review.reviewer?.firstName ?? ""} ${review.reviewer?.lastName ?? ""}`}
+          title={`Revisão de ${review.reviewer?.name ?? ""}`}
           subtitle={review.reviewer?.email}
           review={review}
         />

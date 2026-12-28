@@ -117,10 +117,10 @@ export function InitiateConversationDialog({
           <DialogTitle>
             {stage === "searching" ? "Iniciar conversa" : "Mensagem inicial"}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="break-words">
             {stage === "searching"
-              ? "Busque o estudante pelo nome."
-              : `Conversa com ${selected?.name}`}
+              ? "Busque a pessoa pelo e-mail."
+              : `Conversa com ${selected?.name} · ${selected?.email}`}
           </DialogDescription>
         </DialogHeader>
 
@@ -138,7 +138,7 @@ export function InitiateConversationDialog({
               )}
               {!loading && debounced.length >= 2 && results.length === 0 && (
                 <div className="text-body text-muted-foreground">
-                  Nenhum estudante encontrado
+                  Ninguém encontrado
                 </div>
               )}
               {results.map((u) => (

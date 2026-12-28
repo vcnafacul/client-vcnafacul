@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ConversationDoc } from "@/services/firebase/conversations";
 
@@ -10,12 +10,14 @@ vi.mock("@/components/dashV2/useAcimaDeSm", () => ({
 vi.mock("@/components/chat/ChatLayout", () => ({
   ChatLayout: ({
     title,
+    email,
     subtitle,
     cursinhoLine,
     cursinhoMissing,
     onBack,
   }: {
     title: string;
+    email?: string;
     subtitle?: string;
     cursinhoLine?: string;
     cursinhoMissing?: boolean;
@@ -23,6 +25,7 @@ vi.mock("@/components/chat/ChatLayout", () => ({
   }) => (
     <div data-testid="chat">
       {title}
+      {email && <span data-testid="email">{email}</span>}
       {subtitle && <span data-testid="subtitle">{subtitle}</span>}
       {cursinhoLine && (
         <span data-testid="cursinho" data-missing={String(!!cursinhoMissing)}>
@@ -84,7 +87,7 @@ describe("SupportInboxView no celular", () => {
     acima.valor = false;
     const { onClose } = montar(conv);
     expect(screen.getByTestId("chat")).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText("Buscar por nome...")).toBeNull();
+    expect(screen.queryByPlaceholderText("Buscar por nome ou e-mail...")).toBeNull();
     fireEvent.click(
       screen.getByRole("button", { name: "Voltar para a lista" }),
     );
@@ -95,12 +98,23 @@ describe("SupportInboxView no celular", () => {
     acima.valor = true;
     montar(conv);
     expect(
-      screen.getByPlaceholderText("Buscar por nome..."),
+      screen.getByPlaceholderText("Buscar por nome ou e-mail..."),
     ).toBeInTheDocument();
     expect(screen.getByTestId("chat")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Voltar para a lista" }),
     ).toBeNull();
+  });
+});
+
+describe("SupportInboxView: e-mail de quem escreveu (073/07b)", () => {
+  it("vai para o topo da conversa; conversa antiga fica sem ele", () => {
+    acima.valor = true;
+    montar({ ...conv, userEmail: "ana@x.com" });
+    expect(screen.getByTestId("email")).toHaveTextContent("ana@x.com");
+    cleanup();
+    montar(conv);
+    expect(screen.queryByTestId("email")).toBeNull();
   });
 });
 

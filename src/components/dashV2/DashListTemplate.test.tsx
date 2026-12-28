@@ -536,11 +536,11 @@ describe("DashListTemplate — vazio", () => {
   it("textoVazio troca a mensagem sem filtro — para telas que só buscam sob demanda", () => {
     // A tela de usuários não carrega nada de início: "nada cadastrado" mentiria.
     montar(criarContexto({ entities: [] }), {
-      textoVazio: "Busque por nome, sobrenome ou email.",
+      textoVazio: "Busque por e-mail.",
     });
 
     expect(
-      screen.getByText("Busque por nome, sobrenome ou email."),
+      screen.getByText("Busque por e-mail."),
     ).toBeInTheDocument();
     expect(screen.queryByText(TEXTO_VAZIO_SEM_FILTRO)).toBeNull();
   });

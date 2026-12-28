@@ -124,7 +124,7 @@ export async function buscarEnvio(id: string, token: string): Promise<Envio> {
   return res.json();
 }
 
-/** Busca por nome ou e-mail, como na tela de usuários. */
+/** Busca por e-mail, como na tela de usuários. */
 export async function buscarDestinatarios(
   texto: string,
   token: string,

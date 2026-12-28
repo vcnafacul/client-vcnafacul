@@ -133,21 +133,8 @@ function ModalDoUsuario({
       <>
         <Secao titulo="Conta" id="conta">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Campo nome="Nome" valor={conta.nome} />
-            {conta.nomeSocial && (
-              <Campo
-                nome={
-                  conta.usaNomeSocial ? "Nome social (em uso)" : "Nome social"
-                }
-                valor={conta.nomeSocial}
-              />
-            )}
+            <Campo nome="Apelido" valor={conta.apelido} />
             <Campo nome="Email" valor={conta.email} />
-            <Campo nome="Telefone" valor={conta.telefone} />
-            <Campo
-              nome="Cidade/UF"
-              valor={[conta.cidade, conta.uf].filter(Boolean).join(" / ")}
-            />
             <Campo nome="Cadastrado em" valor={dataBR(conta.cadastradoEm)} />
             <Campo
               nome="Último acesso"

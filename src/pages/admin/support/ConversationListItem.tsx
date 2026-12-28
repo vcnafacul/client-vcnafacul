@@ -108,6 +108,14 @@ export function ConversationListItem({
               <UnreadBadge count={conv.unreadCountSupport ?? 0} />
             </div>
           </div>
+          {conv.userEmail && (
+            <span
+              className="text-caption block truncate text-muted-foreground"
+              title={conv.userEmail}
+            >
+              {conv.userEmail}
+            </span>
+          )}
           {showCursinho &&
             (conv.cursinhoName ? (
               <span
