@@ -317,10 +317,14 @@ function ModalSendEmail({ handleClose, isOpen }: ModalSendEmailProps) {
                       {selectedUsers.map((user) => (
                         <div
                           key={user.id}
-                          className="flex items-center gap-2 bg-primary text-primary-foreground px-3 py-2 rounded-full text-body font-medium shadow-sm hover:bg-primary/90 transition-colors"
+                          className="flex max-w-full items-center gap-2 bg-primary text-primary-foreground px-3 py-2 rounded-full text-body font-medium shadow-sm hover:bg-primary/90 transition-colors"
                         >
-                          <span>{user.name}</span>
+                          {/* O apelido se repete: o e-mail diz quem vai receber. */}
+                          <span className="min-w-0 break-all">
+                            {user.name} · {user.email}
+                          </span>
                           <button
+                            aria-label={`Tirar ${user.email}`}
                             onClick={() => handleRemoveUser(user.id)}
                             className="hover:bg-white/20 rounded-full p-0.5 transition-colors"
                             disabled={isSending}

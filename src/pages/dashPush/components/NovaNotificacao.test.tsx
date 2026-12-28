@@ -163,7 +163,7 @@ describe("NovaNotificacao", () => {
     fireEvent.click(screen.getByRole("button", { name: /Maria Silva/ }));
     expect(
       screen.getByRole("list", { name: "Pessoas escolhidas" }),
-    ).toHaveTextContent("Maria Silva");
+    ).toHaveTextContent("Maria Silva · Maria@x.com");
 
     clicar("Conferir público");
     await screen.findByText(/37 pessoas/);

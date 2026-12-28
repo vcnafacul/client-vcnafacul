@@ -72,15 +72,18 @@ export function BuscaDePessoas({
           {escolhidas.map((p) => (
             <li
               key={p.id}
-              className="flex items-center gap-2 rounded-full border border-border bg-page py-1 pl-3 pr-1 text-body"
+              className="flex max-w-full items-center gap-2 rounded-full border border-border bg-page py-1 pl-3 pr-1 text-body"
             >
-              <span className="flex flex-col leading-tight">
-                <span>{p.name}</span>
+              <span className="flex min-w-0 flex-col leading-tight">
+                {/* O apelido se repete: o e-mail diz quem vai receber. */}
+                <span className="break-all">
+                  {p.name} · {p.email}
+                </span>
                 <Aparelhos devices={p.devices} />
               </span>
               <button
                 type="button"
-                aria-label={`Tirar ${p.name}`}
+                aria-label={`Tirar ${p.email}`}
                 onClick={() => tirar(p.id)}
                 className="rounded-full p-1 text-muted-foreground hover:bg-muted"
               >

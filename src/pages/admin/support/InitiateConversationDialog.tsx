@@ -117,10 +117,10 @@ export function InitiateConversationDialog({
           <DialogTitle>
             {stage === "searching" ? "Iniciar conversa" : "Mensagem inicial"}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="break-words">
             {stage === "searching"
               ? "Busque a pessoa pelo e-mail."
-              : `Conversa com ${selected?.name}`}
+              : `Conversa com ${selected?.name} · ${selected?.email}`}
           </DialogDescription>
         </DialogHeader>
 

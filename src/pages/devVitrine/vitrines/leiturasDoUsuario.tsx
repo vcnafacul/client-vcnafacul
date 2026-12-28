@@ -1,6 +1,8 @@
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { SupportInboxView } from "@/components/support/SupportInboxView";
 import { InitiateConversationDialog } from "@/pages/admin/support/InitiateConversationDialog";
+import { BuscaDePessoas } from "@/pages/dashPush/components/BuscaDePessoas";
+import ModalSendEmail from "@/pages/dashRoles/modals/ModalSendEmail";
 import ModalDoUsuario from "@/pages/dashRoles/modals/ModalDoUsuario";
 import type { ConversationDoc } from "@/services/firebase/conversations";
 import { Vitrine } from "../tipos";
@@ -89,6 +91,30 @@ export const vitrineLeiturasDoUsuario: Vitrine = {
         },
       ],
       render: () => <InitiateConversationDialog open onOpenChange={nada} onCreated={nada} />,
+    },
+    {
+      slug: "enviar-email",
+      titulo: "Enviar Email",
+      rotas: [
+        {
+          caminho: /search-users-by-name/,
+          resposta: { corpo: [{ id: "u1", name: "Mari", email: EMAIL_LONGO }] },
+        },
+      ],
+      render: () => <ModalSendEmail isOpen handleClose={nada} />,
+    },
+    {
+      slug: "push-pessoas",
+      titulo: "Push: pessoas escolhidas",
+      render: () => (
+        <BuscaDePessoas
+          escolhidas={[
+            { id: "u1", name: "Mari", email: "mari@exemplo.com", devices: 2 },
+            { id: "u2", name: "Mari", email: EMAIL_LONGO, devices: 0 },
+          ]}
+          onChange={nada}
+        />
+      ),
     },
     {
       slug: "modal-do-usuario",

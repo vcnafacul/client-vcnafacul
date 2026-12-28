@@ -48,7 +48,8 @@ function reportFetchError(err: unknown, url: string, method: string): void {
     errorType: "FETCH_ERROR",
     message,
     origin: "fetchWrapper",
-    request: { method: method || "GET", url },
+    // sem a query: a busca de pessoas leva o e-mail digitado
+    request: { method: method || "GET", url: url.split("?")[0] },
     errorDetail: err instanceof Error ? err.stack : undefined,
   });
   sendFrontendError(payload, token);

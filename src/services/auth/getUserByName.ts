@@ -25,5 +25,7 @@ export async function getUserByName(
   if (res.status !== 200) {
     throw new Error("Erro ao buscar usuário");
   }
-  return await res.json();
+  const usuarios: SearchUser[] = await res.json();
+  // a conta pode não ter apelido até ele virar obrigatório (073/05c)
+  return usuarios.map((u) => ({ ...u, name: u.name || u.email }));
 }
