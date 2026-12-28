@@ -43,7 +43,7 @@ describe("criar no Localiza Cursinho: quem cadastra (073/07b)", () => {
   it("sem telefone na conta, o formulário pede e não envia sem ele", async () => {
     abrirPreenchido();
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    expect(await screen.findByText("Seu telefone é obrigatório")).toBeInTheDocument();
+    expect(await screen.findByText("Informe seu telefone.")).toBeInTheDocument();
     expect(createGeo).not.toHaveBeenCalled();
   });
 
@@ -51,14 +51,15 @@ describe("criar no Localiza Cursinho: quem cadastra (073/07b)", () => {
     abrirPreenchido();
     digitar(/^Seu telefone/, "1199");
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    expect(await screen.findByText("Telefone inválido")).toBeInTheDocument();
+    expect(await screen.findByText(/^Informe o telefone com DDD/)).toBeInTheDocument();
   });
 
-  it("envia apelido, e-mail da conta e só os dígitos do telefone", async () => {
+  // dígito a mais é cortado e o +55 colado sai: o que aparece é o que vai
+  it.each(["11987654321", "+55 11 98765-4321", "(11) 98765-43219"])("envia apelido, e-mail da conta e só os dígitos do telefone (%s)", async (telefone) => {
     abrirPreenchido();
     fireEvent.click(screen.getByLabelText("Estado"));
     fireEvent.click(await screen.findByRole("option", { name: /São Paulo/ }));
-    digitar(/^Seu telefone/, "11987654321");
+    digitar(/^Seu telefone/, telefone);
     expect(screen.getByLabelText(/^Seu telefone/)).toHaveValue("(11) 98765-4321");
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(createGeo).toHaveBeenCalled());

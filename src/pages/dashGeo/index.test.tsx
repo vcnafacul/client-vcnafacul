@@ -175,6 +175,29 @@ describe("DashGeo (V2)", () => {
     ).toBeInTheDocument();
   });
 
+  it("histórico: apelido e e-mail de quem alterou (073/07b)", async () => {
+    getTodasAsGeolocalizacoes.mockResolvedValue([
+      geo("1", "Cursinho A", {
+        logs: [
+          {
+            id: "l1",
+            status: "Modificado",
+            description: "Endereço",
+            createdAt: "2026-09-02T12:00:00.000Z",
+            user: { nickname: "Aninha", email: "ana@x.com" },
+          },
+        ],
+      }),
+    ]);
+    render(<DashGeo />);
+    fireEvent.click(await screen.findByText("Cursinho A"));
+    const aba = await screen.findByRole("tab", { name: "Historico" });
+    fireEvent.mouseDown(aba);
+    fireEvent.click(aba);
+    expect(await screen.findByText("Aninha")).toBeInTheDocument();
+    expect(screen.getByText("ana@x.com")).toBeInTheDocument();
+  });
+
   it("erro na carga mostra 'tentar de novo', que recarrega", async () => {
     getTodasAsGeolocalizacoes
       .mockRejectedValueOnce(new Error("rede"))

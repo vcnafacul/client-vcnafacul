@@ -26,7 +26,11 @@ import { Marker, useMap, useMapEvents } from "react-leaflet";
 
 import { stateOptions } from "@/pages/register/data";
 import { fetchAddressByCep } from "@/services/geolocation/fetchAddressByCep";
-import { phoneMask } from "@/utils/phoneMask";
+import {
+  mascaraDoTelefone,
+  soDigitos,
+  telefone,
+} from "@/components/colaborador/dadosDoColaborador";
 import { useCepDoMapa } from "@/hooks/useCepDoMapa";
 import {
   AddressResponse,
@@ -81,10 +85,7 @@ function ModalEditDashGeo({
     whatsapp: yup.string().nullable(),
     email: yup.string().email("Email inválido"),
     ...socialLinksSchema,
-    userPhone: yup
-      .string()
-      .required("Seu telefone é obrigatório")
-      .matches(/^(\D*\d){10,11}\D*$/, "Telefone inválido"),
+    userPhone: telefone,
     type: yup.number().default(type),
     campus: yup.string().when("type", {
       is: (value: TypeMarker) => value == TypeMarker.univPublic,
@@ -281,7 +282,7 @@ function ModalEditDashGeo({
       longitude: selectedPosition[1],
       userFullName: nomeDaSessao(user),
       userConnection: "Membro do Projeto",
-      userPhone: body.userPhone.replace(/\D/g, ""),
+      userPhone: soDigitos(body.userPhone),
       userEmail: user.email,
     } as Geolocation);
   };
@@ -419,10 +420,10 @@ function ModalEditDashGeo({
                 <Input
                   type="tel"
                   inputMode="tel"
-                  autoComplete="tel"
-                  value={phoneMask(watch("userPhone"))}
+                  autoComplete="tel-national"
+                  value={watch("userPhone") ?? ""}
                   onChange={(e) =>
-                    setValue("userPhone", e.target.value, {
+                    setValue("userPhone", mascaraDoTelefone(e.target.value), {
                       shouldValidate: isSubmitted,
                     })
                   }
