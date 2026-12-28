@@ -65,16 +65,17 @@ function CadastroGoogle() {
   }, []);
 
   const concluir = async (dados: UserRegister) => {
+    // o email é o da conta Google, e não há senha
     const corpo: DadosDoCadastroGoogle = {
-      firstName: dados.firstName,
-      lastName: dados.lastName,
-      socialName: dados.socialName || undefined,
-      phone: dados.phone,
-      gender: Number(dados.gender),
-      birthday: String(dados.birthday),
-      state: dados.state,
-      city: dados.city,
-      lgpd: Boolean(dados.lgpd),
+      nickname: dados.nickname,
+      isAtLeast14: dados.isAtLeast14,
+      lgpd: dados.lgpd,
+      ...(modo?.tipo === "valido" && {
+        firstName: dados.firstName,
+        lastName: dados.lastName,
+        socialName: dados.socialName,
+        phone: dados.phone,
+      }),
     };
     try {
       if (modo?.tipo === "valido") {
@@ -166,6 +167,7 @@ function CadastroGoogle() {
               </p>
               <Step2
                 dataUser={{ email: pendente.email } as UserRegister}
+                pedeDadosDoColaborador={modo.tipo === "valido"}
                 valoresIniciais={pendente}
                 onRegister={concluir}
                 next={() => {}}

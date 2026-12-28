@@ -1,10 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FormLegend } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FormLegend } from "@/components/ui/field";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useEffect, useState, type ReactNode } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
+import { CamposDoColaborador } from "./CamposDoColaborador";
 import {
   mascaraDoTelefone,
   paraEnvio,
@@ -38,14 +37,7 @@ export function FormDadosDoColaborador({
   onChangesChange,
   children,
 }: Props) {
-  const {
-    control,
-    register,
-    handleSubmit,
-    watch,
-    reset,
-    formState: { errors, isSubmitting, isDirty },
-  } = useForm({
+  const form = useForm({
     resolver: yupResolver(schemaDosDados),
     defaultValues: {
       firstName: inicial?.firstName ?? "",
@@ -55,6 +47,11 @@ export function FormDadosDoColaborador({
       phone: mascaraDoTelefone(inicial?.phone ?? ""),
     },
   });
+  const {
+    handleSubmit,
+    reset,
+    formState: { isSubmitting, isDirty },
+  } = form;
 
   // Só durante o envio, não na validação: campo desabilitado não recebe o foco do erro.
   const [enviando, setEnviando] = useState(false);
@@ -65,79 +62,36 @@ export function FormDadosDoColaborador({
   }, [isDirty]);
 
   return (
-    <form
-      // a validação é a do schema, com o erro no campo
-      noValidate
-      onSubmit={handleSubmit(async (valores) => {
-        setEnviando(true);
-        try {
-          if ((await onSubmit(paraEnvio(valores, !!inicial))) === true)
-            reset(valores);
-        } finally {
-          setEnviando(false);
-        }
-      })}
-      className="flex w-full flex-col gap-4 text-left"
-    >
-      {/* display: contents mantém o espaçamento; o que fosse digitado durante o envio se perderia */}
-      <fieldset disabled={enviando} className="contents">
-        <FormLegend />
-        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-          <Field label="Nome" required error={errors.firstName?.message}>
-            <Input autoComplete="given-name" {...register("firstName")} />
-          </Field>
-          <Field label="Sobrenome" required error={errors.lastName?.message}>
-            <Input autoComplete="family-name" {...register("lastName")} />
-          </Field>
-        </div>
-        <Controller
-          name="useSocialName"
-          control={control}
-          render={({ field: { value, onChange, ref, onBlur } }) => (
-            <Checkbox
-              ref={ref}
-              label="Usar nome social"
-              checked={value}
-              onBlur={onBlur}
-              onCheckedChange={(marcado) => onChange(marcado === true)}
-            />
-          )}
-        />
-        {watch("useSocialName") && (
-          <Field label="Nome social" required error={errors.socialName?.message}>
-            <Input {...register("socialName")} />
-          </Field>
-        )}
-        <Controller
-          name="phone"
-          control={control}
-          render={({ field }) => (
-            <Field
-              label="Telefone"
-              required
-              hint="Com DDD."
-              error={errors.phone?.message}
-            >
-              <Input
-                {...field}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel-national"
-                onChange={(e) => field.onChange(mascaraDoTelefone(e.target.value))}
-              />
-            </Field>
-          )}
-        />
-      </fieldset>
-      {children}
-      <Button
-        type="submit"
-        loading={isSubmitting}
-        disabled={!!onChangesChange && !isDirty}
-        className="w-full"
+    <FormProvider {...form}>
+      <form
+        // a validação é a do schema, com o erro no campo
+        noValidate
+        onSubmit={handleSubmit(async (valores) => {
+          setEnviando(true);
+          try {
+            if ((await onSubmit(paraEnvio(valores, !!inicial))) === true)
+              reset(valores);
+          } finally {
+            setEnviando(false);
+          }
+        })}
+        className="flex w-full flex-col gap-4 text-left"
       >
-        {textoDoBotao}
-      </Button>
-    </form>
+        {/* display: contents mantém o espaçamento; o que fosse digitado durante o envio se perderia */}
+        <fieldset disabled={enviando} className="contents">
+          <FormLegend />
+          <CamposDoColaborador />
+        </fieldset>
+        {children}
+        <Button
+          type="submit"
+          loading={isSubmitting}
+          disabled={!!onChangesChange && !isDirty}
+          className="w-full"
+        >
+          {textoDoBotao}
+        </Button>
+      </form>
+    </FormProvider>
   );
 }

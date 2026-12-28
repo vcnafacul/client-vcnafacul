@@ -8,6 +8,7 @@ const foto = { buffer: btoa(SVG), contentType: "image/svg+xml" };
 
 const usuario = (colaborador: boolean, cadastroBloqueado = false, ativo = true) => ({
   id: "u1",
+  nickname: "Isa",
   firstName: "Isabela",
   lastName: "Moreira dos Santos",
   socialName: "",
@@ -60,6 +61,7 @@ const rotas = (colaborador: boolean, cadastroBloqueado = false, ativo = true): R
       corpo: { firstName: "Isabela", lastName: "Moreira", socialName: null, useSocialName: false, phone: "11955554444" },
     },
   },
+  { metodo: "PUT", caminho: /\/user$/, resposta: { atraso: 600, corpo: {} } },
   { caminho: /\/collaborator\/.+\/photo$/, resposta: { corpo: foto } },
 ];
 
@@ -71,7 +73,7 @@ export const vitrineMeuPerfil: Vitrine = {
     { slug: "colaborador", titulo: "Colaborador", rotas: rotas(true), render: () => <Account /> },
     {
       slug: "colaborador-matriculado",
-      titulo: "Colaborador com matrícula ativa (dados pessoais bloqueados)",
+      titulo: "Colaborador com matrícula ativa (o apelido continua editável)",
       rotas: rotas(true, true),
       render: () => <Account />,
     },
@@ -82,10 +84,10 @@ export const vitrineMeuPerfil: Vitrine = {
       render: () => <Account />,
     },
     { slug: "estudante", titulo: "Estudante", rotas: rotas(false), render: () => <Account /> },
-    // tickets/068 07: com matrícula ativa, o cadastro fica com o cursinho
+    // tickets/073 06: os dados da matrícula são do cursinho; o apelido, da pessoa
     {
       slug: "estudante-matriculado",
-      titulo: "Estudante matriculado (cadastro bloqueado)",
+      titulo: "Estudante matriculado (o apelido continua editável)",
       rotas: rotas(false, true),
       render: () => <Account />,
     },

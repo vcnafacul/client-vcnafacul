@@ -1,6 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
 /* eslint-disable react-hooks/exhaustive-deps */
-/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { AccountForm } from "@/components/organisms/accountForm";
 import { useModals } from "@/hooks/useModal";
@@ -29,7 +28,7 @@ import { removeImageProfileCollaborator } from "../../services/auth/removeImageP
 import { updateUser } from "../../services/auth/updateUser";
 import { getPhotoCollaborator } from "../../services/prepCourse/collaborator/get-photo";
 import { updateCollaboratorFrentes } from "../../services/auth/updateCollaboratorFrentes";
-import { AuthUpdate, Gender, useAuthStore } from "../../store/auth";
+import { useAuthStore } from "../../store/auth";
 import { CollaboratorFrentesDisplay } from "./components/CollaboratorFrentesDisplay";
 import { ModalEditFrentes } from "./components/ModalEditFrentes";
 import { Button } from "@/components/ui/button";
@@ -115,7 +114,6 @@ function Account() {
       onSuccess: async (fileName) => {
         // parte do estado atual: o nome pode ter sido salvo durante o envio
         setUserAccount((atual) => ({ ...atual!, collaboratorPhoto: fileName }));
-        updateAccount({ ...userAccount! });
         // Carregar a nova foto usando getPhotoCollaborator
         await loadCollaboratorPhoto(fileName);
       },
@@ -136,7 +134,6 @@ function Account() {
       removeImageProfileCollaborator(token)
         .then((res) => {
           if (res) {
-            updateAccount({ ...userAccount! });
             setUserAccount((atual) => ({ ...atual!, collaboratorPhoto: "" }));
             setImagePreview(null);
           } else {
@@ -152,65 +149,21 @@ function Account() {
     modals.deleteImage.close();
   };
 
-  const updateData = async (
-    authUpdate: AuthUpdate,
-    onSuccess?: () => void,
-    onError?: () => void
-  ) => {
+  const salvarApelido = async (nickname: string) => {
+    let salvou = false;
     await executeAsync({
-      action: () => updateUser(token, authUpdate),
-      loadingMessage: "Atualizando Informações Usuário ... ",
-      successMessage: "Atualização feita com sucesso",
+      action: () => updateUser(token, { nickname }),
+      loadingMessage: "Salvando apelido...",
+      successMessage: "Apelido salvo",
       errorMessage: (error: Error) => error.message,
       onSuccess: () => {
-        // o apelido derivado do nome antigo sai; o novo vem no próximo token (073/01)
-        updateAccount({ ...userAccount!, ...authUpdate, nickname: undefined });
-        setUserAccount((atual) => ({ ...atual!, ...authUpdate }));
-        onSuccess?.();
-      },
-      onError: () => {
-        onError?.();
+        salvou = true;
+        // o cabeçalho do site mostra o apelido da sessão; o token só muda no refresh
+        updateAccount({ email: userAccount!.email, nickname });
+        setUserAccount((atual) => ({ ...atual!, nickname }));
       },
     });
-  };
-
-  const update = async (data: any, onSuccess?: () => void, onError?: () => void) => {
-    const authUpdate: AuthUpdate = {
-      firstName: data.firstName,
-      lastName: data.lastName,
-      socialName: data.socialName,
-      birthday: data.birthday,
-      city: data.city,
-      state: data.state,
-      phone: data.phone,
-      gender: parseInt(data.gender) as Gender,
-      about: data.about,
-      useSocialName: data.useSocialName,
-    };
-
-    // Verificar se houve mudanças no formulário
-    const hasFormChanges =
-      authUpdate.firstName !== userAccount?.firstName ||
-      authUpdate.lastName !== userAccount?.lastName ||
-      authUpdate.socialName !== userAccount?.socialName ||
-      new Date(authUpdate.birthday).toISOString() !== userAccount?.birthday ||
-      authUpdate.city !== userAccount?.city ||
-      authUpdate.state !== userAccount?.state ||
-      authUpdate.phone !== userAccount?.phone ||
-      authUpdate.gender !== userAccount?.gender ||
-      authUpdate.about !== userAccount?.about ||
-      authUpdate.useSocialName !== userAccount?.useSocialName;
-
-    try {
-      // Atualizar dados do usuário (se houver mudanças) — a foto já salvou sozinha
-      if (hasFormChanges) {
-        await updateData(authUpdate, undefined, onError);
-      }
-
-      onSuccess?.();
-    } catch (error) {
-      onError?.();
-    }
+    return salvou;
   };
 
   const salvarDadosDoColaborador = async (dados: DadosDoColaborador) => {
@@ -309,12 +262,14 @@ function Account() {
     else proximos.set("secao", s);
     setParams(proximos, { replace: true });
   };
-  // Quem é colaborador aparece aqui com o nome que o cursinho vê.
-  const pessoa = dadosDoColaborador ?? userAccount;
-  const nome =
-    pessoa?.useSocialName && pessoa.socialName
-      ? pessoa.socialName
-      : pessoa?.firstName;
+  // Quem é colaborador aparece aqui com o nome que o cursinho vê; os outros, com o apelido.
+  const primeiroNome =
+    dadosDoColaborador?.useSocialName && dadosDoColaborador.socialName
+      ? dadosDoColaborador.socialName
+      : dadosDoColaborador?.firstName;
+  const nome = dadosDoColaborador
+    ? `${primeiroNome} ${dadosDoColaborador.lastName}`
+    : (userAccount?.nickname ?? "");
 
   /** Foto pequena, nome e função: sempre visíveis, em qualquer seção. */
   const identidade = (
@@ -327,14 +282,14 @@ function Account() {
         />
       ) : ehColaborador ? (
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted font-bold text-foreground sm:h-12 sm:w-12">
-          {nome?.charAt(0)}
+          {nome.charAt(0)}
         </span>
       ) : (
         <LogoIcon className="h-10 w-10 shrink-0 rounded-full border bg-white p-1 sm:h-12 sm:w-12" />
       )}
       <div className="min-w-0">
         <p className="truncate font-semibold text-foreground">
-          {nome} {pessoa?.lastName}
+          {nome}
         </p>
         {ehColaborador && userAccount?.collaboratorDescription && (
           <p className="truncate text-caption text-muted-foreground">
@@ -381,17 +336,21 @@ function Account() {
             painel(
               "dados",
               <>
-                {dadosDoColaborador && (
+                {(dadosDoColaborador || userAccount.cadastroBloqueado) && (
                   <p className="text-body text-muted-foreground">
-                    São os dados da sua conta. O nome e o telefone que o
-                    cursinho usa ficam em Colaborador.
+                    {dadosDoColaborador &&
+                      "O nome e o telefone que o cursinho usa ficam em Colaborador. "}
+                    {userAccount.cadastroBloqueado &&
+                      "Os dados da sua matrícula são mantidos pelo cursinho."}
                   </p>
                 )}
-                <AccountForm
-                  update={update}
-                  userAccount={userAccount}
-                  onChangesChange={setDadosSujos}
-                />
+                <div className="rounded-xl border border-border bg-white p-4">
+                  <AccountForm
+                    apelidoAtual={userAccount.nickname}
+                    onSubmit={salvarApelido}
+                    onChangesChange={setDadosSujos}
+                  />
+                </div>
               </>,
             )}
           {dadosDoColaborador &&
@@ -401,7 +360,7 @@ function Account() {
                 <p className="text-body text-muted-foreground">
                   É como o cursinho conhece você: o nome aparece para a equipe e
                   na página pública; o telefone, só para a gestão. Mudar aqui
-                  não muda seus Dados pessoais.
+                  não muda o apelido da sua conta.
                 </p>
                 <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-white p-4 sm:flex-row sm:gap-6">
                   {/* shrink-0: na linha, o flex espremia a foto num oval */}

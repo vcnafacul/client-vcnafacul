@@ -1,3 +1,4 @@
+import type { UserRegister } from "@/types/user/userRegister";
 import { convitesColaborador, googleAuth, googleCadastro } from "../urls";
 
 /**
@@ -30,17 +31,11 @@ export interface CadastroGooglePendente {
   convite?: string;
 }
 
-export interface DadosDoCadastroGoogle {
-  firstName: string;
-  lastName: string;
-  socialName?: string;
-  phone: string;
-  gender: number;
-  birthday: string;
-  state: string;
-  city: string;
-  lgpd: boolean;
-}
+/** O 2º passo: o cadastro sem o email (é o do Google) e sem senha. */
+export type DadosDoCadastroGoogle = Omit<
+  UserRegister,
+  "email" | "password" | "password_confirmation"
+>;
 
 /** Erro com o status, para a tela distinguir "venceu" (401) do resto. */
 export class ErroDoCadastroGoogle extends Error {

@@ -88,11 +88,7 @@ export async function cadastrarPeloConvite(
   const response = await fetchWrapper(`${convitesColaborador}/cadastrar`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...dados,
-      gender: parseInt(dados.gender as unknown as string),
-      token,
-    }),
+    body: JSON.stringify({ ...dados, token }),
   });
   if (response.status === 201) return await response.json();
   throw new Error(

@@ -2,7 +2,7 @@
 export type SecaoDoPerfil = "dados" | "colaborador" | "frentes" | "notificacoes";
 
 export const ROTULO_DA_SECAO: Record<SecaoDoPerfil, string> = {
-  dados: "Dados pessoais",
+  dados: "Conta",
   colaborador: "Colaborador",
   frentes: "Frentes de afinidade",
   notificacoes: "Notificações",

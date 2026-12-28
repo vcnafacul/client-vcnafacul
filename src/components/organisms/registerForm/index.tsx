@@ -28,6 +28,8 @@ interface Props extends RegisterFormProps {
    * dispensa a confirmação de email.
    */
   emailTravado?: string;
+  /** Pelo convite, o passo 2 pede também os dados do colaborador. */
+  pedeDadosDoColaborador?: boolean;
   /**
    * "Cadastrar com Google" no topo do passo 1 (`login-com-google`). ⚠️ No topo,
    * e não depois do formulário: o formulário ocupa a tela inteira, e embaixo
@@ -47,6 +49,7 @@ function RegisterForm({
   titleSuccess,
   onRegister,
   emailTravado,
+  pedeDadosDoColaborador,
   google,
   aoEntrar,
 }: Props) {
@@ -80,6 +83,7 @@ function RegisterForm({
             onRegister={onRegister}
             dataUser={dataUser}
             next={nextStep}
+            pedeDadosDoColaborador={pedeDadosDoColaborador}
             back={() => setStep(FormStep.STEP_EMAIL_PASSWORD)}
           />
         );

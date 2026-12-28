@@ -9,7 +9,8 @@ export async function updateUser(token: string, data: AuthUpdate): Promise<void>
         body: JSON.stringify(data)
     });
 
-    if(response.status !== 200){
+    // 304: já estava salvo (só um espaço a mais, ou salvo em outra aba)
+    if(response.status !== 200 && response.status !== 304){
         // 403 com matrícula ativa (tickets/068 07): mostra o motivo que a api manda
         const corpo = await response.json().catch(() => null);
         throw new Error(
