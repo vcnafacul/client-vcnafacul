@@ -16,7 +16,11 @@ vi.mock("./setps/step1", () => ({
     </button>
   ),
 }));
-vi.mock("./setps/step2", () => ({ default: () => <div data-step2 /> }));
+vi.mock("./setps/step2", () => ({
+  default: ({ pedeDadosDoColaborador }: { pedeDadosDoColaborador?: boolean }) => (
+    <div data-step2 data-colaborador={String(!!pedeDadosDoColaborador)} />
+  ),
+}));
 
 const montar = (google?: { voltar?: string; convite?: string }) =>
   render(
@@ -54,6 +58,23 @@ describe("RegisterForm — Cadastrar com Google", () => {
     fireEvent.click(screen.getByText("continuar"));
     expect(container.querySelector("[data-step2]")).toBeTruthy();
     expect(container.querySelector("[data-google]")).toBeNull();
+  });
+});
+
+describe("RegisterForm — convite (073/06)", () => {
+  it.each([true, undefined])("⚠️ repassa ao passo 2 se pede os dados do colaborador: %s", (pede) => {
+    const { container } = render(
+      <RegisterForm
+        title="Cadastre-se"
+        titleSuccess="ok"
+        onRegister={vi.fn()}
+        pedeDadosDoColaborador={pede}
+      />,
+    );
+    fireEvent.click(screen.getByText("continuar"));
+    expect(
+      container.querySelector("[data-step2]")!.getAttribute("data-colaborador"),
+    ).toBe(String(!!pede));
   });
 });
 

@@ -189,6 +189,7 @@ describe("Meu perfil — menu lateral", () => {
   it.each([
     ["vazio", "   ", "Informe seu apelido."],
     ["de 1 letra", "A", "Use pelo menos 2 caracteres."],
+    ["de 1 emoji", "👍", "Use pelo menos 2 caracteres."],
     ["com mais de 30", "a".repeat(31), "Use até 30 caracteres."],
   ])("apelido %s: erro no campo, sem salvar", async (_, valor, erro) => {
     await abrirConta();

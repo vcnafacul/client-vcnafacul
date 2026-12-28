@@ -19,6 +19,11 @@ describe("services/auth/updateUser", () => {
     await expect(updateUser("tok", {} as AuthUpdate)).rejects.toThrow(motivo);
   });
 
+  it("304 (nada mudou, ex.: só um espaço a mais) não é erro", async () => {
+    fetchWrapper.mockResolvedValue(resposta(304, null));
+    await expect(updateUser("tok", { nickname: "Ana" })).resolves.toBeUndefined();
+  });
+
   it("outros erros seguem com a mensagem genérica", async () => {
     fetchWrapper.mockResolvedValue(resposta(500, { message: "stack interna" }));
     await expect(updateUser("tok", {} as AuthUpdate)).rejects.toThrow(
