@@ -57,6 +57,7 @@ vi.mock("@/components/organisms/registerForm/setps/step2", () => ({
               password: "nao-vai",
               firstName: "Ana Maria",
               lastName: "Souza",
+              socialName: "Nina",
               phone: "11988880000",
               nickname: "Aninha",
               isAtLeast14: true,
@@ -174,7 +175,11 @@ describe("CadastroGoogle — com convite (login-com-google 05)", () => {
     await waitFor(() =>
       expect(screen.getByTestId("onde").textContent).toBe("/dashboard"),
     );
-    expect(step2.mock.lastCall![0].pedeDadosDoColaborador).toBe(true);
+    // o nome que o Google deu sugere o do colaborador
+    expect(step2.mock.lastCall![0]).toMatchObject({
+      pedeDadosDoColaborador: true,
+      valoresIniciais: { firstName: "Ana", lastName: "Silva" },
+    });
     expect(screen.queryByText("cadastrar")).toBeNull();
     expect(concluirCadastroGooglePeloConvite).toHaveBeenCalledWith({
       nickname: "Aninha",
@@ -182,6 +187,7 @@ describe("CadastroGoogle — com convite (login-com-google 05)", () => {
       lgpd: true,
       firstName: "Ana Maria",
       lastName: "Souza",
+      socialName: "Nina",
       phone: "11988880000",
     });
     expect(concluirCadastroGoogle).not.toHaveBeenCalled();
