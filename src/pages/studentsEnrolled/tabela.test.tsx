@@ -163,6 +163,19 @@ describe("StudentsEnrolled — tabela (desktop)", () => {
     expect(getStudentsEnrolled.mock.calls.length).toBe(chamadas);
   });
 
+  it.each([
+    ["gerenciarEstudantes", ["Email", "Telefone"], ["CPF"]],
+    ["gerenciarProcessoSeletivo", ["CPF"], ["Email", "Telefone"]],
+  ])("com %s o filtro só oferece o que a pessoa vê completo", async (permissao, tem, naoTem) => {
+    auth.permissao = { [permissao]: true };
+    render(<StudentsEnrolled />);
+    await screen.findByText("Estudante 1");
+    fireEvent.click(screen.getByRole("combobox", { name: "Coluna do filtro" }));
+    const nomes = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(nomes).toEqual(expect.arrayContaining(tem));
+    naoTem.forEach((nome) => expect(nomes).not.toContain(nome));
+  });
+
   it("filtro por coluna manda field, value e operator", async () => {
     render(<StudentsEnrolled />);
     await screen.findByText("Estudante 1");

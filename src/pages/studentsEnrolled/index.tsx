@@ -996,7 +996,13 @@ export function StudentsEnrolled() {
             state={carregando ? "loading" : "ready"}
             density="compact"
             className="min-w-[2100px] rounded-none border-0"
-            toolbar={<FiltroPorColuna onChange={handleFilterChange} />}
+            toolbar={
+              <FiltroPorColuna
+                podeVerContato={!!permissao[Roles.gerenciarEstudantes]}
+                podeVerCpf={!!permissao[Roles.gerenciarProcessoSeletivo]}
+                onChange={handleFilterChange}
+              />
+            }
             empty={{
               title: "Nenhum estudante encontrado para os filtros selecionados",
             }}
