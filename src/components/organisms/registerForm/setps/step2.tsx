@@ -170,7 +170,7 @@ function Step2({
         >
           <Input autoComplete="nickname" {...register("nickname")} />
         </Field>
-        {pedeDadosDoColaborador ? (
+        {pedeDadosDoColaborador && (
           <>
             <p className="text-body text-muted-foreground">
               Estes dados são para o cursinho: o nome aparece para a equipe, e o
@@ -178,11 +178,6 @@ function Step2({
             </p>
             <CamposDoColaborador />
           </>
-        ) : (
-          <p className="text-body text-muted-foreground">
-            Nome, telefone e endereço são pedidos só na inscrição em um
-            cursinho.
-          </p>
         )}
         <div className="flex flex-col gap-2">
           {caixa("isAtLeast14", "Tenho 14 anos ou mais")}
