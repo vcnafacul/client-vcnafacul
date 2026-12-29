@@ -9,6 +9,8 @@ import type { FiltroDeEstudantes } from "@/types/partnerPrepCourse/StudentsEnrol
  * O filtro por coluna que a grade tinha no menu do cabeçalho (a api filtra por
  * estes campos e responde 400 nos demais). Texto filtra por "contém"; o
  * nascimento aceita "é", "depois de" e "antes de".
+ *
+ * E-mail, telefone e CPF só aparecem para quem os vê completos.
  */
 const COLUNAS = [
   { value: "cod_enrolled", label: "Nº de matrícula" },
@@ -26,14 +28,23 @@ const OPERADORES_DE_DATA = [
 ];
 
 interface Props {
+  /** Vê e-mail e telefone completos (gerenciarEstudantes). */
+  podeVerContato: boolean;
+  /** Vê o CPF completo (gerenciarProcessoSeletivo). */
+  podeVerCpf: boolean;
   onChange: (filtro: FiltroDeEstudantes | undefined) => void;
 }
 
-export function FiltroPorColuna({ onChange }: Props) {
+export function FiltroPorColuna({ podeVerContato, podeVerCpf, onChange }: Props) {
   const [campo, setCampo] = useState("cod_enrolled");
   const [operador, setOperador] = useState("is");
   const [valor, setValor] = useState("");
   const ehData = campo === "birthday";
+  const colunas = COLUNAS.filter(({ value }) => {
+    if (value === "email" || value === "whatsapp") return podeVerContato;
+    if (value === "cpf") return podeVerCpf;
+    return true;
+  });
 
   const emitir = (c: string, o: string, v: string) =>
     onChange(
@@ -48,7 +59,7 @@ export function FiltroPorColuna({ onChange }: Props) {
       <OptionsSelect
         aria-label="Coluna do filtro"
         className="w-44"
-        options={COLUNAS}
+        options={colunas}
         value={campo}
         onValueChange={(novo) => {
           setCampo(novo);

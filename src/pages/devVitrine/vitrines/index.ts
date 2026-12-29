@@ -38,6 +38,7 @@ import { vitrineCriarCursinho } from "./criarCursinho";
 import { vitrineDetalheDoCursinho } from "./detalheDoCursinho";
 import { vitrineLeiturasDoUsuario } from "./leiturasDoUsuario";
 import { vitrineDetalheDoColaborador } from "./detalheDoColaborador";
+import { vitrineFiltroDosMatriculados } from "./filtroDosMatriculados";
 
 /** Para pôr um componente na vitrine: criar o arquivo nesta pasta e listar aqui. */
 export const vitrines: Vitrine[] = [
@@ -78,4 +79,5 @@ export const vitrines: Vitrine[] = [
   vitrineDetalheDoCursinho,
   vitrineDetalheDoColaborador,
   vitrineLeiturasDoUsuario,
+  vitrineFiltroDosMatriculados,
 ];
