@@ -16,6 +16,8 @@ const infra = vi.hoisted(() => ({
 
 vi.mock("firebase/messaging", () => fcm);
 vi.mock("./api", () => api);
+const calarSessaoEncerrada = vi.hoisted(() => vi.fn());
+vi.mock("@/utils/fetchWrapper", () => ({ calarSessaoEncerrada }));
 vi.mock("@/services/firebase/client", () => ({
   getFirebaseMessaging: () => Promise.resolve(infra.messaging),
 }));
@@ -143,6 +145,20 @@ describe("getPushStatus", () => {
 });
 
 describe("enablePush", () => {
+  it("⚠️ o registro falhou: a sessão encerrada é calada, e o próximo registro não fica preso (093)", async () => {
+    navegador({ permissao: "granted" });
+    const erro = new Error("Falha ao renovar token");
+    api.registrarAparelho.mockRejectedValueOnce(erro);
+    calarSessaoEncerrada.mockReturnValueOnce(new Promise(() => {}));
+    const terminou = vi.fn();
+    enablePush("jwt").then(terminou, terminou);
+    await vi.waitFor(() => expect(calarSessaoEncerrada).toHaveBeenCalledWith(erro));
+    expect(terminou).not.toHaveBeenCalled();
+
+    expect(await enablePush("jwt-novo")).toBe("active");
+    expect(api.registrarAparelho).toHaveBeenLastCalledWith(expect.anything(), "jwt-novo");
+  });
+
   it("⚠️ negado → não chama getToken nem a api", async () => {
     navegador({ pedido: "denied" });
     expect(await enablePush("jwt")).toBe("denied");

@@ -33,6 +33,14 @@ async function sessaoCaiu(erro: unknown) {
   }
 }
 
+/** Os erros de uma renovação que falhou: a sessão acabou, não a requisição. */
+const errosDeSessao = new WeakSet<object>();
+
+/** `Bearer ` sem token: o store já foi limpo (sessão caiu) ou nunca houve login. */
+function semToken(authorization: string): boolean {
+  return !authorization.replace(/^Bearer/, "").trim();
+}
+
 /** Retorna true se o erro é um AbortError (request cancelado intencionalmente). */
 function isAbortError(err: unknown): boolean {
   return err instanceof DOMException && err.name === "AbortError";
@@ -133,20 +141,22 @@ const processQueue = (error: Error | null, token: string | null = null) => {
  * Executa o refresh e atualiza o store com as permissões atualizadas do JWT
  */
 async function doRefreshAndUpdateStore(): Promise<string> {
-  const refreshResponse = await refreshToken();
+  const refreshResponse = await refreshToken().catch((erro) => {
+    if (erro instanceof Object) errosDeSessao.add(erro);
+    throw erro;
+  });
   const store = useAuthStore.getState();
   store.doAuth(decoderUser(refreshResponse.access_token));
   return refreshResponse.access_token;
 }
 
 /**
- * Wrapper para fetch com renovação automática de token
- * Envia cookies automaticamente (refresh token via httpOnly cookie)
- * @param url - URL da requisição
- * @param options - Opções do fetch
- * @returns Promise com Response
+ * Faz a requisição, renovando o token vencido ou recusado antes de desistir.
+ *
+ * Direto, só para quem precisa saber que a sessão acabou: um registro guardado
+ * fora da tela (o do push) ficaria preso à espera (ver `fetchWrapper`).
  */
-const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
+export const requisitar = async (url: string, options?: any): Promise<Response> => {
   // Evita renovar em endpoints de autenticação
   const isAuthEndpoint =
     url.includes("/login") ||
@@ -255,6 +265,52 @@ const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
   }
 
   return response;
+};
+
+const semFim = () => new Promise<never>(() => {});
+
+/**
+ * A sessão acabou e a pessoa está indo para o login (ou já chegou): espera sem
+ * fim, em vez de falhar. Qualquer outro erro, ou quem saiu para uma página
+ * pública no meio da renovação, segue com o erro.
+ */
+export async function calarSessaoEncerrada(erro: unknown): Promise<never> {
+  const { pathname } = window.location;
+  const vaiParaOLogin = ehTelaComLogin(pathname) || pathname === LOGIN_PATH;
+  if (vaiParaOLogin && erro instanceof Object && errosDeSessao.has(erro)) return semFim();
+  throw erro;
+}
+
+/**
+ * Wrapper para fetch com renovação automática de token
+ * Envia cookies automaticamente (refresh token via httpOnly cookie)
+ *
+ * ⚠️ Numa tela com login, se a sessão acabou, a promessa **não termina**
+ * (tickets/093): a pessoa já está indo para o login, que diz o motivo, e a tela
+ * que pediu mostraria a falha da renovação como se fosse um erro dela.
+ * @param url - URL da requisição
+ * @param options - Opções do fetch
+ * @returns Promise com Response
+ */
+const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
+  // Lido antes: quando a renovação falha, a pessoa já pode estar no login
+  const telaComLogin = ehTelaComLogin(window.location.pathname);
+
+  const authorization = options?.headers?.Authorization;
+  if (typeof authorization === "string" && semToken(authorization)) {
+    if (telaComLogin) return semFim();
+    // Página pública sem login: vai como anônima, em vez de quebrar ao ler o token
+    const headers = { ...options.headers };
+    delete headers.Authorization;
+    return requisitar(url, { ...options, headers });
+  }
+
+  try {
+    return await requisitar(url, options);
+  } catch (erro) {
+    if (telaComLogin) return calarSessaoEncerrada(erro);
+    throw erro;
+  }
 };
 
 export default fetchWrapper;
