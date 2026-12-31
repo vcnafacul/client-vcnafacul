@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import fetchWrapper from "./fetchWrapper";
+import fetchWrapper, { requisitar } from "./fetchWrapper";
 
 const refreshToken = vi.hoisted(() => vi.fn());
 vi.mock("../services/auth/refresh", () => ({ refreshToken }));
@@ -12,6 +12,14 @@ const doAuth = vi.hoisted(() => vi.fn());
 vi.mock("../store/auth", () => ({
   useAuthStore: { getState: () => ({ logout, doAuth, data: {} }) },
 }));
+
+/** Numa tela com login a promessa não termina (tickets/093): nem resolve nem falha. */
+async function naoTermina(promessa: Promise<unknown>) {
+  const terminou = vi.fn();
+  promessa.then(terminou, terminou);
+  await new Promise((r) => setTimeout(r, 20));
+  expect(terminou).not.toHaveBeenCalled();
+}
 
 /** Token que não expira (exp em 2100), para não cair na renovação prévia. */
 const TOKEN = `x.${btoa(JSON.stringify({ exp: 4102444800 }))}.y`;
@@ -44,12 +52,12 @@ describe("fetchWrapper — 401", () => {
   });
 
   it("com token, renovação falhou → desloga e vai para o login com volta à tela (070-06)", async () => {
-    await expect(
+    await naoTermina(
       fetchWrapper("https://api/user/me", {
         method: "GET",
         headers: { Authorization: `Bearer ${TOKEN}` },
       }),
-    ).rejects.toThrow("Falha ao renovar token");
+    );
 
     expect(refreshToken).toHaveBeenCalledTimes(1);
     expect(logout).toHaveBeenCalledTimes(1);
@@ -95,12 +103,12 @@ describe("fetchWrapper — 401", () => {
 
   it("token já vencido antes da requisição e a renovação falha: nem chama a api, vai para o login", async () => {
     const VENCIDO = `x.${btoa(JSON.stringify({ exp: 1000000000 }))}.y`;
-    await expect(
+    await naoTermina(
       fetchWrapper("https://api/user/me", {
         method: "GET",
         headers: { Authorization: `Bearer ${VENCIDO}` },
       }),
-    ).rejects.toThrow("Falha ao renovar token");
+    );
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(encerrarSessaoQueNaoRenovou).toHaveBeenCalledTimes(1);
@@ -126,13 +134,67 @@ describe("fetchWrapper — 401", () => {
 
   it("⚠️ encerrar a sessão no servidor falhar não impede deslogar e ir para o login", async () => {
     encerrarSessaoQueNaoRenovou.mockRejectedValue(new SyntaxError("Unexpected token <"));
-    await expect(
+    await naoTermina(
       fetchWrapper("https://api/user/me", {
         method: "GET",
         headers: { Authorization: `Bearer ${TOKEN}` },
       }),
-    ).rejects.toThrow();
+    );
     expect(logout).toHaveBeenCalledTimes(1);
     expect(location.href).toBe("/login?voltar=%2Fdashboard%2Fturmas%3Fp%3D2&aviso=sessao");
+  });
+
+  it("⚠️ as que esperavam a mesma renovação também não viram erro na tela (093)", async () => {
+    const pedir = () =>
+      fetchWrapper("https://api/materia", {
+        headers: { Authorization: `Bearer ${TOKEN}` },
+      });
+    await naoTermina(Promise.race([pedir(), pedir(), pedir()]));
+    expect(refreshToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("⚠️ a pessoa já foi para o login quando a renovação falha: o erro também não aparece (093)", async () => {
+    logout.mockImplementation(() => (location.pathname = "/login"));
+    await naoTermina(
+      fetchWrapper("https://api/materia", { headers: { Authorization: `Bearer ${TOKEN}` } }),
+    );
+  });
+
+  it("⚠️ token vazio (o store já foi limpo) numa tela com login: não chama a api nem quebra (093)", async () => {
+    await naoTermina(
+      fetchWrapper("https://api/materia", { headers: { Authorization: "Bearer " } }),
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(refreshToken).not.toHaveBeenCalled();
+  });
+
+  it("token vazio numa página pública: vai como anônima, sem renovar (093)", async () => {
+    location.pathname = "/";
+    const res = await fetchWrapper("https://api/news", {
+      headers: { "X-Outro": "1", Authorization: "Bearer " },
+    });
+    expect(res.status).toBe(401);
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({ "X-Outro": "1" });
+    expect(refreshToken).not.toHaveBeenCalled();
+  });
+
+  it("⚠️ erro que não é de sessão continua chegando à tela (093)", async () => {
+    fetchMock.mockReset().mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(
+      fetchWrapper("https://api/materia", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${TOKEN}` },
+      }),
+    ).rejects.toThrow("Failed to fetch");
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it("⚠️ `requisitar` (o registro do push) termina com o erro mesmo numa tela com login (093)", async () => {
+    await expect(
+      requisitar("https://api/push/devices", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${TOKEN}` },
+      }),
+    ).rejects.toThrow("Falha ao renovar token");
   });
 });

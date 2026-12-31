@@ -1,4 +1,4 @@
-import fetchWrapper from "@/utils/fetchWrapper";
+import fetchWrapper, { requisitar } from "@/utils/fetchWrapper";
 import { pushDevices, pushDevicesMe, pushTest } from "../urls";
 
 export type PlataformaDoAparelho = "android" | "ios" | "desktop" | "other";
@@ -22,7 +22,9 @@ export async function registrarAparelho(
   dados: DadosDoAparelho,
   token: string,
 ): Promise<void> {
-  const res = await fetchWrapper(pushDevices, {
+  // ⚠️ `requisitar`: o registro em andamento é compartilhado (`push.ts`) e tem de
+  // terminar mesmo se a sessão acabar, senão o próximo login não registra.
+  const res = await requisitar(pushDevices, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

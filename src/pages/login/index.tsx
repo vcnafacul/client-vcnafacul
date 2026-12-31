@@ -39,9 +39,11 @@ function Login() {
   const aviso = avisoDoLogin(search);
 
   useEffect(() => {
-    if (aviso && !token) {
-      toast.info(AVISOS_DO_LOGIN[aviso], { toastId: `login-${aviso}` });
-    }
+    if (!aviso || token) return;
+    const toastId = `login-${aviso}`;
+    // A sessão caiu: o que a tela anterior deixou aberto (um "Salvando…") sai
+    if (aviso === "sessao" && !toast.isActive(toastId)) toast.dismiss();
+    toast.info(AVISOS_DO_LOGIN[aviso], { toastId });
   }, [aviso, token]);
 
   useEffect(() => {
