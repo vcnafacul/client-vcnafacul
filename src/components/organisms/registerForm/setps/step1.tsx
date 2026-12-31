@@ -36,7 +36,7 @@ function Step1({ updateData, dataUser, emailTravado }: Step1Props) {
       email: yup
         .string()
         .email()
-        .required("Por favor, preencha um email valido"),
+        .required("Por favor, preencha um email válido"),
       password: yup
         .string()
         .required("Senha obrigatória")
