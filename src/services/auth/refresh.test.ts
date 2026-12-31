@@ -32,3 +32,54 @@ describe("refreshToken — status no erro", () => {
     expect(servidorRecusouASessao(await falha())).toBe(false);
   });
 });
+
+/** tickets/094: o refresh token vale uma vez só. */
+describe("refreshToken — uma por vez", () => {
+  const fetchMock = vi.fn();
+  /** Cada chamada responde quando o teste manda. */
+  let responder: ((r: Response) => void)[];
+  const ok = (access_token: string) => new Response(JSON.stringify({ access_token }));
+
+  beforeEach(() => {
+    responder = [];
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset().mockImplementation(() => new Promise((r) => responder.push(r)));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("⚠️ pedidas ao mesmo tempo: uma chamada, a mesma resposta para todos", async () => {
+    const todas = Promise.all([refreshToken(), refreshToken()]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    responder[0](ok("a"));
+    expect((await todas).map((r) => r.access_token)).toEqual(["a", "a"]);
+  });
+
+  it("⚠️ a falha vai para todos, e a próxima renova de novo", async () => {
+    const todas = Promise.allSettled([refreshToken(), refreshToken()]);
+    responder[0](new Response(null, { status: 503 }));
+    expect((await todas).map((r) => r.status)).toEqual(["rejected", "rejected"]);
+
+    const outra = refreshToken();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    responder[1](ok("b"));
+    expect((await outra).access_token).toBe("b");
+  });
+
+  it.each([
+    ["deu certo", () => ok("velho")],
+    ["falhou", () => new Response(null, { status: 503 })],
+  ])("⚠️ `nova` espera a que está em andamento (%s) e faz a sua: traz as permissões de agora", async (_, primeira) => {
+    const andamento = refreshToken().catch(() => null);
+    const nova = refreshToken({ nova: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    responder[0](primeira());
+    await andamento;
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    // Quem chega agora usa a nova
+    const terceira = refreshToken();
+    responder[1](ok("novo"));
+    expect((await nova).access_token).toBe("novo");
+    expect((await terceira).access_token).toBe("novo");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

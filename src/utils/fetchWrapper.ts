@@ -170,11 +170,19 @@ export const requisitar = async (url: string, options?: any): Promise<Response> 
     credentials: "include" as RequestCredentials,
   };
 
+  // Quem ainda tem o token velho usa o que já foi renovado (tickets/094)
+  if (!isAuthEndpoint && fetchOptions.headers?.Authorization) {
+    const atual = useAuthStore.getState().data?.token;
+    if (tokenIsExpired(fetchOptions.headers.Authorization) && !tokenIsExpired(atual)) {
+      fetchOptions.headers = { ...fetchOptions.headers, Authorization: `Bearer ${atual}` };
+    }
+  }
+
   // Verifica se token está expirado antes da requisição
   if (
     !isAuthEndpoint &&
-    options?.headers?.Authorization &&
-    tokenIsExpired(options?.headers?.Authorization)
+    fetchOptions.headers?.Authorization &&
+    tokenIsExpired(fetchOptions.headers.Authorization)
   ) {
     if (isRefreshing) {
       return new Promise((resolve, reject) => {
