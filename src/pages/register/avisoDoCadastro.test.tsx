@@ -132,6 +132,24 @@ describe("um aviso só ao concluir o cadastro (tickets/092)", () => {
     expect(screen.getByRole("textbox", { name: /Apelido/ })).toHaveValue("Aninha");
   });
 
+  it("⚠️ o erro não some sozinho, dá para fechar, e sai ao tentar de novo", async () => {
+    api.registerUser.mockRejectedValueOnce(new Error("Não deu certo"));
+    montar("/cadastro");
+    await passo1();
+    await passo2();
+    await soUmAviso("Não deu certo");
+    const aviso = screen.getByRole("alert").closest(".Toastify__toast")!;
+    expect(aviso.querySelector(".Toastify__close-button")).toBeTruthy();
+    // Sem prazo, a barra de tempo não anda.
+    expect(aviso.querySelector(".Toastify__progress-bar--animated")).toBeNull();
+
+    fireEvent.click(screen.getByText("Cadastrar"));
+    await waitFor(() => expect(api.registerUser).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(avisos()).toEqual(["Conta criada! Falta confirmar o seu email."]),
+    );
+  });
+
   it("pelo convite: a conta já entra, sem falar em confirmar o email", async () => {
     const { container } = montar("/cadastro?convite=abc");
     await passo1({ comEmail: false });

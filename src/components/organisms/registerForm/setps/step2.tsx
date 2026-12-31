@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FormLegend } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useToastAsync } from "@/hooks/useToastAsync";
+import { toast } from "@/lib/toast";
 import { APELIDO_MAX, apelido } from "@/utils/apelido";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { XCircle } from "lucide-react";
@@ -98,6 +99,8 @@ function Step2({
 
   const enviar = async (valores: Valores) => {
     const { nickname, isAtLeast14, lgpd } = valores;
+    // O erro da tentativa anterior fica na tela: sai antes de uma nova.
+    toast.dismiss();
     await executeAsync({
       action: () =>
         onRegister({
@@ -110,6 +113,7 @@ function Step2({
       loadingMessage: "Cadastrando ... ",
       successMessage: mensagemDeSucesso,
       errorMessage: (error: Error) => error.message,
+      errorStaysOpen: true,
       onSuccess: () => next(),
     });
   };
