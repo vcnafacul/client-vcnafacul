@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Toaster } from "@/components/ui/toast";
@@ -24,34 +24,36 @@ const ID = "a".repeat(24);
 const location = { href: "", pathname: "", search: "" };
 const chamadas = vi.fn();
 
-const montar = () => {
-  const router = createMemoryRouter(
-    [
-      { path: "/dashboard", element: <ProtectedRoute>painel</ProtectedRoute> },
-      {
-        path: "/dashboard/estudo/:nomeMateria",
-        element: (
-          <ProtectedRoute>
-            <Materia />
-          </ProtectedRoute>
-        ),
-      },
-      { path: "/login", element: <Login /> },
-    ],
-    { initialEntries: ["/dashboard"] },
-  );
-  // O fetchWrapper lê o endereço do navegador
-  const copiar = () => Object.assign(location, router.state.location);
-  copiar();
-  router.subscribe(copiar);
+let navegar: ReturnType<typeof useNavigate>;
+
+/** O fetchWrapper lê o endereço do navegador: copia o do roteador para lá. */
+function Endereco() {
+  navegar = useNavigate();
+  Object.assign(location, useLocation());
+  return null;
+}
+
+// ⚠️ MemoryRouter, não createMemoryRouter: este cria um Request a cada navegação,
+// e o Node 24 (CI) recusa o AbortSignal do jsdom
+const montar = () =>
   render(
-    <>
+    <MemoryRouter initialEntries={["/dashboard"]}>
       <Toaster />
-      <RouterProvider router={router} />
-    </>,
+      <Endereco />
+      <Routes>
+        <Route path="/dashboard" element={<ProtectedRoute>painel</ProtectedRoute>} />
+        <Route
+          path="/dashboard/estudo/:nomeMateria"
+          element={
+            <ProtectedRoute>
+              <Materia />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/login" element={<Login />} />
+      </Routes>
+    </MemoryRouter>,
   );
-  return router;
-};
 
 beforeEach(() => {
   chamadas.mockReset();
@@ -70,16 +72,18 @@ afterEach(() => {
 it("⚠️ login expirado ao abrir uma matéria: só o aviso de sessão expirada", async () => {
   const { data } = useAuthStore.getState();
   useAuthStore.setState({ data: { ...data, token: token(900) } });
-  const router = montar();
+  montar();
   // Um aviso que a tela anterior deixou aberto
   act(() => void toast.loading("Salvando…"));
   // ... e mais do que cabe na tela: o resto espera na fila
   act(() => [1, 2, 3, 4].forEach((n) => toast.error(`Erro antigo ${n}`)));
+  // Os avisos a mais podem cair na fila que o login limpa: confere que nem são pedidos
+  const erros = vi.spyOn(toast, "error");
 
   vi.spyOn(Date, "now").mockReturnValue(Date.now() + 20 * 60 * 1000);
-  await act(() => router.navigate(`/dashboard/estudo/${ID}`));
+  await act(async () => navegar(`/dashboard/estudo/${ID}`));
 
-  await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+  await waitFor(() => expect(location.pathname).toBe("/login"));
   // Dá tempo de os avisos a mais aparecerem, se houver
   await act(() => new Promise((r) => setTimeout(r, 300)));
   // O jsdom não anima: a vaga na tela só abre quando a animação de saída termina
@@ -89,6 +93,7 @@ it("⚠️ login expirado ao abrir uma matéria: só o aviso de sessão expirada
   await waitFor(() =>
     expect(avisos()).toEqual(["Sua sessão expirou. Entre de novo para continuar."]),
   );
-  expect(router.state.location.search).toContain("aviso=sessao");
+  expect(location.search).toContain("aviso=sessao");
   expect(chamadas).toHaveBeenCalled();
+  expect(erros).not.toHaveBeenCalled();
 });
