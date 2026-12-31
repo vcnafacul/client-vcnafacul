@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { toast } from "react-toastify";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** 2026-10-19 — Meu perfil com menu lateral e seções. */
 const m = vi.hoisted(() => ({
   me: vi.fn(),
   upload: vi.fn(),
+  remover: vi.fn(),
   salvar: vi.fn(),
   apelido: vi.fn(),
   sessao: vi.fn(),
@@ -21,6 +23,9 @@ vi.mock("@/services/prepCourse/collaborator/update-my-data", () => ({
 }));
 vi.mock("../../services/auth/changeImageProfileCollaborator", () => ({
   changeImageProfileCollaborator: m.upload,
+}));
+vi.mock("../../services/auth/removeImageProfileCollaborator", () => ({
+  removeImageProfileCollaborator: m.remover,
 }));
 vi.mock("../../services/prepCourse/collaborator/get-photo", () => ({
   getPhotoCollaborator: vi.fn().mockResolvedValue(new Blob(["x"], { type: "image/png" })),
@@ -146,6 +151,30 @@ describe("Meu perfil — menu lateral", () => {
     fireEvent.change(input, { target: { files: [arquivo] } });
     await waitFor(() => expect(m.upload).toHaveBeenCalledTimes(1));
     expect(m.upload.mock.calls[0][0]).toBeInstanceOf(FormData);
+  });
+
+  const removerFoto = async () => {
+    m.me.mockResolvedValue(usuario(true));
+    montar("/meu-perfil?secao=colaborador");
+    fireEvent.click(await screen.findByRole("button", { name: "Remover imagem" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir imagem" }));
+    await waitFor(() => expect(m.remover).toHaveBeenCalledWith("tk"));
+  };
+
+  it("⚠️ remover a própria foto: confirma e a foto sai (096)", async () => {
+    m.remover.mockResolvedValue(true);
+    await removerFoto();
+    await waitFor(() => expect(screen.queryByAltText("Foto de perfil")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Remover imagem" })).toBeNull();
+  });
+
+  it("falhou ao remover a foto: avisa, e a foto continua (096)", async () => {
+    const erro = vi.spyOn(toast, "error").mockReturnValue("id");
+    m.remover.mockRejectedValue(new Error("Não foi possível remover sua foto."));
+    await removerFoto();
+    await waitFor(() => expect(erro.mock.calls[0]?.[0]).toBe("Não foi possível remover sua foto."));
+    expect(screen.getByAltText("Foto de perfil")).toBeInTheDocument();
+    erro.mockRestore();
   });
 
   const naConta = () => within(document.getElementById("secao-dados")!);
