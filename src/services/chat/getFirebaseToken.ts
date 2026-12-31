@@ -1,9 +1,9 @@
 import { firebaseToken } from "../urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export async function getFirebaseToken(jwt: string): Promise<string> {
-  const res = await fetch(firebaseToken, {
+  const res = await fetchWrapper(firebaseToken, {
     method: "POST",
-    credentials: "include",
     headers: { Authorization: `Bearer ${jwt}` },
   });
   if (!res.ok) throw new Error("Falha ao obter token Firebase");

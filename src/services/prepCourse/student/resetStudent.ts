@@ -1,7 +1,9 @@
 import { studentCourse } from "@/services/urls";
+import fetchWrapper from "@/utils/fetchWrapper";
+import { garantirSucesso } from "./garantirSucesso";
 
 export async function resetStudent(studentId: string, token: string) {
-  const response = await fetch(`${studentCourse}/reset-student`, {
+  const response = await fetchWrapper(`${studentCourse}/reset-student`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -9,11 +11,5 @@ export async function resetStudent(studentId: string, token: string) {
     },
     body: JSON.stringify({ studentId }),
   });
-  if (response.status === 500) {
-    throw new Error(`Ops, ocorreu um problema na requisição. Tente novamente!`);
-  }
-  if ([400, 404].includes(response.status)) {
-    const res = await response.json();
-    throw new Error(res.message);
-  }
+  await garantirSucesso(response, "resetar o estudante");
 }

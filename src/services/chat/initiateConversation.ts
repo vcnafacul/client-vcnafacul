@@ -1,13 +1,13 @@
 import { chatConversationsInitiate } from "../urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export async function initiateConversation(
   jwt: string,
   targetUserId: string,
   content: string,
 ): Promise<{ conversationId: string; messageId: string }> {
-  const res = await fetch(chatConversationsInitiate, {
+  const res = await fetchWrapper(chatConversationsInitiate, {
     method: "POST",
-    credentials: "include",
     headers: {
       Authorization: `Bearer ${jwt}`,
       "Content-Type": "application/json",

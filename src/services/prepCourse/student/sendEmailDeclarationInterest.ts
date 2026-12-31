@@ -9,6 +9,8 @@ export async function sendEmailDeclarationInterest(
     `${studentCourse}/${id}/declared-interest`,
     {
       method: "GET",
+      // ⚠️ É um GET que envia e-mail: repetir mandaria duas vezes (tickets/095)
+      semRepetir: true,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,

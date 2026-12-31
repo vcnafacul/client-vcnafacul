@@ -1,11 +1,12 @@
 import { studentCourse } from "@/services/urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export async function updateSelectEnrolledInfo(
   idStudentCourse: string,
   enrolled: boolean,
   token: string
 ) {
-  const response = await fetch(`${studentCourse}/update-select-enrolled`, {
+  const response = await fetchWrapper(`${studentCourse}/update-select-enrolled`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",

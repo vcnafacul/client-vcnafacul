@@ -4,6 +4,9 @@ vi.mock("@/services/urls", () => ({ studentCourse: "http://api/student-course" }
 
 const { confirmEnrolled } = await import("./confirmEnrolled");
 
+/** O fetchWrapper lê o token: tem de ser um válido (exp em 2100). */
+const TOKEN = `x.${btoa(JSON.stringify({ exp: 4102444800 }))}.y`;
+
 const responder = (status: number, corpo?: unknown) =>
   vi.stubGlobal(
     "fetch",
@@ -20,7 +23,7 @@ describe("confirmEnrolled", () => {
 
   it("200 resolve", async () => {
     responder(200);
-    await expect(confirmEnrolled("s1", "t1", "tok")).resolves.toBeUndefined();
+    await expect(confirmEnrolled("s1", "t1", TOKEN)).resolves.toBeUndefined();
   });
 
   it("⚠️ matrícula ativa em outro cursinho: o erro traz a mensagem da api", async () => {
@@ -28,7 +31,7 @@ describe("confirmEnrolled", () => {
       'Não é possível matricular: o estudante já possui matrícula ativa no cursinho X, no período letivo "Extensivo" (2026), de 01/02/2026 a 30/11/2026.';
     responder(400, { statusCode: 400, message });
 
-    const erro = await confirmEnrolled("s1", "t1", "tok").catch((e) => e);
+    const erro = await confirmEnrolled("s1", "t1", TOKEN).catch((e) => e);
 
     expect(erro.message).toBe(message);
     expect(erro.isTestPS).toBeUndefined();
@@ -40,7 +43,7 @@ describe("confirmEnrolled", () => {
         "Não é possível matricular o estudante em um processo seletivo marcado como teste",
     });
 
-    const erro = await confirmEnrolled("s1", "t1", "tok").catch((e) => e);
+    const erro = await confirmEnrolled("s1", "t1", TOKEN).catch((e) => e);
 
     expect(erro.isTestPS).toBe(true);
   });
@@ -50,7 +53,7 @@ describe("confirmEnrolled", () => {
       message: "Não é possível confirmar estudantes matriculados que não declarou interesse",
     });
 
-    await expect(confirmEnrolled("s1", "t1", "tok")).rejects.toThrow(
+    await expect(confirmEnrolled("s1", "t1", TOKEN)).rejects.toThrow(
       "não declarou interesse",
     );
   });
@@ -67,7 +70,7 @@ describe("confirmEnrolled", () => {
       }),
     );
 
-    const erro = await confirmEnrolled("s1", "t1", "tok").catch((e) => e);
+    const erro = await confirmEnrolled("s1", "t1", TOKEN).catch((e) => e);
 
     expect(erro.message).toBe("Não foi possível confirmar a matrícula.");
     expect(erro.isTestPS).toBeUndefined();
@@ -75,6 +78,6 @@ describe("confirmEnrolled", () => {
 
   it("outros status viram erro, nunca sucesso", async () => {
     responder(403);
-    await expect(confirmEnrolled("s1", "t1", "tok")).rejects.toThrow();
+    await expect(confirmEnrolled("s1", "t1", TOKEN)).rejects.toThrow();
   });
 });

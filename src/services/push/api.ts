@@ -43,6 +43,7 @@ export async function registrarAparelho(
  * expirada — e o `fetchWrapper` tentaria renovar a sessão e deslogar de novo.
  */
 export async function removerAparelho(fcmToken: string): Promise<void> {
+  // eslint-disable-next-line no-restricted-globals
   await fetch(pushDevices, {
     method: "DELETE",
     // Sobrevive à página sendo descarregada (logout que navega em seguida).

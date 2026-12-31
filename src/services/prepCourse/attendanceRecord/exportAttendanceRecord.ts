@@ -1,4 +1,5 @@
 import { attendanceRecord } from "@/services/urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export async function exportAttendanceRecord(
   token: string,
@@ -8,7 +9,7 @@ export async function exportAttendanceRecord(
   maxAbsencePercent: number,
 ): Promise<void> {
   const url = `${attendanceRecord}/export?classId=${classId}&startDate=${startDate}&endDate=${endDate}&maxAbsencePercent=${maxAbsencePercent}`;
-  const response = await fetch(url, {
+  const response = await fetchWrapper(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
 

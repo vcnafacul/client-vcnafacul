@@ -1,5 +1,6 @@
 import { StatusCodes } from "http-status-codes";
 import { questoes } from "../urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export async function uploadAsset(
   file: File,
@@ -8,7 +9,7 @@ export async function uploadAsset(
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${questoes}/assets`, {
+  const response = await fetchWrapper(`${questoes}/assets`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,

@@ -1,4 +1,5 @@
 import { updateWaitingList } from "@/services/urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export async function updateWaitingListInfo(
   inscriptionId: string,
@@ -6,7 +7,7 @@ export async function updateWaitingListInfo(
   waitingList: boolean,
   token: string
 ) {
-  const response = await fetch(updateWaitingList, {
+  const response = await fetchWrapper(updateWaitingList, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",

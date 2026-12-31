@@ -87,6 +87,8 @@ export const useChatStore = create<ChatState>((set) => ({
       conversationsLoaded: false,
       selectedConversationId: null,
       activeConversation: null,
+      // Quem abria uma conversa quando a sessão acabou não termina (tickets/095)
+      isOpening: false,
       cooldownUntil: null,
     }),
 }));

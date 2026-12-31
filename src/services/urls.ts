@@ -131,7 +131,6 @@ export const summaryInscriptionCourse = `${inscriptionCourse}/summary`;
 export const uploadDocuments = `${studentCourse}/upload`;
 export const getDocument = `${studentCourse}/document`;
 export const enrollmentCertificate = `${studentCourse}/enrollment-certificate`;
-export const uploadProfilePhoto = `${studentCourse}/profile-photo`;
 export const getProfilePhotos = `${studentCourse}/profile-photo`;
 export const declaredInterest = `${studentCourse}/declared-interest`;
 export const declarationDocuments = `${studentCourse}/declaration-documents`;
