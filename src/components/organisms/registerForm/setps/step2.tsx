@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FormLegend } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useToastAsync } from "@/hooks/useToastAsync";
+import { toast } from "@/lib/toast";
 import { APELIDO_MAX, apelido } from "@/utils/apelido";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { XCircle } from "lucide-react";
@@ -46,7 +47,9 @@ interface Step2Props extends StepProps {
   next: () => void;
   /** Sem `back`, não há passo anterior — o cadastro pelo Google. */
   back?: () => void;
+  /** Só cadastra: o aviso de sucesso e o de erro são deste passo (tickets/092). */
   onRegister: (data: UserRegister) => Promise<void>;
+  mensagemDeSucesso?: string;
   /**
    * Cadastro pelo convite: pede também nome e telefone, que são do colaborador
    * — a conta só guarda o apelido (tickets/073).
@@ -66,6 +69,7 @@ function Step2({
   onRegister,
   pedeDadosDoColaborador = false,
   valoresIniciais,
+  mensagemDeSucesso = "Cadastro realizado com sucesso",
 }: Step2Props) {
   const executeAsync = useToastAsync();
 
@@ -95,6 +99,8 @@ function Step2({
 
   const enviar = async (valores: Valores) => {
     const { nickname, isAtLeast14, lgpd } = valores;
+    // O erro da tentativa anterior fica na tela: sai antes de uma nova.
+    toast.dismiss();
     await executeAsync({
       action: () =>
         onRegister({
@@ -105,8 +111,9 @@ function Step2({
           ...(pedeDadosDoColaborador && paraEnvio(valores)),
         }),
       loadingMessage: "Cadastrando ... ",
-      successMessage: "Cadastro realizado com sucesso",
+      successMessage: mensagemDeSucesso,
       errorMessage: (error: Error) => error.message,
+      errorStaysOpen: true,
       onSuccess: () => next(),
     });
   };

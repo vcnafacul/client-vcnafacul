@@ -7,6 +7,8 @@ interface BaseToastAsyncOptions {
   errorMessage?: string | ((error: any) => string);
   onError?: (error: any) => void;
   onFinally?: () => void;
+  /** O erro fica na tela até a pessoa fechar, em vez de sumir em 5 s. */
+  errorStaysOpen?: boolean;
 }
 
 // Opções para action sem retorno (void)
@@ -75,6 +77,7 @@ export function useToastAsync() {
       onSuccess,
       onError,
       onFinally,
+      errorStaysOpen = false,
     } = options;
 
     const toastId: Id = toast.loading(loadingMessage);
@@ -121,7 +124,9 @@ export function useToastAsync() {
         render: finalErrorMessage,
         type: "error",
         isLoading: false,
-        autoClose: 5000,
+        autoClose: errorStaysOpen ? false : 5000,
+        // ⚠️ O aviso de carregando nasce sem como fechar, e o `update` herda isso.
+        ...(errorStaysOpen && { closeButton: true, closeOnClick: true, draggable: true }),
       });
 
       onError?.(error);
