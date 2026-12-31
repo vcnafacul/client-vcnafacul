@@ -1,14 +1,14 @@
 import fetchWrapper from "../../utils/fetchWrapper";
-import { user } from "../urls";
+import { collaborator } from "../urls";
 
-export async function removeImageProfileCollaborator(token: string) : Promise<boolean> {
-    const response = await fetchWrapper(`${user}/collaborator`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` }
-    });
-    const res = await response.json()
-    if(response.status !== 200){
-        throw new Error('Erro ao tentar deletar imagem de usuário' + res.message)
-    }
-    return res
+/** O colaborador remove a própria foto. */
+export async function removeImageProfileCollaborator(token: string): Promise<boolean> {
+  const response = await fetchWrapper(`${collaborator}/photo`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status !== 200) {
+    throw new Error("Não foi possível remover sua foto. Tente novamente.");
+  }
+  return response.json();
 }
