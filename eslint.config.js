@@ -40,7 +40,7 @@ export default tseslint.config(
   },
   {
     // `fetch` direto não renova a sessão: depois de 15 min parado, a tela falha (tickets/095).
-    files: ["src/services/**/*.ts"],
+    files: ["src/services/**/*.{ts,tsx}"],
     ignores: [
       "src/services/**/*.test.ts",
       // São a própria sessão (entrar, renovar, sair) ou usam token de e-mail
@@ -50,8 +50,6 @@ export default tseslint.config(
       "src/services/news/getNewsAssetImage.ts",
       "src/services/prepCourse/collaborator/get-photo.ts",
       "src/services/prepCourse/student/registerUserFlowStudent.ts",
-      // Remove o aparelho ao sair: a sessão está acabando
-      "src/services/push/api.ts",
     ],
     rules: {
       "no-restricted-globals": [

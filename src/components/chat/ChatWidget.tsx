@@ -98,6 +98,12 @@ export function ChatWidget() {
     return () => mq.removeEventListener("change", handler);
   }, []);
 
+  // O balão fica fora das rotas e sobrevive ao login: sem isto, o diálogo aberto
+  // quando a sessão acabou voltaria com a pessoa (tickets/095).
+  useEffect(() => {
+    if (!role) setConfirmOpen(false);
+  }, [role]);
+
   // Lida só a que está na tela.
   useEffect(() => {
     if (

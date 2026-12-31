@@ -22,6 +22,7 @@ import { enrollmentCancelled } from "./prepCourse/student/enrollment-cancelled";
 import { reactiveEnrolled } from "./prepCourse/student/reactive-enrolled";
 import { rejectStudent } from "./prepCourse/student/rejectStudent";
 import { resetStudent } from "./prepCourse/student/resetStudent";
+import { sendEmailDeclarationInterest } from "./prepCourse/student/sendEmailDeclarationInterest";
 import { scheduleEnrolled } from "./prepCourse/student/scheduleEnrolled";
 import { updateSelectEnrolledInfo } from "./prepCourse/student/updateEnrolledInfo";
 import { updateIsFreeInfo } from "./prepCourse/student/updateIsFreeInfo";
@@ -113,11 +114,14 @@ describe("⚠️ a api recusou: a tela não pode dizer que deu certo", () => {
   });
 });
 
-it("⚠️ o e-mail da lista de espera não é repetido quando a conexão cai: sairia duas vezes", async () => {
+it.each([
+  ["da lista de espera", () => sendEmailWaitingList("i", NOVO), "send-waiting-list"],
+  ["de convocação", () => sendEmailDeclarationInterest("e", NOVO), "declared-interest"],
+])("⚠️ o e-mail %s não é repetido quando a conexão cai: sairia duas vezes", async (_, enviar, rota) => {
   fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
   vi.spyOn(console, "error").mockImplementation(() => {});
-  await expect(sendEmailWaitingList("i", NOVO)).rejects.toThrow("Failed to fetch");
-  expect(fetchMock.mock.calls.filter(([url]) => url.includes("send-waiting-list"))).toHaveLength(1);
+  await expect(enviar()).rejects.toThrow("Failed to fetch");
+  expect(fetchMock.mock.calls.filter(([url]) => url.includes(rota))).toHaveLength(1);
 });
 
 it("o tempo de espera do chat (429) continua chegando à tela", async () => {
