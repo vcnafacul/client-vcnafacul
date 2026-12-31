@@ -1,11 +1,13 @@
 import { studentCourse } from "@/services/urls";
+import fetchWrapper from "@/utils/fetchWrapper";
+import { garantirSucesso } from "./garantirSucesso";
 
 export async function enrollmentCancelled(
   studentId: string,
   reason: string,
   token: string
 ) {
-  const response = await fetch(`${studentCourse}/enrollment-cancelled`, {
+  const response = await fetchWrapper(`${studentCourse}/enrollment-cancelled`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -13,11 +15,5 @@ export async function enrollmentCancelled(
     },
     body: JSON.stringify({ studentId, reason }),
   });
-  if (response.status === 500) {
-    throw new Error(`Ops, ocorreu um problema na requisição. Tente novamente!`);
-  }
-  if ([400, 404].includes(response.status)) {
-    const res = await response.json();
-    throw new Error(res.message);
-  }
+  await garantirSucesso(response, "cancelar a matrícula");
 }

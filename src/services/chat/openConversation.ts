@@ -1,4 +1,5 @@
 import { chatConversationOpen } from "../urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export interface ConversationMetadata {
   page: string;
@@ -23,9 +24,8 @@ export async function openConversation(
   metadata: ConversationMetadata,
   inscriptionContext?: InscriptionContext,
 ): Promise<{ id: string }> {
-  const res = await fetch(chatConversationOpen, {
+  const res = await fetchWrapper(chatConversationOpen, {
     method: "POST",
-    credentials: "include",
     headers: {
       Authorization: `Bearer ${jwt}`,
       "Content-Type": "application/json",

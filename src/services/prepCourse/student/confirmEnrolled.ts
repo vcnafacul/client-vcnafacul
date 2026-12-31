@@ -1,4 +1,5 @@
 import { studentCourse } from "@/services/urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 /**
  * A mensagem do processo seletivo de teste, como a api a escreve — é o único
@@ -13,7 +14,7 @@ const MENSAGEM_PROCESSO_DE_TESTE = "processo seletivo marcado como teste";
  * caía como sucesso: a tela dizia "Matrícula confirmada" sem ter matriculado.
  */
 export async function confirmEnrolled(studentId: string, classId: string, token: string) {
-  const response = await fetch(
+  const response = await fetchWrapper(
     `${studentCourse}/confirm-enrolled/${studentId}/class/${classId}`,
     {
       method: "PATCH",

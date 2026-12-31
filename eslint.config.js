@@ -38,4 +38,26 @@ export default tseslint.config(
     files: ["src/components/ui/**/*.{ts,tsx}"],
     rules: { "react-refresh/only-export-components": "off" },
   },
+  {
+    // `fetch` direto não renova a sessão: depois de 15 min parado, a tela falha (tickets/095).
+    files: ["src/services/**/*.ts"],
+    ignores: [
+      "src/services/**/*.test.ts",
+      // São a própria sessão (entrar, renovar, sair) ou usam token de e-mail
+      "src/services/auth/**",
+      // Públicos, sem token
+      "src/services/geolocation/{createGeolocation,fetchAddressByCep,getCepByLatAndLon}.ts",
+      "src/services/news/getNewsAssetImage.ts",
+      "src/services/prepCourse/collaborator/get-photo.ts",
+      "src/services/prepCourse/student/registerUserFlowStudent.ts",
+      // Remove o aparelho ao sair: a sessão está acabando
+      "src/services/push/api.ts",
+    ],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "fetch", message: "Use o fetchWrapper: ele renova a sessão vencida." },
+      ],
+    },
+  },
 );

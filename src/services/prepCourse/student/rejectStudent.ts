@@ -1,7 +1,9 @@
 import { studentCourse } from "@/services/urls";
+import fetchWrapper from "@/utils/fetchWrapper";
+import { garantirSucesso } from "./garantirSucesso";
 
 export async function rejectStudent(studentId: string, reason: string, token: string) {
-  const response = await fetch(`${studentCourse}/reject-student`, {
+  const response = await fetchWrapper(`${studentCourse}/reject-student`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -9,11 +11,5 @@ export async function rejectStudent(studentId: string, reason: string, token: st
     },
     body: JSON.stringify({ studentId, reason }),
   });
-  if (response.status === 500) {
-    throw new Error(`Ops, ocorreu um problema na requisição. Tente novamente!`);
-  }
-  if ([400, 404].includes(response.status)) {
-    const res = await response.json();
-    throw new Error(res.message);
-  }
+  await garantirSucesso(response, "indeferir a matrícula");
 }

@@ -1,9 +1,9 @@
 import { chatMyPartnerPrep } from "../urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export async function getMyPartnerPrepId(jwt: string): Promise<string | null> {
-  const res = await fetch(chatMyPartnerPrep, {
+  const res = await fetchWrapper(chatMyPartnerPrep, {
     method: "GET",
-    credentials: "include",
     headers: { Authorization: `Bearer ${jwt}` },
   });
   if (!res.ok) return null;

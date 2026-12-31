@@ -1,4 +1,6 @@
 import { studentCourse } from "@/services/urls";
+import fetchWrapper from "@/utils/fetchWrapper";
+import { garantirSucesso } from "./garantirSucesso";
 
 export async function scheduleEnrolled(
   inscriptionId: string,
@@ -6,7 +8,7 @@ export async function scheduleEnrolled(
   data_end: Date,
   token: string
 ) {
-  const response = await fetch(`${studentCourse}/schedule-enrolled`, {
+  const response = await fetchWrapper(`${studentCourse}/schedule-enrolled`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -14,11 +16,5 @@ export async function scheduleEnrolled(
     },
     body: JSON.stringify({ inscriptionId, data_start, data_end }),
   });
-  if (response.status === 400) {
-    const res = await response.json();
-    throw new Error(res.message);
-  }
-  if (response.status === 500) {
-    throw new Error(`Ops, ocorreu um problema na requisição. Tente novamente!`);
-  }
+  await garantirSucesso(response, "convocar estudantes");
 }

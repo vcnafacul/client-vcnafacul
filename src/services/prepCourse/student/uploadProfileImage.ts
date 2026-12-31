@@ -1,4 +1,5 @@
 import { uploadPhotoProfile as url } from "@/services/urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export async function uploadProfileImage(
   photo: File, // Foto da carteirinha
@@ -11,7 +12,7 @@ export async function uploadProfileImage(
   formData.append("studentId", studentId);
 
   // Envio da requisição
-  const response = await fetch(url, {
+  const response = await fetchWrapper(url, {
     method: "PATCH", // Método HTTP para upload
     headers: {
       Authorization: `Bearer ${token}`, // Cabeçalho com o token JWT

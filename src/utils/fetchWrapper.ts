@@ -151,6 +151,12 @@ async function doRefreshAndUpdateStore(): Promise<string> {
 }
 
 /**
+ * ⚠️ Só as de `/user`: `/student-course/reset-student`, `/content/reset/:id` e
+ * `.../analytics/simulado/refresh` também precisam renovar (tickets/095).
+ */
+const ROTAS_DE_AUTENTICACAO = /\/user\/(login|refresh|forgot|reset)(?=[/?]|$)/;
+
+/**
  * Faz a requisição, renovando o token vencido ou recusado antes de desistir.
  *
  * Direto, só para quem precisa saber que a sessão acabou: um registro guardado
@@ -158,15 +164,12 @@ async function doRefreshAndUpdateStore(): Promise<string> {
  */
 export const requisitar = async (url: string, options?: any): Promise<Response> => {
   // Evita renovar em endpoints de autenticação
-  const isAuthEndpoint =
-    url.includes("/login") ||
-    url.includes("/refresh") ||
-    url.includes("/forgot") ||
-    url.includes("/reset");
+  const isAuthEndpoint = ROTAS_DE_AUTENTICACAO.test(url);
 
   // SEMPRE inclui credentials para enviar/receber cookies
+  const { semRepetir, ...opcoes } = options ?? {};
   const fetchOptions = {
-    ...options,
+    ...opcoes,
     credentials: "include" as RequestCredentials,
   };
 
@@ -214,7 +217,7 @@ export const requisitar = async (url: string, options?: any): Promise<Response> 
   // Faz a requisição com retry para GETs
   let response: Response;
   try {
-    response = await fetchWithRetry(url, fetchOptions);
+    response = await (semRepetir ? fetch : fetchWithRetry)(url, fetchOptions);
   } catch (err) {
     reportFetchError(err, url, fetchOptions?.method ?? "GET");
     throw err;
@@ -297,7 +300,8 @@ export async function calarSessaoEncerrada(erro: unknown): Promise<never> {
  * (tickets/093): a pessoa já está indo para o login, que diz o motivo, e a tela
  * que pediu mostraria a falha da renovação como se fosse um erro dela.
  * @param url - URL da requisição
- * @param options - Opções do fetch
+ * @param options - Opções do fetch, mais `semRepetir`: não repete o GET que
+ * falhou por rede (para o GET que tem efeito)
  * @returns Promise com Response
  */
 const fetchWrapper = async (url: string, options?: any): Promise<Response> => {

@@ -1,4 +1,5 @@
 import { chatMessage } from "../urls";
+import fetchWrapper from "@/utils/fetchWrapper";
 
 export async function sendMessage(
   jwt: string,
@@ -8,9 +9,8 @@ export async function sendMessage(
   if (content.length < 1) throw new Error("Mensagem vazia");
   if (content.length > 1000)
     throw new Error("Mensagem maior que 1000 caracteres");
-  const res = await fetch(chatMessage, {
+  const res = await fetchWrapper(chatMessage, {
     method: "POST",
-    credentials: "include",
     headers: {
       Authorization: `Bearer ${jwt}`,
       "Content-Type": "application/json",
