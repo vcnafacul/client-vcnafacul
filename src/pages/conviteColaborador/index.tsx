@@ -63,7 +63,7 @@ export default function ConviteColaborador() {
         pessoa entra e não vê o menu de colaborador até relogar. O refresh
         monta o token com a função que o aceite acabou de gravar.
       */
-      const renovado = await refreshToken();
+      const renovado = await refreshToken({ nova: true });
       doAuth(decoderUser(renovado.access_token));
       setAceito(true);
     } catch (e) {

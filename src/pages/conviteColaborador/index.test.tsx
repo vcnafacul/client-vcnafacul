@@ -112,7 +112,8 @@ describe("ConviteColaborador (convite 04)", () => {
 
     await screen.findByText("Convite aceito!");
     expect(aceitarConvite).toHaveBeenCalledWith("abc", "login", dados);
-    expect(refreshToken).toHaveBeenCalled();
+    // ⚠️ nova: uma que começou antes do aceite não traria as permissões (094)
+    expect(refreshToken).toHaveBeenCalledWith({ nova: true });
     expect(estado.doAuth).toHaveBeenCalledWith({ token: "novo" });
     expect(container.querySelector("[data-erro]")).toBeNull();
   });

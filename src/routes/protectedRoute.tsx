@@ -4,6 +4,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { encerrarSessaoQueNaoRenovou } from "../services/auth/logout";
 import { refreshToken } from "../services/auth/refresh";
 import { useAuthStore } from "../store/auth";
+import { decoderUser } from "../utils/decodedUser";
 import { jwtDecoded } from "../utils/jwt";
 import { loginComVolta } from "../utils/caminhoDeVolta";
 import { LOGIN_PATH } from "./path";
@@ -47,10 +48,8 @@ function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
             const response = await refreshToken();
 
             // Atualiza o store com o novo access_token
-            doAuth({
-              ...data,
-              token: response.access_token,
-            });
+            // Inteiro, não só o token: as permissões podem ter mudado
+            doAuth(decoderUser(response.access_token));
 
             setIsAuthenticated(true);
           } catch (error) {

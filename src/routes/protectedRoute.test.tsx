@@ -83,6 +83,18 @@ describe("ProtectedRoute — login com volta (070-06)", () => {
     expect(encerrarSessaoQueNaoRenovou).toHaveBeenCalledTimes(1);
   });
 
+  it("⚠️ renovou: grava as permissões do token novo, não as de antes (094)", async () => {
+    sessao.token = VENCIDO;
+    const novo = `x.${btoa(JSON.stringify({ exp: 4102444800, user: { id: "u1" }, roles: ["gerenciarTurmas"] }))}.y`;
+    refreshToken.mockResolvedValue({ access_token: novo });
+    montar();
+    await waitFor(() =>
+      expect(sessao.doAuth).toHaveBeenCalledWith(
+        expect.objectContaining({ token: novo, permissao: { gerenciarTurmas: true } }),
+      ),
+    );
+  });
+
   it("token ilegível: desloga e vai para o login com o aviso de sessão", async () => {
     sessao.token = "lixo";
     montar("/dashboard");
