@@ -1,6 +1,7 @@
 import { getFirebaseMessaging } from "@/services/firebase/client";
 import { montarNotificacao, type DadosDoPush } from "@/pwa/notificacao";
 import { swReady } from "@/pwa/registerSW";
+import { calarSessaoEncerrada } from "@/utils/fetchWrapper";
 import {
   deleteToken,
   getToken,
@@ -159,7 +160,8 @@ export async function enablePush(authToken: string): Promise<PushStatus> {
   const messaging = await messagingOuNull();
   if (!messaging) return "unsupported";
 
-  await registrarNaApi(messaging, authToken);
+  // Quem clicou não vê a sessão encerrada como erro: o login avisa (tickets/093)
+  await registrarNaApi(messaging, authToken).catch(calarSessaoEncerrada);
   return "active";
 }
 

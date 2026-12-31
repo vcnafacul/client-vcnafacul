@@ -267,6 +267,20 @@ export const requisitar = async (url: string, options?: any): Promise<Response> 
   return response;
 };
 
+const semFim = () => new Promise<never>(() => {});
+
+/**
+ * A sessão acabou e a pessoa está indo para o login (ou já chegou): espera sem
+ * fim, em vez de falhar. Qualquer outro erro, ou quem saiu para uma página
+ * pública no meio da renovação, segue com o erro.
+ */
+export async function calarSessaoEncerrada(erro: unknown): Promise<never> {
+  const { pathname } = window.location;
+  const vaiParaOLogin = ehTelaComLogin(pathname) || pathname === LOGIN_PATH;
+  if (vaiParaOLogin && erro instanceof Object && errosDeSessao.has(erro)) return semFim();
+  throw erro;
+}
+
 /**
  * Wrapper para fetch com renovação automática de token
  * Envia cookies automaticamente (refresh token via httpOnly cookie)
@@ -281,7 +295,6 @@ export const requisitar = async (url: string, options?: any): Promise<Response> 
 const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
   // Lido antes: quando a renovação falha, a pessoa já pode estar no login
   const telaComLogin = ehTelaComLogin(window.location.pathname);
-  const semFim = () => new Promise<Response>(() => {});
 
   const authorization = options?.headers?.Authorization;
   if (typeof authorization === "string" && semToken(authorization)) {
@@ -295,7 +308,7 @@ const fetchWrapper = async (url: string, options?: any): Promise<Response> => {
   try {
     return await requisitar(url, options);
   } catch (erro) {
-    if (telaComLogin && erro instanceof Object && errosDeSessao.has(erro)) return semFim();
+    if (telaComLogin) return calarSessaoEncerrada(erro);
     throw erro;
   }
 };

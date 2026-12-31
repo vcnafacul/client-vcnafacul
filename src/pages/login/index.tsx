@@ -42,7 +42,10 @@ function Login() {
     if (!aviso || token) return;
     const toastId = `login-${aviso}`;
     // A sessão caiu: o que a tela anterior deixou aberto (um "Salvando…") sai
-    if (aviso === "sessao" && !toast.isActive(toastId)) toast.dismiss();
+    if (aviso === "sessao" && !toast.isActive(toastId)) {
+      toast.clearWaitingQueue(); // os que passaram do limite ainda não apareceram
+      toast.dismiss();
+    }
     toast.info(AVISOS_DO_LOGIN[aviso], { toastId });
   }, [aviso, token]);
 

@@ -8,7 +8,7 @@ import Login from ".";
   depois de entrar, em vez de cair no dashboard.
 */
 const sessao = vi.hoisted(() => ({ token: "" }));
-const toast = vi.hoisted(() => ({ error: vi.fn(), info: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), info: vi.fn(), dismiss: vi.fn(), clearWaitingQueue: vi.fn(), isActive: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ toast }));
 vi.mock("@/store/auth", () => ({
   useAuthStore: () => ({ data: { token: sessao.token } }),

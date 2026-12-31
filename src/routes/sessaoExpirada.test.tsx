@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { toast } from "react-toastify";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -73,6 +73,8 @@ it("⚠️ login expirado ao abrir uma matéria: só o aviso de sessão expirada
   const router = montar();
   // Um aviso que a tela anterior deixou aberto
   act(() => void toast.loading("Salvando…"));
+  // ... e mais do que cabe na tela: o resto espera na fila
+  act(() => [1, 2, 3, 4].forEach((n) => toast.error(`Erro antigo ${n}`)));
 
   vi.spyOn(Date, "now").mockReturnValue(Date.now() + 20 * 60 * 1000);
   await act(() => router.navigate(`/dashboard/estudo/${ID}`));
@@ -80,6 +82,10 @@ it("⚠️ login expirado ao abrir uma matéria: só o aviso de sessão expirada
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
   // Dá tempo de os avisos a mais aparecerem, se houver
   await act(() => new Promise((r) => setTimeout(r, 300)));
+  // O jsdom não anima: a vaga na tela só abre quando a animação de saída termina
+  document
+    .querySelectorAll(".Toastify__toast")
+    .forEach((t) => fireEvent.animationEnd(t));
   await waitFor(() =>
     expect(avisos()).toEqual(["Sua sessão expirou. Entre de novo para continuar."]),
   );

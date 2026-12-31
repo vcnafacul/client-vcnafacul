@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import fetchWrapper, { requisitar } from "./fetchWrapper";
+import { registrarAparelho } from "@/services/push/api";
+import fetchWrapper, { calarSessaoEncerrada } from "./fetchWrapper";
 
 const refreshToken = vi.hoisted(() => vi.fn());
 vi.mock("../services/auth/refresh", () => ({ refreshToken }));
@@ -189,12 +190,22 @@ describe("fetchWrapper — 401", () => {
     expect(logout).not.toHaveBeenCalled();
   });
 
-  it("⚠️ `requisitar` (o registro do push) termina com o erro mesmo numa tela com login (093)", async () => {
+  it("⚠️ saiu para uma página pública no meio da renovação: o erro sobe, ninguém fica esperando (093)", async () => {
+    logout.mockImplementation(() => (location.pathname = "/"));
     await expect(
-      requisitar("https://api/push/devices", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${TOKEN}` },
-      }),
+      fetchWrapper("https://api/materia", { headers: { Authorization: `Bearer ${TOKEN}` } }),
     ).rejects.toThrow("Falha ao renovar token");
+  });
+
+  it("⚠️ o registro do push termina com o erro mesmo numa tela com login; quem clicou não o vê (093)", async () => {
+    const registro = registrarAparelho(
+      { token: "fcm", platform: "desktop", standalone: false, userAgent: "" },
+      TOKEN,
+    );
+    const erro = await registro.catch((e: unknown) => e);
+    expect(erro).toMatchObject({ message: "Falha ao renovar token" });
+
+    await naoTermina(calarSessaoEncerrada(erro));
+    await expect(calarSessaoEncerrada(new Error("outro"))).rejects.toThrow("outro");
   });
 });
