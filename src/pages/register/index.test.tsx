@@ -22,7 +22,6 @@ vi.mock("@/store/auth", async (importOriginal) => ({
 vi.mock("@/components/templates/baseTemplate", () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 /*
   ⚠️ O formulário real tem dois passos com validação de senha, data e LGPD —

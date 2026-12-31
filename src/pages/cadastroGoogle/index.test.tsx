@@ -16,7 +16,6 @@ const buscarConvitePorToken = vi.hoisted(() => vi.fn());
 vi.mock("@/services/prepCourse/conviteColaborador", () => ({
   buscarConvitePorToken,
 }));
-vi.mock("react-toastify", () => ({ toast: { success: vi.fn() } }));
 vi.mock("@/components/atoms/googleAuthButton", () => ({
   default: ({ label, convite }: { label: string; convite?: string }) => (
     <button data-google data-convite={convite ?? ""}>

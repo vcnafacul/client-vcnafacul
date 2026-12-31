@@ -17,7 +17,6 @@ import RegisterForm from "../../components/organisms/registerForm";
 import BaseTemplate from "../../components/templates/baseTemplate";
 import { registerForm } from "./data";
 import { UserRegister } from "@/types/user/userRegister";
-import { toast } from "@/lib/toast";
 
 function Register() {
   const location = useLocation();
@@ -58,27 +57,12 @@ function Register() {
 
   const onRegister = async (data: UserRegister) => {
     if (convite && tokenDoConvite) {
-      return cadastrarPeloConvite(tokenDoConvite, data)
-        .then(({ access_token }) => {
-          doAuth(decoderUser(access_token));
-          toast.success(
-            `Conta criada! ${fraseDeEntrada(convite)}`,
-          );
-          navigate(DASH);
-        })
-        .catch((error: Error) => {
-          toast.error(error.message);
-          throw error;
-        });
+      const { access_token } = await cadastrarPeloConvite(tokenDoConvite, data);
+      doAuth(decoderUser(access_token));
+      navigate(DASH);
+      return;
     }
-    return registerUser(data)
-      .then(() => {
-        toast.success("Cadastro realizado com sucesso");
-      })
-      .catch((error: Error) => {
-        toast.error(error.message);
-        throw error;
-      });
+    return registerUser(data);
   };
 
   return (
@@ -111,6 +95,9 @@ function Register() {
             title={registerForm.title}
             titleSuccess={registerForm.titleSuccess}
             onRegister={onRegister}
+            mensagemDeSucesso={
+              convite ? `Conta criada! ${fraseDeEntrada(convite)}` : undefined
+            }
             emailTravado={convite?.email}
             pedeDadosDoColaborador={!!convite}
             /*

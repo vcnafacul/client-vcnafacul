@@ -22,7 +22,6 @@ import { UserRegister } from "@/types/user/userRegister";
 import { decoderUser } from "@/utils/decodedUser";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "@/lib/toast";
 
 const VENCEU = "O tempo para concluir o cadastro acabou.";
 
@@ -81,9 +80,6 @@ function CadastroGoogle() {
       if (modo?.tipo === "valido") {
         const { access_token } = await concluirCadastroGooglePeloConvite(corpo);
         doAuth(decoderUser(access_token));
-        toast.success(
-          fraseDeEntrada(modo.convite),
-        );
         navigate(DASH, { replace: true });
         return;
       }
@@ -170,6 +166,9 @@ function CadastroGoogle() {
                 pedeDadosDoColaborador={modo.tipo === "valido"}
                 valoresIniciais={pendente}
                 onRegister={concluir}
+                mensagemDeSucesso={
+                  modo.tipo === "valido" ? fraseDeEntrada(modo.convite) : undefined
+                }
                 next={() => {}}
               />
             </>

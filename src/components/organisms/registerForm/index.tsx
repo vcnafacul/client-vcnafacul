@@ -22,6 +22,8 @@ export interface RegisterFormProps {
 
 interface Props extends RegisterFormProps {
   onRegister: (data: UserRegister) => Promise<void>;
+  /** Sem ela, o aviso diz que falta confirmar o email, como a tela final. */
+  mensagemDeSucesso?: string;
   /**
    * ⚠️ Cadastro pelo convite (card 05 de `convite-de-colaborador`): o email é
    * o do convite e não se troca — é o clique no link mandado a ele que
@@ -48,6 +50,7 @@ function RegisterForm({
   title,
   titleSuccess,
   onRegister,
+  mensagemDeSucesso = "Conta criada! Falta confirmar o seu email.",
   emailTravado,
   pedeDadosDoColaborador,
   google,
@@ -81,6 +84,7 @@ function RegisterForm({
         return (
           <Step2
             onRegister={onRegister}
+            mensagemDeSucesso={mensagemDeSucesso}
             dataUser={dataUser}
             next={nextStep}
             pedeDadosDoColaborador={pedeDadosDoColaborador}

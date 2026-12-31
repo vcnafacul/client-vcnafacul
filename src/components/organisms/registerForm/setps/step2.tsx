@@ -46,7 +46,9 @@ interface Step2Props extends StepProps {
   next: () => void;
   /** Sem `back`, não há passo anterior — o cadastro pelo Google. */
   back?: () => void;
+  /** Só cadastra: o aviso de sucesso e o de erro são deste passo (tickets/092). */
   onRegister: (data: UserRegister) => Promise<void>;
+  mensagemDeSucesso?: string;
   /**
    * Cadastro pelo convite: pede também nome e telefone, que são do colaborador
    * — a conta só guarda o apelido (tickets/073).
@@ -66,6 +68,7 @@ function Step2({
   onRegister,
   pedeDadosDoColaborador = false,
   valoresIniciais,
+  mensagemDeSucesso = "Cadastro realizado com sucesso",
 }: Step2Props) {
   const executeAsync = useToastAsync();
 
@@ -105,7 +108,7 @@ function Step2({
           ...(pedeDadosDoColaborador && paraEnvio(valores)),
         }),
       loadingMessage: "Cadastrando ... ",
-      successMessage: "Cadastro realizado com sucesso",
+      successMessage: mensagemDeSucesso,
       errorMessage: (error: Error) => error.message,
       onSuccess: () => next(),
     });
