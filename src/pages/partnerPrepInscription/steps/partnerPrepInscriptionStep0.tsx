@@ -1,3 +1,4 @@
+import { POLITICA_DE_PRIVACIDADE_URL } from "@/config/documentosLegais";
 import { Button } from "@/components/ui/button";
 import { DataInscription } from "@/dtos/student/studentInscriptionDTO";
 import { getTermOfUse } from "@/services/prepCourse/termOfUse";
@@ -81,7 +82,7 @@ export function PartnerPrepInscriptionStep0({
           </button>{" "}
           e a{" "}
           <a
-            href="https://vcnafacul.com.br/docs/Política_de_Privacidade.pdf"
+            href={POLITICA_DE_PRIVACIDADE_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="text-primary underline hover:text-primary/80"

@@ -1,3 +1,7 @@
+import {
+  POLITICA_DE_PRIVACIDADE_URL,
+  TERMOS_DE_USO_URL,
+} from "@/config/documentosLegais";
 import { CamposDoColaborador } from "@/components/colaborador/CamposDoColaborador";
 import {
   paraEnvio,
@@ -185,10 +189,10 @@ function Step2({
             "lgpd",
             <>
               Eu li e aceito os{" "}
-              {link("termos de uso", "/docs/Termos%20de%20Uso.pdf")} e as{" "}
+              {link("termos de uso", TERMOS_DE_USO_URL)} e as{" "}
               {link(
                 "políticas de privacidade",
-                "/docs/Pol%C3%ADtica%20de%20Privacidade.pdf",
+                POLITICA_DE_PRIVACIDADE_URL,
               )}
             </>,
           )}

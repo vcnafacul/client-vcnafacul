@@ -1,3 +1,7 @@
+import {
+  POLITICA_DE_PRIVACIDADE_URL,
+  TERMOS_DE_USO_URL,
+} from "@/config/documentosLegais";
 import { ItemMenuProps } from "../../components/molecules/menuItems";
 
 import { HeaderData } from "../../components/organisms/header";
@@ -282,15 +286,15 @@ export const footer: FooterProps = {
       Home_Menu_Item_id: {
         id: 1,
         name: "Termos de Serviço",
-        link: "/docs/Termos_de_Uso.pdf",
+        link: TERMOS_DE_USO_URL,
         target: "_blank",
       },
     },
     {
       Home_Menu_Item_id: {
         id: 2,
-        name: "Politicas de Privacidade",
-        link: "/docs/Política_de_Privacidade.pdf",
+        name: "Política de Privacidade",
+        link: POLITICA_DE_PRIVACIDADE_URL,
         target: "_blank",
       },
     },

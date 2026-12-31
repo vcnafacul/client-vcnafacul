@@ -1,5 +1,5 @@
+import { POLITICA_DE_PRIVACIDADE_URL } from "@/config/documentosLegais";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
 const hiddenCookieBar = () => {
@@ -38,11 +38,16 @@ export function CookieBar() {
             publicidade e recomendar conteúdo de seu interesse. Ao utilizar
             nossos serviços, você aceita a política de monitoramento de cookies.
             Para mais informações, consulte nossa
-            <Link className="w-60" to={"/Pol%C3%ADtica%20de%20Privacidade.pdf"}>
+            <a
+              className="w-60"
+              href={POLITICA_DE_PRIVACIDADE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <span className="pl-1 font-extrabold text-foreground">
-                Politica de Privacidade
+                Política de Privacidade
               </span>
-            </Link>
+            </a>
             "
           </span>
         </div>
