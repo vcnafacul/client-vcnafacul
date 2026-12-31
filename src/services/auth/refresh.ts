@@ -21,7 +21,11 @@ async function renovar(): Promise<RefreshTokenResponse> {
   return response.json();
 }
 
-/** Quanto uma renovação sem resposta segura as próximas: depois disso, cada um tenta a sua. */
+/**
+ * Quanto uma renovação sem resposta segura quem chama `refreshToken` depois
+ * dela (rota protegida, convite). Não alcança quem já esperava nem a fila do
+ * `fetchWrapper`, que solta quando o navegador desiste da conexão.
+ */
 export const LIMITE_DA_ESPERA_MS = 15_000;
 
 const limite = () => new Promise<void>((r) => setTimeout(r, LIMITE_DA_ESPERA_MS));
@@ -45,11 +49,16 @@ export function refreshToken({ nova = false } = {}): Promise<RefreshTokenRespons
     clearTimeout(prazo);
     if (emAndamento === esta) emAndamento = null;
   };
-  const prazo = setTimeout(soltar, LIMITE_DA_ESPERA_MS);
+  let prazo: ReturnType<typeof setTimeout> | undefined;
+  // O prazo conta de quando a chamada sai, não do tempo à espera da anterior
+  const comecar = () => {
+    prazo = setTimeout(soltar, LIMITE_DA_ESPERA_MS);
+    return renovar();
+  };
   const esta = (
     emAndamento
-      ? Promise.race([emAndamento.catch(() => {}), limite()]).then(renovar)
-      : renovar()
+      ? Promise.race([emAndamento.catch(() => {}), limite()]).then(comecar)
+      : comecar()
   ).finally(soltar);
   emAndamento = esta;
   return esta;

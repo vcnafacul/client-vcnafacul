@@ -92,6 +92,10 @@ describe("refreshToken — uma por vez", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
       await vi.advanceTimersByTimeAsync(1);
       expect(fetchMock).toHaveBeenCalledTimes(2);
+      // O prazo da nova conta de quando ela sai: quem chega agora ainda a usa
+      await vi.advanceTimersByTimeAsync(LIMITE_DA_ESPERA_MS - 1);
+      void refreshToken();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
       responder[1](ok("nova"));
       expect((await nova).access_token).toBe("nova");
 
