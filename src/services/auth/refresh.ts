@@ -21,6 +21,11 @@ async function renovar(): Promise<RefreshTokenResponse> {
   return response.json();
 }
 
+/** Quanto uma renovação sem resposta segura as próximas: depois disso, cada um tenta a sua. */
+export const LIMITE_DA_ESPERA_MS = 15_000;
+
+const limite = () => new Promise<void>((r) => setTimeout(r, LIMITE_DA_ESPERA_MS));
+
 let emAndamento: Promise<RefreshTokenResponse> | null = null;
 
 /**
@@ -36,9 +41,16 @@ let emAndamento: Promise<RefreshTokenResponse> | null = null;
  */
 export function refreshToken({ nova = false } = {}): Promise<RefreshTokenResponse> {
   if (emAndamento && !nova) return emAndamento;
-  const esta = (emAndamento ? emAndamento.then(renovar, renovar) : renovar()).finally(() => {
+  const soltar = () => {
+    clearTimeout(prazo);
     if (emAndamento === esta) emAndamento = null;
-  });
+  };
+  const prazo = setTimeout(soltar, LIMITE_DA_ESPERA_MS);
+  const esta = (
+    emAndamento
+      ? Promise.race([emAndamento.catch(() => {}), limite()]).then(renovar)
+      : renovar()
+  ).finally(soltar);
   emAndamento = esta;
   return esta;
 }

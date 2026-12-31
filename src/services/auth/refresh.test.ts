@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { refreshToken, servidorRecusouASessao } from "./refresh";
+import { LIMITE_DA_ESPERA_MS, refreshToken, servidorRecusouASessao } from "./refresh";
 
 /**
  * tickets/070-06: o status no erro do refresh decide se a sessão é revogada no
@@ -81,5 +81,28 @@ describe("refreshToken — uma por vez", () => {
     expect((await nova).access_token).toBe("novo");
     expect((await terceira).access_token).toBe("novo");
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("⚠️ uma que nunca responde não prende as próximas: passado o limite, cada uma faz a sua", async () => {
+    vi.useFakeTimers();
+    try {
+      void refreshToken();
+      const nova = refreshToken({ nova: true });
+      await vi.advanceTimersByTimeAsync(LIMITE_DA_ESPERA_MS - 1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      responder[1](ok("nova"));
+      expect((await nova).access_token).toBe("nova");
+
+      void refreshToken(); // outra que não responde
+      await vi.advanceTimersByTimeAsync(LIMITE_DA_ESPERA_MS);
+      void refreshToken();
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+      // Deixa o módulo sem nenhuma em andamento para os outros testes
+      await vi.advanceTimersByTimeAsync(LIMITE_DA_ESPERA_MS);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
